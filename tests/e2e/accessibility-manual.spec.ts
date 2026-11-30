@@ -8,8 +8,11 @@ import { seedAppState } from "./seed";
 test("keyboard users can skip navigation and leave the insights dialog", async ({ page }) => {
   await seedAppState(page, "en");
   await page.goto("/");
+  const skipLink = page.getByRole("link", { name: translate("en", "app.skipToContent") });
+  // A Tab sent before React renders the link moves focus past it.
+  await expect(skipLink).toBeAttached();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: translate("en", "app.skipToContent") })).toBeFocused();
+  await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 
