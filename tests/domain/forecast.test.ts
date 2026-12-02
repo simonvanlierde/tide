@@ -349,7 +349,7 @@ describe("forecast properties", () => {
     maxLength: 60,
   });
 
-  it("never throws, whatever the history", () => {
+  it("gives a well-formed answer, whatever the history", () => {
     fc.assert(
       fc.property(anyDay, history, fc.boolean(), (today, offsets, fertility) => {
         const f = forecast({
@@ -357,7 +357,17 @@ describe("forecast properties", () => {
           periodDays: offsets.map((offset) => addDays(today, offset)),
           fertility,
         });
-        f.dayInfo(today);
+        expect(Number.isInteger(f.cycleLength) && f.cycleLength > 0).toBe(true);
+        expect(f.periodLength).toBeGreaterThanOrEqual(2);
+        expect(f.periodLength).toBeLessThanOrEqual(7);
+        if (f.cycleStart !== null && f.nextPeriod.date !== null) {
+          expect(f.nextPeriod.date > f.cycleStart).toBe(true);
+          expect(f.cycleStart <= today).toBe(true);
+        }
+        if (f.cycleDay !== null) {
+          expect(f.cycleDay).toBeGreaterThanOrEqual(1);
+        }
+        expect(f.dayInfo(today).cycleDay).toBe(f.cycleDay);
       }),
     );
   });

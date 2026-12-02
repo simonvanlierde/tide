@@ -25,7 +25,7 @@
     "dev": "pnpm i18n:compile && vite",
     "fix": "biome check --write",
     "page-weight": "node scripts/page-weight.mjs dist",
-    "licenses": "pnpm licenses list --prod --json | node scripts/checkLicenses.mjs",
+    "licenses": "pnpm licenses list --prod --json | node scripts/checkLicenses.mjs && pnpm licenses list --json | node .github/scripts/check-dependency-licenses.mjs",
     "preview": "vite preview",
     "test": "pnpm i18n:compile && vitest run",
     "test:e2e": "pnpm i18n:compile && playwright test",

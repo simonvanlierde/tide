@@ -11,15 +11,15 @@ import {
 import { defaultAppState } from "../data/schema";
 import { clearAppState, loadStoredState, STORAGE_KEY, type StoredState, saveAppState } from "../data/storage";
 import type { DailyDetails } from "../domain/diary";
-import type {
-  AppSettings,
-  AppState,
-  FlowIntensity,
-  IsoDate,
-  LanguagePreference,
-  ThemePreference,
-} from "../domain/types";
-import { isCatalogLoaded, loadCatalog, resolveLanguage, type SupportedLanguage, translators } from "../i18n";
+import type { AppSettings, AppState, FlowIntensity, IsoDate, ThemePreference } from "../domain/types";
+import {
+  isCatalogLoaded,
+  type LanguagePreference,
+  loadCatalog,
+  resolveLanguage,
+  type SupportedLanguage,
+  translators,
+} from "../i18n";
 import { type AppStateAction, appStateReducer, selectForecast } from "./core";
 
 const AppStateContext = createContext<AppState | null>(null);

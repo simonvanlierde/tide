@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FIXED_NOW, seedAppState } from "./seed";
+import { FIXED_NOW, readStored, seedAppState } from "./seed";
 
 const history = Object.fromEntries(
   ["2026-03-05", "2026-03-06", "2026-04-02", "2026-04-03"].map((day) => [day, "medium"]),
@@ -41,11 +41,7 @@ test("Calendar range receipt updates atomically and expires without removing the
   await page.clock.fastForward(10000);
   await expect(receipt).not.toBeVisible();
   await expect(page.getByRole("button", { name: /^April 15, 2026/ })).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay["2026-04-15"],
-    ),
-  ).toBeNull();
+  expect((await readStored(page)).intensityByDay["2026-04-15"]).toBeNull();
   await expect(page.locator(".calendar-grid__day.is-logged")).toHaveCount(4);
 });
 

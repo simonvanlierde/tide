@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { formatLongDate } from "../../src/utils/date";
 import { SUPPORTED_LANGUAGES, translate } from "./i18n";
 import { findOverflow } from "./overflow";
-import { FIXED_NOW, seedAppState } from "./seed";
+import { FIXED_NOW, readStored, seedAppState } from "./seed";
 
 test("Calendar selection keeps bleeding and details on the same day", async ({ page }) => {
   await seedAppState(page, "en", {}, { "2026-04-11": "light", "2026-04-12": "heavy" });
@@ -48,12 +48,11 @@ test("Calendar opens saved note icons and logs bleeding only through the dated e
   await note.fill("A quiet afternoon.");
   await note.blur();
   await expect(page.getByText(translate("en", "diary.saved"), { exact: true })).toBeVisible();
-  expect(
-    await page.evaluate(() => {
-      const state = JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}");
-      return { bleeding: state.intensityByDay, note: state.detailsByDay["2026-04-12"]?.note };
-    }),
-  ).toEqual({ bleeding: {}, note: "A quiet afternoon." });
+  const saved = await readStored(page);
+  expect({ bleeding: saved.intensityByDay, note: saved.detailsByDay["2026-04-12"]?.note }).toEqual({
+    bleeding: {},
+    note: "A quiet afternoon.",
+  });
   await expect(day).toHaveAccessibleName(/Details/);
   await expect(day.locator("svg")).toBeVisible();
   const textarea = await note.boundingBox();
@@ -79,9 +78,7 @@ test("Calendar opens saved note icons and logs bleeding only through the dated e
   await expect(page.locator(".calendar-grid__day.is-logged")).toHaveCount(0);
   await page.getByRole("button", { name: translate("en", "dayEditor.logBleeding"), exact: true }).click();
   await expect(page.getByRole("radio", { name: translate("en", "flow.medium"), exact: true })).toBeVisible();
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay),
-  ).toEqual({ "2026-04-13": null });
+  expect((await readStored(page)).intensityByDay).toEqual({ "2026-04-13": null });
 });
 
 for (const language of SUPPORTED_LANGUAGES) {
@@ -151,11 +148,7 @@ test("diary-only history survives reload, calendar viewing and backup restore", 
     await expect(restored.getByRole("textbox", { name: translate("en", "diary.note"), exact: true })).toHaveValue(
       "A walk helped.",
     );
-    expect(
-      await restored.evaluate(
-        () => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay,
-      ),
-    ).toEqual({});
+    expect((await readStored(restored)).intensityByDay).toEqual({});
   } finally {
     await context.close();
   }

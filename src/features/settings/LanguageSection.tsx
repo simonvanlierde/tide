@@ -1,4 +1,4 @@
-import type { LanguagePreference } from "../../domain/types";
+import type { LanguagePreference } from "../../i18n";
 import { useAppState, useAppStateActions, useT } from "../../state/provider";
 import { LANGUAGE_OPTIONS } from "./config";
 

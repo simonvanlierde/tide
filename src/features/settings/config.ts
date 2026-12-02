@@ -1,4 +1,5 @@
-import type { LanguagePreference, ThemePreference } from "../../domain/types";
+import type { ThemePreference } from "../../domain/types";
+import type { LanguagePreference } from "../../i18n";
 import { SUPPORTED_LANGUAGES } from "../../i18n";
 
 export const THEME_OPTIONS: { value: ThemePreference; labelKey: string }[] = [

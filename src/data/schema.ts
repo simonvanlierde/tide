@@ -1,16 +1,8 @@
 import { getCycleHistory, getCycleStarts } from "../domain/cycle";
 import { type DailyDetails, hasDailyDetails, normalizeDailyDetails } from "../domain/diary";
 import { FLOW_INTENSITIES, getPredictionDays } from "../domain/flow";
-import type {
-  AppSettings,
-  AppState,
-  FlowIntensity,
-  IsoDate,
-  LanguagePreference,
-  LoggedFlow,
-  ThemePreference,
-} from "../domain/types";
-import { SUPPORTED_LANGUAGES } from "../i18n";
+import type { AppSettings, AppState, FlowIntensity, IsoDate, LoggedFlow, ThemePreference } from "../domain/types";
+import { type LanguagePreference, SUPPORTED_LANGUAGES } from "../i18n";
 import { differenceInDays } from "../utils/date";
 
 export const LEGACY_STORAGE_KEY = "tide.period-tracker.state";

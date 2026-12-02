@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { translate } from "./i18n";
-import { FIXED_NOW, seedAppState } from "./seed";
+import { FIXED_NOW, readStored, seedAppState } from "./seed";
 
 // Pin "today" so every test sees the same date regardless of when CI runs.
 test.beforeEach(async ({ page }) => {
@@ -132,8 +132,7 @@ test("the fertility question is accessible and its answer is saved", async ({ pa
   await expect(question).toBeVisible();
 
   // The seed script reruns on reload, so read the saved answer directly.
-  const saved = await page.evaluate(() => localStorage.getItem("tide.period-tracker.state.v1"));
-  expect(JSON.parse(saved ?? "{}").settings.showFertility).toBe(true);
+  expect((await readStored(page)).settings.showFertility).toBe(true);
 });
 
 test("a past period logs in one go and survives a reload", async ({ page }) => {
