@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { BASE } from "./base";
 import { ROUTES } from "./routes";
 import { seedAppState } from "./seed";
 
@@ -9,7 +10,7 @@ import { seedAppState } from "./seed";
 test.use({ serviceWorkers: "block" });
 
 test("the built app runs under its own Content-Security-Policy", async ({ page }) => {
-  const headersFile = await (await page.request.get("/_headers")).text();
+  const headersFile = await (await page.request.get(`${BASE}_headers`)).text();
   const policy = headersFile.match(/Content-Security-Policy:\s*(.+)/)?.[1];
   expect(policy).toContain("script-src 'self';");
   expect(policy).toContain("style-src 'self';");

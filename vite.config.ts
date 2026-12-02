@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
@@ -67,6 +68,26 @@ const manifest: Partial<ManifestOptions> = {
   categories: ["health", "medical"],
 };
 
+function buildRevision(): string {
+  try {
+    const options = { encoding: "utf8", stdio: "pipe" } as const;
+    execFileSync("git", ["ls-files", "--error-unmatch", "--", "package.json"], options);
+    return execFileSync("git", ["describe", "--tags", "--always", "--dirty"], options).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
+const revision = buildRevision();
+
+const versionFile = (): Plugin => ({
+  name: "version-file",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "version.txt", source: `${revision}\n` });
+  },
+});
+
 /**
  * Turns an imported .md file into its HTML at build time, so the pages in docs/
  * ship as HTML and no Markdown code reaches the browser. GitHub shows the same files.
@@ -93,10 +114,12 @@ export default defineConfig({
   // nothing beyond the main chunk, so the modulepreload polyfill is dead
   // weight in the budget.
   build: { modulePreload: false },
+  define: { "import.meta.env.VITE_BUILD_REVISION": JSON.stringify(revision) },
   plugins: [
     ogCardVersion,
     react(),
     markdown(),
+    versionFile(),
     VitePWA({
       // The manifest icons are precached on their own (includeManifestIcons).
       includeAssets: ["favicon.ico", "icons/icon.svg"],

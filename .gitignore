@@ -50,3 +50,7 @@ Thumbs.db
 # Lingui catalogs compiled before development, tests and builds.
 src/i18n/locales/*.mjs
 src/features/today/locales/*.mjs
+
+# Bundle sizes: this build's, and main's that CI downloads for the growth check.
+.bundle-sizes.json
+.bundle-sizes.base.json

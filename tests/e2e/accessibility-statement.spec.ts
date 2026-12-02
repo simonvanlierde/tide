@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { BASE } from "./base";
 
 /**
  * Guards docs/accessibility.md as the app renders it at /accessibility. The
@@ -25,7 +26,7 @@ const MAX_REVIEW_AGE_DAYS = 400;
 const DAY_MS = 86_400_000;
 
 test("the statement renders its sections and claims no more than was checked", async ({ page }) => {
-  await page.goto("/accessibility");
+  await page.goto(`${BASE}accessibility`);
   const statement = page.locator("article");
   await expect(statement.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
 

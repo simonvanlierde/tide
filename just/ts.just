@@ -2,13 +2,14 @@
 ts-sync:
     pnpm install
 
-# What CI runs: lint and unused code, types, tests, build, bundle budget, dependency audit, licenses.
+# What CI runs: lint and unused code, types, tests, build, bundle and page-weight budgets, dependency audit, licenses.
 ts-check:
     pnpm run check
     pnpm run typecheck
     pnpm run coverage
     pnpm run build
     pnpm run budget
+    pnpm run page-weight
     pnpm audit --prod --audit-level=moderate
     pnpm run licenses
 
