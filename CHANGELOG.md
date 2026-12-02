@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The site's `robots.txt` lets search and answer engines index Tide's pages and turns away
+  crawlers that collect text for AI training.
+
 ### Fixed
 
 - Settings no longer leaves empty space below backup and calendar controls when there is no message to show.

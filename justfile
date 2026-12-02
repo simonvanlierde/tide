@@ -23,8 +23,8 @@ fmt:
 # Run every git hook over the whole repo, not just staged files.
 hooks:
     pnpm exec prek run -a
-
-# Needs Chromium: `pnpm exec playwright install chromium`. Check the result at 300 px wide and cropped to the centre square (docs/hosting.md#social-card).
+# Install Chromium once with `pnpm exec playwright install chromium`.
+# Check the card at 300 px wide and cropped to the centre square.
 
 # Render docs/og-card.html to the 1200x630 social card image, in each place the page serves it from.
 og-card:
@@ -35,7 +35,7 @@ og-card:
 release version:
     #!/usr/bin/env bash
     set -euo pipefail
-    version={{ version }}
+    version={{ quote(version) }}
     [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $version" >&2; exit 1; }
     tag=v$version
     repo=https://github.com/simonvanlierde/tide
@@ -47,6 +47,10 @@ release version:
         app=$(git show origin/main:package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
         [ "$app" = "$version" ] || { echo "package.json on origin/main is at $app, not $version" >&2; exit 1; }
         .github/scripts/tag-release.sh "$version"
+        exit 0
+    fi
+    if grep "^## \[$version\] - " CHANGELOG.md >/dev/null; then
+        echo "Merge the release commit to main, then run: just release $version"
         exit 0
     fi
     prev=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
@@ -68,7 +72,7 @@ release version:
     git commit -s -m "chore: release $version" -- CHANGELOG.md package.json
     echo "Merge this commit to main, then run: just release $version"
 
-# Protect the default branch (no deletion, no force-push, linear history, PRs squash-merged after the always-on checks pass and one approval) and the v* tags. Turn on secret scanning with push protection, private vulnerability reporting, CodeQL default setup and Dependabot alerts. Create the `preview` environment for pull request previews and the `production` environment, deployed from `main` only. Create the `copier-update` environment, used from `main` only. Safe to rerun.
+# Protect the default branch (no deletion, no force-push, linear history, PRs squash-merged after the always-on checks pass and one approval) and the v* tags. Turn on secret scanning with push protection, private vulnerability reporting, CodeQL default setup and Dependabot alerts. Create the `preview` environment for pull request previews and the `production` environment, deployed from `main` only, and the `bundle-growth` label. Create the `copier-update` environment, used from `main` only. Safe to rerun.
 repo-settings:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -134,6 +138,9 @@ repo-settings:
     # or branch limit: previews run on pull request refs and must start unattended.
     gh api -X PUT "repos/{owner}/{repo}/environments/preview" >/dev/null 2>"$err" || fail
     echo "Configured environment 'preview'."
+    # On a pull request, this label lets ts.yml's bundle check accept growth over its limit.
+    gh label create bundle-growth --force --color fbca04 --description "Grows the bundle on purpose" >/dev/null 2>"$err" || fail
+    echo "Created label 'bundle-growth'."
     # An environment that only main may deploy from, with no reviewer.
     main_only_env() {
         gh api -X PUT "repos/{owner}/{repo}/environments/$1" \
@@ -150,9 +157,9 @@ repo-settings:
     # copier-update.yml's push job reads the update App's key from this environment, from main only.
     main_only_env copier-update
     echo "Configured environment 'copier-update'. For template updates that change workflows, add the update App: https://github.com/simonvanlierde/project-templates/blob/main/docs/updates.md#the-update-app"
-# Set the GitHub About box from your answers: description, homepage and a topic per stack. Adds topics, never removes yours. Safe to rerun.
+# Set the GitHub About description and topics from your answers, including the homepage. Keeps existing topics.
 repo-about:
-    gh repo edit --description 'Privacy-first, local-first period tracker PWA — React + TypeScript + Vite, data stays in the browser' --homepage 'https://tide.duinlab.nl' --add-topic typescript
+    gh repo edit --homepage 'https://tide.duinlab.nl' --description 'Privacy-first, local-first period tracker PWA — React + TypeScript + Vite, data stays in the browser' --add-topic typescript
 
 # A repo's own recipes that copier updates never touch. A `local-check` recipe there runs
 # at the end of `just check`.

@@ -5,9 +5,10 @@ Notes for coding agents working on tide. The `justfile` holds every command;
 
 ## Check
 
-Run `just check` and `just ts-e2e` before you call a change done. `just check` covers lint, types,
-unit tests, build, bundle budget and audit. CI also runs the e2e tests (accessibility, CSP, reflow,
-PWA) and the git hooks (`just hooks`). `just fmt` fixes what it can first.
+Run `just check` and `just ts-e2e` before you call a change done. `just check` runs the stack
+checks CI runs (lint, types, unit tests, build, bundle and page-weight budgets, audit), then the
+`local-check` recipe in `just/local.just` if that file has one. CI also runs the e2e tests
+(accessibility, CSP, reflow, PWA) and the git hooks (`just hooks`). `just fmt` fixes what it can first.
 
 ## Test
 
@@ -16,8 +17,8 @@ PWA) and the git hooks (`just hooks`). `just fmt` fixes what it can first.
 ## Docs
 
 `README.md` says what the app does and how to set it up. `docs/development.md` has the
-other commands, translations and deploys. Record user-facing changes
-under `[Unreleased]` in `CHANGELOG.md`.
+other commands, translations and deploys, and `just release` cuts a release. Record user-facing
+changes under `[Unreleased]` in `CHANGELOG.md`.
 Read `docs/adr/` before changing a recorded choice.
 `.github/CONTRIBUTING.md` has the commit and sign-off rules.
 The legal pages the web app serves are in `docs/`.

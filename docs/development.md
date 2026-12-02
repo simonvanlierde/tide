@@ -7,7 +7,7 @@ The [README](../README.md#development) installs the tools and starts the app.
 
 | Command | What it does |
 | --- | --- |
-| `just check` | Biome and knip, types, tests, build, bundle budget and dependency audit. CI also runs `just ts-e2e` and the hooks |
+| `just check` | Biome and knip, types, tests, build, bundle and page-weight budgets and dependency audit. CI also runs `just ts-e2e` and the hooks |
 | `just fmt` | Apply Biome's fixes and formatting |
 | `just hooks` | Every git hook over the whole repo. It runs hooks the checks workflow skips, so it can fail where that workflow passes |
 | `just ts-cov` | Tests with coverage and its thresholds |
@@ -27,7 +27,7 @@ Copier template (`.copier-answers.yml`). `copier update` brings in its CI and to
 ## Things that trip people up
 
 - The test workers start with `--no-experimental-webstorage` (`vitest.config.ts`), so Node's own web storage stays out of the test DOM.
-- The largest JS file in `dist/assets` must stay under 118 KiB gzip, and the files the service worker precaches under 251 KiB gzip in total (`scripts/checkBundleBudget.mjs`). Each budget keeps at least 25% headroom. When a change goes over it, find what grew before you raise it.
+- The largest JS file in `dist/assets` must stay under 118 KiB gzip, and the files the service worker precaches under 251 KiB gzip in total (`scripts/checkBundleBudget.mjs`). Each budget keeps at least 25% headroom. When a change goes over it, find what grew before you raise it. On a pull request, CI also fails when the largest file or all JavaScript together grows more than 5% (and 2,000 bytes) against main's build; the `bundle-growth` label accepts growth that is meant. `scripts/page-weight.mjs` caps each built page's first-visit weight at 200 kB gzip.
 - The Content-Security-Policy in `public/_headers` allows no inline script. Code that must run before first paint goes in a file under `public/`, like `public/theme.js`.
 - Dependency overrides live in `pnpm-workspace.yaml`, not `package.json`. Read the comment next to an override before you remove it.
 - pnpm installs only releases at least a week old (`minimumReleaseAge`), and Dependabot waits a week too. If a fresh version won't install, pick an older one.

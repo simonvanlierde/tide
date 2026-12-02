@@ -4,7 +4,9 @@
 #
 # `cooldown` holds a version update back until the release has been public for a
 # week, long enough for a compromised release to be caught and yanked. One number for
-# every ecosystem and every update type. Security updates ignore it.
+# every ecosystem and every update type. Security updates ignore it. The
+# author's own simonvanlierde hooks and packages skip it: whoever can publish those can
+# push to the repos directly.
 #
 # No docker ecosystem: it reads FROM lines only, and those tags are copier answers,
 # so its PRs would fight the next `copier update`.
@@ -24,20 +26,24 @@ updates:
   - package-ecosystem: pre-commit
     directory: /
     schedule: {interval: weekly}
-    cooldown: {default-days: 7}
+    cooldown: {default-days: 7, exclude: ["*simonvanlierde/*"]}
     labels: [dependencies]
     commit-message: {prefix: chore(deps)}
     groups:
       hooks: {patterns: ["*"]}
 
-  # Dev tooling lands as one PR. A runtime dependency gets its own, so a risky bump
-  # is not buried in lint-tool churn.
+  # Dev tooling lands as one PR and runtime minor and patch bumps as another, so a risky
+  # bump is not buried in lint-tool churn. A runtime major gets its own PR.
   - package-ecosystem: npm
     directory: /
     schedule: {interval: weekly}
     cooldown: {default-days: 7}
     commit-message: {prefix: chore, include: scope}
     groups:
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+        patterns: ["*"]
       dev-tooling:
         dependency-type: development
         update-types: [minor, patch]
