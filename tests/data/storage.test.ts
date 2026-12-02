@@ -30,7 +30,7 @@ describe("local storage", () => {
     const raw = JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, future: "keep", ...createAppState() });
     localStorage.setItem(legacyKey, raw);
     expect(loadStoredState().readOnly).toBe(true);
-    expect(localStorage.getItem("tide.period-tracker.state.v1")).toBe(raw);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
     expect(localStorage.getItem(legacyKey)).toBe(raw);
   });
 
@@ -44,7 +44,7 @@ describe("local storage", () => {
       expect(loadStoredState().recoveryRequired).toBe(true);
       expect(loadRawAppState()).toBe(raw);
       expect(localStorage.getItem(legacyKey)).toBe(raw);
-      expect(localStorage.getItem("tide.period-tracker.state.v1")).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     } finally {
       setItem.mockRestore();
     }
@@ -52,7 +52,7 @@ describe("local storage", () => {
 
   it.each(["broken", ""])("never falls back to legacy when the current record is present (%s)", (raw) => {
     localStorage.setItem(legacyKey, JSON.stringify(createAppState({ periodDays: ["2026-04-02"] })));
-    localStorage.setItem("tide.period-tracker.state.v1", raw);
+    localStorage.setItem(STORAGE_KEY, raw);
     expect(loadStoredState().state).toEqual(defaultAppState);
     expect(loadRawAppState()).toBe(raw);
   });

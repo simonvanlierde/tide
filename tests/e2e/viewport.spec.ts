@@ -159,6 +159,10 @@ const SCREENS: {
 // "Exportieren"), and none of them may clip or overlap.
 const LANGUAGES = ["en", "de", "fr", "nl", "es"] as const;
 
+// A label that fits at 320 px fits wider too, so every language runs only at the two narrow
+// widths. Wider sizes keep English and German, the longest, for layout that changes with width.
+const languagesAt = (size: (typeof SIZES)[number]) => (size.width <= 320 ? LANGUAGES : (["en", "de"] as const));
+
 // Headings, labels and button words. Their words break only at a soft
 // hyphen between the parts of a compound ("Fruchtbarkeits-schätzungen"),
 // never at a syllable the browser picks ("an-zeigen", "FER-TI-LITÉ"). Body
@@ -224,7 +228,7 @@ function splitWordParts(page: Page, selector: string) {
 }
 
 for (const size of SIZES) {
-  for (const language of LANGUAGES) {
+  for (const language of languagesAt(size)) {
     test.describe(`${size.name} ${language} overflow`, () => {
       test.use({
         viewport: { width: size.width, height: size.height },
@@ -264,7 +268,7 @@ for (const size of SIZES) {
 }
 
 for (const size of SIZES) {
-  for (const language of LANGUAGES) {
+  for (const language of languagesAt(size)) {
     test.describe(`${size.name} ${language}`, () => {
       test.use({ viewport: { width: size.width, height: size.height } });
 
@@ -364,6 +368,7 @@ for (const size of SIZES) {
       // lines ("Expor-tieren") has one text rect per line.
       test("keeps the Export and Import labels on one line", async ({ page }) => {
         await page.goto("/settings");
+        await expect(page.locator(".data-actions .button-label > span")).toHaveCount(2);
         const lines = await page.locator(".data-actions .button-label > span").evaluateAll((spans) =>
           spans.map((span) => {
             const range = document.createRange();
@@ -378,6 +383,7 @@ for (const size of SIZES) {
       // wraps beside it instead of pushing it onto a line of its own.
       test("keeps each switch on the first line of its label", async ({ page }) => {
         await page.goto("/settings");
+        await expect(page.locator(".settings-row:has(.switch)").first()).toBeVisible();
         const rows = await page.locator(".settings-row:has(.switch)").evaluateAll((list) =>
           list.map((row) => {
             const text = row.querySelector(".settings-label > span") as Element;

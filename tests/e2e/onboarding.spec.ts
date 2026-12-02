@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { STORAGE_KEY } from "../../src/data/schema";
 import { SUPPORTED_LANGUAGES, translate } from "./i18n";
 import { findOverflow } from "./overflow";
-import { FIXED_NOW, seedAppState } from "./seed";
+import { FIXED_NOW, readStored, seedAppState } from "./seed";
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const language of SUPPORTED_LANGUAGES) {
@@ -44,12 +45,8 @@ test("skipping introduction persists without enabling fertility or adding storag
   await expect(card).toHaveCount(0);
   await page.reload();
   await expect(card).toHaveCount(0);
-  const stored = await page.evaluate(() => ({
-    keys: Object.keys(localStorage),
-    settings: JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").settings,
-  }));
-  expect(stored.keys).toEqual(["tide.period-tracker.state.v1"]);
-  expect(stored.settings).toMatchObject({ onboardingDismissed: true, showFertility: null });
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([STORAGE_KEY]);
+  expect((await readStored(page)).settings).toMatchObject({ onboardingDismissed: true, showFertility: null });
 });
 
 test("a first log removes introduction across reload and later removal", async ({ page }) => {
@@ -108,9 +105,7 @@ test("the past-period path opens Calendar without logging today", async ({ page 
   await page.getByRole("link", { name: "Log a past period", exact: true }).click();
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.getByRole("table", { name: translate("en", "calendar.title") })).toBeVisible();
-  const days = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay ?? {},
-  );
+  const days = (await readStored(page)).intensityByDay ?? {};
   expect(days).toEqual({});
 });
 

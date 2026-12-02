@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SUPPORTED_LANGUAGES, translate } from "./i18n";
-import { seedAppState } from "./seed";
+import { readStored, seedAppState } from "./seed";
 
 test("the insights card draws no divider above its first row", async ({ page }) => {
   await seedAppState(page, "en", { showFertility: false });
@@ -43,9 +43,7 @@ for (const language of SUPPORTED_LANGUAGES) {
       expect((logBox?.y ?? 0) + (logBox?.height ?? 0)).toBeLessThan(tabs?.y ?? 0);
       await log.click();
       await expect(page.getByRole("radio").first()).toBeFocused();
-      const stored = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}"),
-      );
+      const stored = await readStored(page);
       expect(stored.intensityByDay["2026-04-15"]).toBeDefined();
     });
   }

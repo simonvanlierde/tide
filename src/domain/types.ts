@@ -1,7 +1,6 @@
 import type { LanguagePreference } from "../i18n";
 import type { DailyDetails } from "./diary";
 
-export type { LanguagePreference } from "../i18n";
 export type IsoDate = `${number}-${number}-${number}`;
 export type CyclePhase =
   | "menstrual"

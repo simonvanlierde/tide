@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { STORAGE_KEY } from "../../src/data/schema";
 import { formatLongDate } from "../../src/utils/date";
 import { translate } from "./i18n";
 import { findOverflow } from "./overflow";
-import { seedAppState } from "./seed";
+import { readStored, seedAppState } from "./seed";
 
 async function expectAboveNavigation(page: Page, element: Locator) {
   const box = await element.boundingBox();
@@ -118,11 +119,7 @@ test("Calendar sheet leaves dates interactive and Escape works from either surfa
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(second).toBeFocused();
-  expect(
-    await page.evaluate(() =>
-      Object.keys(JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay),
-    ),
-  ).toHaveLength(5);
+  expect(Object.keys((await readStored(page)).intensityByDay)).toHaveLength(5);
 });
 
 for (const path of ["/calendar", "/"] as const) {
@@ -239,9 +236,7 @@ test("a saved future date in the last calendar row remains visible and unchanged
     })
     .toBeLessThanOrEqual(0);
   await expect(panel.getByRole("radio", { name: translate("en", "flow.light"), exact: true })).toBeDisabled();
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay),
-  ).toEqual({ "2026-04-14": "medium", "2026-04-30": "light" });
+  expect((await readStored(page)).intensityByDay).toEqual({ "2026-04-14": "medium", "2026-04-30": "light" });
   await page.screenshot({ path: testInfo.outputPath("future-last-row.png"), fullPage: true });
   await panel.getByRole("button", { name: translate("en", "common.close"), exact: true }).click();
   await expect(day).toBeFocused();
@@ -363,10 +358,6 @@ test("Undo after removing a bleeding log restores it, can be reached by keyboard
   await page.keyboard.press("Enter");
   await expect(status).toHaveCount(0);
   await expect(panel.getByRole("radio", { name: translate("en", "flow.medium"), exact: true })).toBeChecked();
-  const stored = await page.evaluate(() => ({
-    keys: Object.keys(localStorage),
-    days: JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay,
-  }));
-  expect(stored.keys).toEqual(["tide.period-tracker.state.v1"]);
-  expect(stored.days["2026-04-14"]).toBe("medium");
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([STORAGE_KEY]);
+  expect((await readStored(page)).intensityByDay["2026-04-14"]).toBe("medium");
 });

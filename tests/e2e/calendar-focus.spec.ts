@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedAppState } from "./seed";
+import { readStored, seedAppState } from "./seed";
 
 test("removing a day returns keyboard focus to its calendar cell", async ({ page }) => {
   await seedAppState(page, "en");
@@ -30,9 +30,7 @@ test("opening an empty day does not log bleeding and closing returns focus", asy
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(day).toBeFocused();
   await expect(log).toHaveCount(0);
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay),
-  ).toEqual({});
+  expect((await readStored(page)).intensityByDay).toEqual({});
 });
 
 test("undoing a range returns keyboard focus to its first day", async ({ page }) => {

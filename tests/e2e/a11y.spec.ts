@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { ROUTES } from "./routes";
-import { seedAppState } from "./seed";
+import { readStored, seedAppState } from "./seed";
 
 // WCAG 2.0, 2.1 and 2.2 at levels A and AA, plus axe's best-practice rules (landmarks,
 // one h1). Any violation fails, whatever its impact.
@@ -60,11 +60,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const note = page.getByRole("textbox", { name: "Note (optional)", exact: true });
       await expect(note).toBeVisible();
       await expect(note).toHaveValue("A quiet day.");
-      expect(
-        await page.evaluate(
-          () => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}").intensityByDay,
-        ),
-      ).toEqual({ "2026-04-14": "medium" });
+      expect((await readStored(page)).intensityByDay).toEqual({ "2026-04-14": "medium" });
       await page.getByRole("button", { name: "Close", exact: true }).click();
       await expect(note).toHaveCount(0);
     });

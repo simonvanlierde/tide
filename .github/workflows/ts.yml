@@ -76,8 +76,9 @@ jobs:
           retention-days: 7
       # Known advisories, moderate and up, in what ships: dependencies, not dev tooling.
       - run: pnpm audit --prod --audit-level=moderate
-      # Lists the license of each package that ships (dependencies, not dev tooling) and
-      # fails on one MIT cannot take. The allow-list is in scripts/checkLicenses.mjs.
+      # Lists the license of each package that ships and fails on one MIT cannot take
+      # (scripts/checkLicenses.mjs), then checks dev tooling against its own list
+      # (.github/scripts/check-dependency-licenses.mjs).
       - run: pnpm run licenses
 
   # The e2e container's tag must match the locked Playwright exactly. A job of its own reads it,

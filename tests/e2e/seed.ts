@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { defaultAppState, SCHEMA_VERSION } from "../../src/data/schema";
+import { defaultAppState, SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
 
 // Every e2e run sees the same "today", so logged/predicted day counts never
 // shift with the calendar date CI happens to run on.
@@ -31,13 +31,18 @@ export async function seedAppState(
 ) {
   await page.clock.setFixedTime(FIXED_NOW);
   await page.addInitScript(
-    (state) => {
-      localStorage.setItem("tide.period-tracker.state.v1", JSON.stringify(state));
+    ({ key, state }) => {
+      localStorage.setItem(key, JSON.stringify(state));
     },
     {
-      ...SEED_STATE,
-      intensityByDay,
-      settings: { ...SEED_STATE.settings, language, ...settings },
+      key: STORAGE_KEY,
+      state: { ...SEED_STATE, intensityByDay, settings: { ...SEED_STATE.settings, language, ...settings } },
     },
   );
+}
+
+/** The app state the page has saved, or an empty object before its first save. */
+// biome-ignore lint/suspicious/noExplicitAny: specs read whichever fields they assert on.
+export function readStored(page: Page): Promise<any> {
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), STORAGE_KEY);
 }
