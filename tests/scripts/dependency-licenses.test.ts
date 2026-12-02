@@ -29,20 +29,19 @@ it("fails closed on absent or malformed inventory", () => {
   for (const input of ["{}", "[]", "null", "not json"]) expect(check(input).status).not.toBe(0);
 });
 
-it("rejects an unreviewed bundled development dependency through the CI inventory step", () => {
+it("rejects an unreviewed bundled development dependency through the licenses script", () => {
   const directory = mkdtempSync(join(tmpdir(), "tide-license-workflow-"));
   try {
     const pnpm = join(directory, "pnpm");
     writeFileSync(
       pnpm,
-      `#!${process.execPath}\nprocess.stdout.write(JSON.stringify(process.argv.includes("--prod") ? {MIT: [{name: "react"}]} : {"GPL-3.0-only": [{name: "workbox-core"}]}));\n`,
+      `#!${process.execPath}\nprocess.stdout.write(JSON.stringify(process.argv.includes("--prod") ? {MIT: [{name: "react", versions: ["19.0.0"]}]} : {"GPL-3.0-only": [{name: "workbox-core"}]}));\n`,
       { mode: 0o755 },
     );
-    const command = readFileSync(".github/workflows/dependency-licenses.yml", "utf8").split("        run: |-\n")[1];
-    expect(command).toBeDefined();
-    const result = spawnSync("bash", ["-e", "-c", command ?? ""], {
+    const command: string = JSON.parse(readFileSync("package.json", "utf8")).scripts.licenses;
+    const result = spawnSync("bash", ["-e", "-c", command], {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${directory}:${process.env.PATH}`, RUNNER_TEMP: directory },
+      env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
     });
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Review dependency licence GPL-3.0-only: workbox-core");

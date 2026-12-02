@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { STORAGE_KEY } from "../../src/data/schema";
 import { explainTranslators } from "../../src/features/today/explainMessages";
 import { SUPPORTED_LANGUAGES, translate } from "./i18n";
 import { seedAppState } from "./seed";
@@ -46,7 +47,7 @@ test("legal pages and Settings work offline after the first visit", async ({ pag
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   expect(requests).toEqual([]);
   expect(failed).toEqual([]);
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["tide.period-tracker.state.v1"]);
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([STORAGE_KEY]);
 });
 
 for (const language of SUPPORTED_LANGUAGES) {

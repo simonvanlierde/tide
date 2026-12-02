@@ -1,11 +1,11 @@
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { updateLoggedDays } from "../../src/data/schema";
-import { getCycleHistory } from "../../src/domain/cycle";
-import { getPeriodRange } from "../../src/domain/flow";
+import { getCycleHistory, getCycleStarts } from "../../src/domain/cycle";
+import { getPeriodRange, getPredictionDays } from "../../src/domain/flow";
 import type { IsoDate } from "../../src/domain/types";
 import { appStateReducer } from "../../src/state/core";
-import { addDays } from "../../src/utils/date";
+import { addDays, differenceInDays } from "../../src/utils/date";
 import { createAppState } from "../support/app";
 
 vi.mock("../../src/data/schema", async (importOriginal) => {
@@ -68,10 +68,15 @@ describe("range logging reconciles history once", () => {
           // calendar id. The range sees only the end state, so it may keep an id the walk dropped.
           const withoutId = (next: typeof state) => ({ ...next, settings: { ...next.settings, calendarId: null } });
           expect(withoutId(actual)).toEqual(withoutId(expected));
-          expect([state.settings.calendarId, null]).toContain(actual.settings.calendarId);
-          if (expected.settings.calendarId !== null) {
-            expect(actual.settings.calendarId).toBe(expected.settings.calendarId);
-          }
+          // The range's own edit decides the id: kept when the new cycle starts only add newer
+          // cycles or move each start by at most a week, dropped otherwise.
+          const before = getCycleStarts(getPredictionDays(state.intensityByDay));
+          const after = getCycleStarts(getPredictionDays(actual.intensityByDay));
+          const appended = after.length > before.length && before.every((start, index) => after[index] === start);
+          const corrected =
+            after.length === before.length &&
+            after.every((start, index) => Math.abs(differenceInDays(start, before[index] as IsoDate)) <= 7);
+          expect(actual.settings.calendarId).toBe(appended || corrected ? state.settings.calendarId : null);
         },
       ),
       { numRuns: 300 },

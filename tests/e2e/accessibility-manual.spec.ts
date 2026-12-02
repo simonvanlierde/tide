@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { translate } from "./i18n";
 import { findOverflow } from "./overflow";
 import { ROUTES } from "./routes";
-import { seedAppState } from "./seed";
+import { readStored, seedAppState } from "./seed";
 
 test("keyboard users can skip navigation and leave the insights dialog", async ({ page }) => {
   await seedAppState(page, "en");
@@ -63,7 +63,7 @@ test("delete confirmation cancels with Escape and preserves data", async ({ page
   await expect(page.getByRole("button", { name: translate("en", "common.cancel"), exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
-  const state = await page.evaluate(() => JSON.parse(localStorage.getItem("tide.period-tracker.state.v1") ?? "{}"));
+  const state = await readStored(page);
   expect(Object.keys(state.intensityByDay)).toHaveLength(5);
 });
 

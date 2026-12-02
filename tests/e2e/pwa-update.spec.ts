@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { expect, test } from "@playwright/test";
+import { STORAGE_KEY } from "../../src/data/schema";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html",
@@ -95,7 +96,7 @@ test("a new version waits behind a prompt, and Reload applies it once", async ({
   // Never automatic: the page is still the one that loaded version A.
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { stillHere?: boolean }).stillHere)).toBe(true);
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["tide.period-tracker.state.v1"]);
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([STORAGE_KEY]);
 
   await Promise.all([page.waitForEvent("load"), reload.click()]);
   await expect(page.getByRole("status")).toBeEmpty();
