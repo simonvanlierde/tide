@@ -27,6 +27,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The install screenshots show the finished cycle ring and headline, not a half-drawn ring, and
   the calendar screenshot shows cycle-day numbers. The link preview image shows the current ring
   with solid estimate lines and "Period in 12 days".
+- Undoing a period you just logged, or removing your newest period, no longer makes the next
+  calendar file add every expected period a second time.
+- Adding Clue or Flo days before your first logged period, or restoring a backup of a different
+  history, now starts a new set of calendar events, as the docs say. Before, the next calendar file
+  could move your existing events to the wrong dates.
 
 ## [0.6.0] - 2026-11-15
 

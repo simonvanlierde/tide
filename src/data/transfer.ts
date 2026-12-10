@@ -1,7 +1,16 @@
+import { getCycleStarts } from "../domain/cycle";
 import { normalizeDailyDetails } from "../domain/diary";
+import { getPredictionDays } from "../domain/flow";
 import type { AppState, IsoDate, LoggedFlow } from "../domain/types";
 import { getTodayIsoDate } from "../utils/date";
-import { isIsoDate, isLoggedFlow, normalizeAppState, SCHEMA_VERSION, updateLoggedDays } from "./schema";
+import {
+  isIsoDate,
+  isLoggedFlow,
+  keepsCycleNumbers,
+  normalizeAppState,
+  SCHEMA_VERSION,
+  updateLoggedDays,
+} from "./schema";
 
 // Dated so repeated backups don't overwrite each other in Downloads.
 // Local day, not UTC, so a backup made just after midnight carries today's date.
@@ -115,16 +124,19 @@ export function parseImportedState(text: string, today: IsoDate = getTodayIsoDat
 }
 
 // An import replaces the history but not what describes this device: its backup
-// dates and Calendar guidance stay, and so does its calendar identity when the
-// file has none, so the next export still updates the events already in the
-// user's calendar. A successful import completes the first-run introduction.
+// dates and Calendar guidance stay. A file's own calendar id wins; without one,
+// this device's id stays only while the new history keeps the cycle numbers
+// (see keepsCycleNumbers), so the next export updates the events already in the
+// user's calendar instead of renaming them. A successful import completes the
+// first-run introduction.
 export function keepDeviceSettings(current: AppState, next: AppState): AppState {
   const { lastBackupOn, backupReminderDismissedOn, calendarHelpDismissed, calendarId } = current.settings;
+  const starts = (state: AppState) => getCycleStarts(getPredictionDays(state.intensityByDay));
   return {
     ...next,
     settings: {
       ...next.settings,
-      calendarId: next.settings.calendarId ?? calendarId,
+      calendarId: next.settings.calendarId ?? (keepsCycleNumbers(starts(current), starts(next)) ? calendarId : null),
       lastBackupOn,
       backupReminderDismissedOn,
       calendarHelpDismissed,

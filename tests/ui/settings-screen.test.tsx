@@ -400,6 +400,25 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/imported 2 logged days\./i);
   });
 
+  it("starts a new calendar id after a Clue merge renumbers the cycles", async () => {
+    const user = userEvent.setup();
+    renderSettings(
+      createAppState({
+        periodDays: ["2026-03-01", "2026-03-29"],
+        settings: { calendarId: "3f2b8c1e-9a4d-4e7b-b6f0-2c5d8a1e7f93" },
+      }),
+    );
+    const clue = [{ date: "2026-02-01", type: "period", value: { option: "medium" } }];
+    await user.upload(
+      screen.getByLabelText(/import data file/i),
+      new File([JSON.stringify(clue)], "measurements.json", { type: "application/json" }),
+    );
+
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^add$/i }));
+    expect(loadStoredState().state.intensityByDay).toHaveProperty("2026-02-01");
+    expect(loadStoredState().state.settings.calendarId).toBeNull();
+  });
+
   it("drops Clue days after the day the screen renders for", async () => {
     const user = userEvent.setup();
     renderWithAppState(<SettingsScreen today="2026-03-02" />, {
