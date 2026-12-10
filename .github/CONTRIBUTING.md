@@ -22,13 +22,12 @@ request outside what the project sets out to do is closed with a link to this se
 
 ## Set up and check
 
-The [README](../README.md#development) installs the tools, the dependencies and the git
+[DEVELOPMENT.md](../DEVELOPMENT.md) installs the tools, the dependencies and the git
 hooks. `just check` runs the unit-level checks CI runs (the e2e tests and hooks are separate), and `just fmt` fixes and formats.
-[Development](../docs/development.md) has the other commands and the things that trip people up.
 
 Each change comes with tests. Run a new regression test against the old code first and confirm that it fails for the intended reason.
 Follow the existing TypeScript style; Biome checks formatting and lint rules, and TypeScript checks types.
-Run `just check` and the Chromium e2e tests (`just ts-e2e --project=chromium --timeout=15000 --reporter=line`) before opening a pull request.
+Run `just check` and `just ts-e2e` before opening a pull request ([Check](../DEVELOPMENT.md#check)).
 
 pnpm locks only releases at least a week old. If `just check` fails on
 a security fix newer than that, add the package to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`,
@@ -52,28 +51,23 @@ and remove it a week later ([how](https://github.com/simonvanlierde/project-temp
   **Breaking**, and put upgrade steps first under the version.
 - **The release notes** are that version's changelog section.
 
-## Make a release
-
-First, set the version in `package.json` to `X.Y.Z` and commit it.
-Run `just release X.Y.Z` to prepare the changelog commit. Merge both commits to `main`.
-On up-to-date `main`, run `just release X.Y.Z` again to sign and push the tag.
-The tag script refuses a manifest version that differs from the requested release.
-
-[Publishing](https://github.com/simonvanlierde/project-templates/blob/main/docs/setup.md#publishing) has the steps and the one-time setup.
-
 ## Sign off your commits
 
-Every commit in a pull request carries a `Signed-off-by:` line, which says you wrote the
+Every commit in a pull request has a `Signed-off-by:` line, which says you wrote the
 change or have the right to submit it under this project's license: the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/). `git commit -s`
 adds the line, and the commit-msg hook refuses a commit without it.
 
-To add it to commits you already made, run `git fetch origin`, then
-`git rebase --signoff origin/main`. That works in a clone of this repository, where `origin`
-is the only remote. If you work from a fork, use the remote that points at this repository
-(often `upstream`) in place of `origin`. If you have not pushed the branch yet, that is all.
-If you pushed it already, update it with `git push --force-with-lease`, which refuses to
-overwrite work you have not seen. Do not use a plain `git push --force`.
+To sign off commits you already made:
+
+```sh
+git fetch origin
+git rebase --signoff origin/main
+```
+
+From a fork, use the remote pointing at this repository (often `upstream`) instead of `origin`.
+If you already pushed the branch, update it with `git push --force-with-lease`. Do not use
+plain `git push --force`, which can overwrite work you have not seen.
 
 The `dco` workflow checks every pull request from a fork and fails on a commit without the line. Pull requests from a branch in this repository skip it: pushing that branch already needed write access.
 

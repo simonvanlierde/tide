@@ -1,9 +1,20 @@
-# Development
+# Developing tide
 
-The [README](../README.md#development) installs the tools and starts the app.
-[CONTRIBUTING.md](../.github/CONTRIBUTING.md) has the commit, sign-off and release rules.
+How to set up the project, run its checks and look after it. [The README](README.md) is for the people who use it.
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) has the commit and sign-off rules.
 
-## Commands
+## Set up
+
+You need Node.js 26 or newer, [pnpm](https://pnpm.io) and [just](https://just.systems).
+
+```sh
+pnpm install
+pnpm exec playwright install chromium   # once per machine, for the e2e tests
+pnpm exec prek install                  # git hooks
+pnpm dev                                # the app with live reload
+```
+
+## Check
 
 | Command | What it does |
 | --- | --- |
@@ -16,13 +27,13 @@ The [README](../README.md#development) installs the tools and starts the app.
 | `just ts-pwa-assets` | Rewrite the monochrome icon and install screenshots in `public/` |
 | `just repo-settings` | Apply the rulesets, environments and repo settings (maintainers) |
 | `pnpm build` | Production build to `dist/` |
-| `pnpm benchmark` | Time the cycle model on long histories ([results](performance.md)) |
-| `pnpm backtest` | Score predictions on a public cycle dataset ([results](backtest.md)) |
-| `pnpm validate:sparse` | Stress-test predictions on synthetic sparse histories ([results](sparse-history.md)) |
+| `pnpm benchmark` | Time the cycle model on long histories ([results](docs/performance.md)) |
+| `pnpm backtest` | Score predictions on a public cycle dataset ([results](docs/backtest.md)) |
+| `pnpm validate:sparse` | Stress-test predictions on synthetic sparse histories ([results](docs/sparse-history.md)) |
 
 The repo follows the [project-templates](https://github.com/simonvanlierde/project-templates)
 Copier template (`.copier-answers.yml`). `copier update` brings in its CI and tooling changes.
-[Architecture](architecture.md) describes the code layers and how data moves through them.
+[Architecture](docs/architecture.md) describes the code layers and how data moves through them.
 
 ## Things that trip people up
 
@@ -42,15 +53,15 @@ Copier template (`.copier-answers.yml`). `copier update` brings in its CI and to
   plus axe's best-practice rules, and fails on any violation.
 - `tests/e2e/reflow.spec.ts` checks that no route scrolls sideways at 320 px, and at 320 × 256 px (400% zoom), with the day editor or a confirmation dialog open where a route has one.
 
-The [self-assessment](accessibility-assessment.md) covers what these checks can't.
+The [self-assessment](docs/accessibility-assessment.md) covers what these checks can't.
 
 ## Translations
 
 Tide ships five languages as Lingui 6 PO catalogs in `src/i18n/locales/`. Each compiles to its
 own lazy chunk, and the app loads only the catalogs it needs. The forecast
 explainer has its own catalogs in `src/features/today/locales/`.
-[ADR 0002](adr/0002-lingui-catalogs.md) records the choice and
-[ADR 0003](adr/0003-lazy-locale-catalogs.md) the loading.
+[ADR 0002](docs/adr/0002-lingui-catalogs.md) records the choice and
+[ADR 0003](docs/adr/0003-lazy-locale-catalogs.md) the loading.
 
 - Edit each locale by hand, English included, and keep the explicit message IDs.
 - Write plurals in ICU form: `{n, plural, one {...} other {...}}`.
@@ -59,24 +70,40 @@ explainer has its own catalogs in `src/features/today/locales/`.
 
 The compiled `.mjs` files stay out of Git.
 
-## Social card
+## Maintainer tasks
+
+### Make a release
+
+1. Set the version in `package.json` to `X.Y.Z` and commit it.
+2. Run `just release X.Y.Z` to prepare the changelog commit.
+3. Review the release. When the last review pass is clean, run `just review-stamp`. It commits
+   `.github/release-review`, a hash of every file the review saw.
+4. Merge the commits to `main`.
+5. On up-to-date `main`, run `just release X.Y.Z` again to sign and push the tag.
+
+The tag step refuses a `main` that changed after the review stamp, and a manifest version that
+differs from the requested release. A fix merged after the review needs its own review and a new
+stamp. [Publishing](https://github.com/simonvanlierde/project-templates/blob/main/docs/setup.md#publishing)
+has the one-time setup.
+
+### Social card
 
 `public/og.png` is the 1200x630 image shown when someone shares the link. Its source is
-[`og-card.html`](og-card.html). The ring in it, `og-ring.png`, is the app's own cycle dial with
+[`og-card.html`](docs/og-card.html). The ring in it, `og-ring.png`, is the app's own cycle dial with
 sample cycles. After you change the card or the dial, render both again. This needs Playwright Chromium.
 
 ```sh
 pnpm og-card
 ```
 
-## Deploy
+### Deploy
 
 Tide has no backend. `pnpm build` writes a static site to `dist/`, and any static host can serve
 it as is. A fork needs nothing else.
 
 [tide.duinlab.nl](https://tide.duinlab.nl) runs on a Cloudflare Worker that serves the build as
-static assets, configured in [`wrangler.jsonc`](../wrangler.jsonc). Every push to `main` deploys the
-build the checks ran on. [`public/_headers`](../public/_headers) sets the response headers, including
+static assets, configured in [`wrangler.jsonc`](wrangler.jsonc). Every push to `main` deploys the
+build the checks ran on. [`public/_headers`](public/_headers) sets the response headers, including
 the Content-Security-Policy the e2e tests run under.
 
 One-time setup, for production and previews:
@@ -92,9 +119,9 @@ To roll back, revert the commit on `main`, or re-run an earlier production job w
 artifact still exists (7 days). The build you roll back to must read the stored schema.
 Version 0.4.0 can't read the storage that 0.5.0 copies your data into, so a rollback to it shows
 only the old copy, without later logs or diary entries. Export current data before a rollback.
-[Upgrading an existing installation](backups.md#upgrading-an-existing-installation) explains the copy and older tabs.
+[Upgrading an existing installation](docs/backups.md#upgrading-an-existing-installation) explains the copy and older tabs.
 
-### Pull request previews
+#### Pull request previews
 
 Each open pull request that isn't a draft or from a bot gets its own Worker, `tide-pr-<number>`.
 It deploys from the same `wrangler.jsonc` under that name. The Worker is deleted when the pull
