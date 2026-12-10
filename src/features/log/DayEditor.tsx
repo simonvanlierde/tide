@@ -9,18 +9,30 @@ import { FlowGauge } from "./FlowGauge";
 
 const FLOATING_QUERY = "(max-width: 600px) and (min-height: 480px)";
 
+// Scrolls the page so the cell's week sits between the viewport top and the floating sheet.
+function revealDate(cell: HTMLElement, panel: HTMLElement) {
+  const bounds = (cell.closest("tr") ?? cell).getBoundingClientRect();
+  const top = (window.visualViewport?.offsetTop ?? 0) + 12;
+  const bottom = panel.getBoundingClientRect().top - 12;
+  if (bounds.bottom > bottom) window.scrollBy({ top: bounds.bottom - bottom, behavior: "instant" });
+  else if (bounds.top < top) window.scrollBy({ top: bounds.top - top, behavior: "instant" });
+}
+
 export function DayEditor({
   day,
   today,
   onClose,
   onLog,
   initialSection = "bleeding",
+  reveal,
 }: {
   day: IsoDate;
   today: IsoDate;
   onClose: () => void;
   onLog?: () => void;
   initialSection?: "bleeding" | "details";
+  /** The element to keep visible above the floating sheet, such as the selected calendar day. */
+  reveal?: HTMLElement | null;
 }) {
   const state = useAppState();
   const actions = useAppStateActions();
@@ -45,6 +57,12 @@ export function DayEditor({
     return () => media.removeEventListener("change", update);
   }, []);
 
+  const revealed = useRef(reveal);
+  useEffect(() => {
+    revealed.current = reveal;
+    if (floating && reveal && panel.current) revealDate(reveal, panel.current);
+  }, [floating, reveal]);
+
   useEffect(() => {
     if (!floating) return;
     const tabs = document.querySelector<HTMLElement>(".tab-bar");
@@ -62,6 +80,7 @@ export function DayEditor({
         "--day-editor-available-height",
         `${(viewport?.height ?? window.innerHeight) - (keyboardInset > tabHeight ? 0 : tabHeight) - 24}px`,
       );
+      if (revealed.current && panel.current) revealDate(revealed.current, panel.current);
     }
     update();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);

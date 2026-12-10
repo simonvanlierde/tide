@@ -36,6 +36,38 @@ describe("CalendarScreen", () => {
     );
   }
 
+  it("scrolls the selected day's week back above the floating editor when the editor grows", async () => {
+    const user = userEvent.setup();
+    stubMatchMedia(true);
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    let editorTop = 700;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("day-editor")) return DOMRect.fromRect({ y: editorTop, height: 800 - editorTop });
+      if (this.matches("tr") && this.querySelector('[aria-pressed="true"]')) {
+        return DOMRect.fromRect({ y: 500, height: 40 });
+      }
+      return DOMRect.fromRect({ y: 100 });
+    });
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    renderWithAppState(<CalendarScreen today="2026-04-18" />, { state: createAppState() });
+    await user.click(screen.getByRole("button", { name: /april 12, 2026/i }));
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    editorTop = 400;
+    for (const callback of resized) callback();
+    expect(scrollBy).toHaveBeenCalledWith({ top: 152, behavior: "instant" });
+  });
+
   it("renders a month calendar with bleeding-day guidance", () => {
     renderWithAppState(<CalendarScreen today="2026-04-18" />, {
       state: createAppState({
