@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 5,
+  "intensityByDay": {
+    "2026-01-02": null,
+    "2026-01-03": "heavy",
+    "2026-01-04": "medium",
+    "2026-01-05": "light",
+    "2026-01-30": "medium",
+    "2026-01-31": "light",
+    "2026-02-01": "spotting",
+    "2026-02-27": "heavy",
+    "2026-02-28": "light"
+  },
+  "detailsByDay": {
+    "2026-01-03": {
+      "symptoms": ["cramps", "fatigue"],
+      "mood": "low",
+      "note": "Tea and a hot water bottle."
+    },
+    "2026-01-14": {
+      "symptoms": [],
+      "mood": "good",
+      "note": ""
+    },
+    "2026-02-27": {
+      "symptoms": null,
+      "mood": null,
+      "note": "Swam twenty lengths."
+    }
+  },
+  "incompleteCycleStarts": ["2026-01-02"],
+  "settings": {
+    "onboardingDismissed": true,
+    "calendarHelpDismissed": false,
+    "dismissedOn": "2026-02-28",
+    "lastBackupOn": "2026-02-20",
+    "backupReminderDismissedOn": "2026-02-21",
+    "showFertility": true,
+    "showCycleDayNumbers": false,
+    "theme": "dark",
+    "language": "nl",
+    "calendarId": "5b1e9d2a-7c43-4f08-a6e1-2d9c80f4b317"
+  }
+}
