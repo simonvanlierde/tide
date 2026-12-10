@@ -5,7 +5,8 @@
 // Ceiling: the largest file against MAX_GZIP_BYTES, and the files the service worker
 // precaches taken together against MAX_PRECACHE_GZIP_BYTES. It is a backstop for many small steps
 // adding up, not a measurement: keep it at least 25% above the build, never just above it.
-// The main chunk measured 96,637 bytes and the precache 204,921 bytes when they were set.
+// The main chunk measured 96,637 bytes and the precache 204,921 bytes when they were set;
+// the largest file is now the React chunk (67,414 bytes).
 // When a change goes over, find what grew first, then raise it in its own commit, back to
 // 25% headroom.
 //
@@ -102,6 +103,18 @@ if (precacheGzipBytes > MAX_PRECACHE_GZIP_BYTES) {
 console.log(
   `Precache budget OK: ${precached.length} files, gzip size ${precacheGzipBytes} bytes within ${MAX_PRECACHE_GZIP_BYTES} bytes`,
 );
+
+// Every chunk the entry imports statically needs a preload link, or the browser finds it only
+// after the entry has downloaded and parsed: one round trip late.
+const html = readFileSync(join(DIST_DIR, "index.html"), "utf8");
+const entry = html.match(/<script type="module"[^>]*src="\/assets\/([^"]+)"/)?.[1];
+if (!entry) throw new Error("No module entry script found in dist/index.html");
+const unpreloaded = [...readFileSync(join(DIST_ASSETS_DIR, entry), "utf8").matchAll(/from"\.\/([^"]+)"/g)]
+  .map((match) => match[1])
+  .filter((chunk) => !html.includes(`rel="modulepreload" crossorigin href="/assets/${chunk}"`));
+if (unpreloaded.length > 0) {
+  throw new Error(`dist/index.html has no modulepreload link for ${unpreloaded.join(", ")}, which ${entry} imports`);
+}
 
 if (!hasBase) {
   console.log("No readable .bundle-sizes.base.json, so no growth check.");
