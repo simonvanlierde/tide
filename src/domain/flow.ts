@@ -1,5 +1,5 @@
 import { addDays, differenceInDays } from "../utils/date";
-import type { FlowIntensity, IsoDate, LoggedFlow } from "./types";
+import type { AppState, FlowIntensity, IsoDate, LoggedFlow } from "./types";
 
 // Ordered lightest → heaviest; drives the tide gauge and fill ramps.
 export const FLOW_INTENSITIES: FlowIntensity[] = ["spotting", "light", "medium", "heavy"];
@@ -9,6 +9,12 @@ export const FLOW_INTENSITIES: FlowIntensity[] = ["spotting", "light", "medium",
 // are the single source of truth.
 export function getPeriodDays(intensityByDay: Record<IsoDate, LoggedFlow>): IsoDate[] {
   return (Object.keys(intensityByDay) as IsoDate[]).sort();
+}
+
+// Anything a delete or a replacing import would lose: a logged day, or a
+// diary entry on a day with no flow logged.
+export function hasHistory(state: Pick<AppState, "intensityByDay" | "detailsByDay">): boolean {
+  return Object.keys(state.intensityByDay).length > 0 || Object.keys(state.detailsByDay).length > 0;
 }
 
 // Days that count toward cycle-start detection, day numbering and predictions.

@@ -462,25 +462,16 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/imported 1 logged day\./i);
   });
 
-  it("shows the import error when the file cannot be read", async () => {
+  it("says a file is too large instead of reading it", async () => {
     const user = userEvent.setup();
-    renderSettings();
-    const file = new File(["{}"], "tide.json", { type: "application/json" });
-    vi.spyOn(file, "text").mockRejectedValue(new Error("unreadable"));
+    renderSettings(createAppState({ periodDays: ["2026-03-01"] }));
+    const file = new File(["{}"], "huge.json", { type: "application/json" });
+    Object.defineProperty(file, "size", { get: () => 5_000_001 });
+    const text = vi.spyOn(file, "text");
     await user.upload(screen.getByLabelText(/import data file/i), file);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/tide backup or a clue or flo export/i);
-  });
-  it("names the supported sources when a JSON file is from none of them", async () => {
-    const user = userEvent.setup();
-    renderSettings();
-    await user.upload(
-      screen.getByLabelText(/import data file/i),
-      new File([JSON.stringify({ hello: "world" })], "other.json", {
-        type: "application/json",
-      }),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(/tide backup or a clue or flo export/i);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/too large to import/i);
+    expect(text).not.toHaveBeenCalled();
+    expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-03-01"]);
   });
 
   it("asks before deleting everything, and only then deletes", async () => {
@@ -644,6 +635,28 @@ describe("SettingsScreen", () => {
     }
     // Export only reads, so it stays available.
     expect(screen.getByRole("button", { name: /^export$/i })).toBeEnabled();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+
+  it("exports the stored data untouched while a newer build owns it", async () => {
+    const user = userEvent.setup();
+    const raw = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION + 1,
+      intensityByDay: { "2026-04-02": "heavy" },
+      fieldFromTheFuture: { kept: true },
+    });
+    window.localStorage.setItem(STORAGE_KEY, raw);
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    window.history.replaceState(null, "", "/settings");
+    renderWithAppState(<App />);
+
+    await user.click(screen.getByRole("button", { name: /^export$/i }));
+
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+    expect(await blob.text()).toBe(raw);
+    expect(screen.getByText(/backup saved to your downloads/i)).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
   });
 

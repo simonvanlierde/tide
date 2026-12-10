@@ -2,6 +2,7 @@ import { FLOW_INTENSITIES } from "../domain/flow";
 import type { IsoDate, LoggedFlow } from "../domain/types";
 import { addDays } from "../utils/date";
 import { isIsoDate, normalizeIntensityByDay } from "./schema";
+import { assertImportDayCount } from "./transfer";
 
 // History exported by another tracker. Loaded on demand from the import path,
 // so the main bundle never carries it.
@@ -123,14 +124,15 @@ function readFloCycles(cycles: unknown[], today: IsoDate) {
     end = end < start ? start : end > cap ? cap : end;
     const intensity = floIntensity(cycle.period_intensity);
     for (let day = start, i = 0; day <= end; day = addDays(day, 1), i++) {
-      days[day] = FLO_FLOW[String(intensity[i])] ?? null;
+      addDay(days, day, FLO_FLOW[String(intensity[i])] ?? null);
     }
   }
   return days;
 }
 
 // Recognise the file by its shape and read its bleeding days. Returns null for
-// anything that is not a Clue or Flo export, or one with no days in it.
+// anything that is not a Clue or Flo export, or one with no days in it, and
+// throws (see assertImportDayCount) for one with more days than an import takes.
 export function parseOtherAppExport(text: string, today: IsoDate): OtherAppImport | null {
   let parsed: unknown;
   try {
@@ -149,11 +151,14 @@ export function parseOtherAppExport(text: string, today: IsoDate): OtherAppImpor
     raw = readClueLegacy(parsed.data);
   } else if (isObject(parsed) && isObject(parsed.operationalData) && Array.isArray(parsed.operationalData.cycles)) {
     source = "Flo";
+    // Each cycle holds a period of up to 15 days: refuse before stepping through them.
+    assertImportDayCount(parsed.operationalData.cycles);
     raw = readFloCycles(parsed.operationalData.cycles, today);
   } else {
     return null;
   }
 
+  assertImportDayCount(raw);
   // The schema drops impossible dates ("2023-02-30") and any stray key. A
   // future day is dropped too: Tide never logs one.
   const days = Object.fromEntries(Object.entries(normalizeIntensityByDay(raw)).filter(([day]) => day <= today));

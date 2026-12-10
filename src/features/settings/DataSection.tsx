@@ -1,7 +1,15 @@
 import { Download, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import type { OtherAppImport } from "../../data/otherApps";
-import { downloadAppState, keepDeviceSettings, mergeImportedDays, parseImportedState } from "../../data/transfer";
+import { loadRawAppState } from "../../data/storage";
+import {
+  downloadAppState,
+  downloadRawState,
+  keepDeviceSettings,
+  mergeImportedDays,
+  readImportFile,
+} from "../../data/transfer";
+import { hasHistory } from "../../domain/flow";
 import type { AppState, IsoDate } from "../../domain/types";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
 import { AppIcon } from "../../ui/icons";
@@ -10,7 +18,12 @@ import { CalendarExport } from "./CalendarExport";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ErrorNote } from "./ErrorNote";
 
-const MAX_IMPORT_BYTES = 5_000_000;
+const IMPORT_ERRORS = {
+  tooBig: "settings.importTooBig",
+  unreadable: "settings.importError",
+  unknown: "settings.importError",
+  unavailable: "settings.importUnavailable",
+} as const;
 
 /** What the last export, import or delete did, so none happens in silence. */
 type DataStatus =
@@ -49,7 +62,7 @@ export function DataSection({ today }: DataSectionProps) {
   >(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const loggedDayCount = Object.keys(state.intensityByDay).length;
-  const hasHistory = loggedDayCount > 0 || Object.keys(state.detailsByDay).length > 0;
+  const hasData = hasHistory(state);
 
   function fail(group: DataGroup, text: string) {
     setStatus(null);
@@ -86,61 +99,38 @@ export function DataSection({ today }: DataSectionProps) {
       return;
     }
 
-    // A real backup is a few KB; anything huge is the wrong file, and reading
-    // it whole would hang the tab.
-    if (file.size > MAX_IMPORT_BYTES) {
-      fail("history", t("settings.importError"));
-      return;
-    }
-
-    let text: string;
-    try {
-      text = await file.text();
-    } catch {
-      fail("history", t("settings.importError"));
-      return;
-    }
+    const result = await readImportFile(file, today);
     if (latest.current.readOnly) return;
-    let next: AppState;
-    try {
-      next = parseImportedState(text, today);
-    } catch {
-      // Not a Tide backup: try the other apps' formats, loaded only now.
-      let parseOtherAppExport: typeof import("../../data/otherApps").parseOtherAppExport;
-      try {
-        ({ parseOtherAppExport } = await import("../../data/otherApps"));
-      } catch {
-        fail("history", t("settings.importUnavailable"));
+    switch (result.kind) {
+      case "error":
+        fail("history", t(IMPORT_ERRORS[result.reason]));
         return;
-      }
-      if (latest.current.readOnly) return;
-      const other = parseOtherAppExport(text, today);
-      if (!other) {
-        fail("history", t("settings.importError"));
+      case "merge":
+        // Always confirm: the file's format is a guess, so the user checks the
+        // day count before anything is written.
+        setPendingImport({ source: result.source, days: result.days, fileDays: Object.keys(result.days).length });
         return;
-      }
-      // Always confirm: the file's format is a guess, so the user checks the
-      // day count before anything is written.
-      setPendingImport({ ...other, fileDays: Object.keys(other.days).length });
-      return;
+      case "backup":
+        // Import replaces everything and there is no undo, so ask first, but
+        // only when there is something to lose.
+        if (hasHistory(latest.current.state)) {
+          setPendingImport({ next: result.next, fileDays: Object.keys(result.next.intensityByDay).length });
+          return;
+        }
+        applyImport(result.next);
     }
-    // Import replaces everything and there is no undo, so ask first, but
-    // only when there is something to lose.
-    const current = latest.current.state;
-    if (Object.keys(current.intensityByDay).length > 0 || Object.keys(current.detailsByDay).length > 0) {
-      setPendingImport({
-        next,
-        fileDays: Object.keys(next.intensityByDay).length,
-      });
-      return;
-    }
-    applyImport(next);
   }
 
   function handleExport() {
     try {
-      downloadAppState(state);
-      if (!readOnly) {
+      if (readOnly) {
+        // A newer build wrote the stored data: export it as saved, so the
+        // fields this build doesn't know survive a restore into that build.
+        const raw = loadRawAppState();
+        if (raw === null) throw new Error("Stored data unreadable");
+        downloadRawState(raw);
+      } else {
+        downloadAppState(state);
         actions.setSetting("lastBackupOn", today);
         actions.setSetting("backupReminderDismissedOn", null);
       }
@@ -209,7 +199,7 @@ export function DataSection({ today }: DataSectionProps) {
   const { lastBackupOn } = state.settings;
   // When the last backup was, on the button that makes one. Nothing to back up
   // yet means nothing to remind about.
-  const backupHint = !hasHistory
+  const backupHint = !hasData
     ? t("settings.exportEmpty")
     : lastBackupOn
       ? t("settings.lastBackup", { date: formatMonthDay(lastBackupOn, locale) })
@@ -238,7 +228,7 @@ export function DataSection({ today }: DataSectionProps) {
             <button
               type="button"
               className="secondary-action secondary-action--hinted"
-              disabled={!hasHistory}
+              disabled={!hasData}
               aria-describedby="export-hint"
               onClick={handleExport}
             >
@@ -351,7 +341,7 @@ export function DataSection({ today }: DataSectionProps) {
           body={
             <>
               <p>{t("settings.resetConfirm")}</p>
-              {hasHistory ? backupFirst : null}
+              {hasData ? backupFirst : null}
             </>
           }
           confirmLabel={t("settings.reset")}

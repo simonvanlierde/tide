@@ -211,6 +211,15 @@ describe("parseOtherAppExport: Flo", () => {
     expect(flo([{ period_start_date: "9999-12-31", period_end_date: "1970-01-01" }])).toBeNull();
   });
 
+  it("keeps the heavier flow where cycles overlap", () => {
+    expect(
+      flo([
+        { period_start_date: "2026-03-01", period_end_date: "2026-03-03", period_intensity: '{"0":3,"1":3,"2":3}' },
+        { period_start_date: "2026-03-02", period_end_date: "2026-03-03" },
+      ])?.days,
+    ).toEqual({ "2026-03-01": "heavy", "2026-03-02": "heavy", "2026-03-03": "heavy" });
+  });
+
   it("merges overlapping cycles and skips invalid starts", () => {
     expect(
       flo([

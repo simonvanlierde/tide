@@ -17,6 +17,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Export from a tab that a newer version of Tide has made read-only now downloads the stored data
+  as saved. Before, it wrote a backup without the fields only the newer version knows, so restoring
+  it there lost them.
+- Importing a file with more than 20,000 logged days now stops at once with a message that the file
+  is too large, instead of freezing the tab for seconds. A file over 5 MB gets the same message.
+- Where two cycles in a Flo export overlap, a day keeps its heavier flow.
 - In the calendar file, fertile windows for cycles shorter than 15 days now fall inside their own
   cycle, the same as in the app. Before, they could land in the previous cycle.
 - In dark mode, logged days from the month before or after are readable again on the calendar:

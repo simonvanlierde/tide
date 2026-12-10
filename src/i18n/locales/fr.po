@@ -605,6 +605,9 @@ msgstr "Importer un fichier de données"
 msgid "settings.importError"
 msgstr "Ce fichier n’est ni une sauvegarde Tide, ni un export Clue ou Flo (.json ou .cluedata). Choisis un autre fichier."
 
+msgid "settings.importTooBig"
+msgstr "Ce fichier est trop volumineux pour être importé. Choisis une sauvegarde ou un export avec moins de jours."
+
 msgid "settings.importUnavailable"
 msgstr "L’importation n’a pas pu s’ouvrir. Recharge la page et réessaie."
 
