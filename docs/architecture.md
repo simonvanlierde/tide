@@ -12,7 +12,7 @@ functions. Dependencies point inward:
 flowchart TD
   main["src/main.tsx"] --> app & state
   app["src/app<br/>shell, routing, legal pages"] --> features & state
-  features["src/features/*<br/>today, calendar, log, settings, reminders"] --> state & domain & ui & utils
+  features["src/features/*<br/>today, calendar, diary, log, settings, reminders"] --> state & domain & ui & utils
   features -- "backup, import, calendar file" --> data
   state["src/state<br/>reducer, provider, selectors"] --> domain & data
   data["src/data<br/>storage, schema, transfer"] --> domain
@@ -62,20 +62,17 @@ and the forecast explainer's lazy chunk, so every language works offline.
    `src/data/otherApps.ts` to read Clue and Flo exports. A Tide backup replaces the state, and
    includes daily symptoms, mood and notes. Bleeding days from another app are merged under
    the ones already logged; these imports leave daily details unchanged.
-5. A `storage` event from another tab or the installed app replaces the state with that window's
-   saved copy. Simultaneous edits are not merged; the last save wins.
+5. When another tab or the installed app saves, or the page comes back to the foreground, the
+   provider reads storage again. It adopts the stored copy only when it differs from the one this
+   window last read or wrote, so a save that failed is not undone on resume. A screen's change is
+   applied to the newest stored copy, but edits made at the same moment are not merged: the last save wins.
 
 Daily details are separate from bleeding logs, and the forecast reads bleeding history only.
 A day without symptoms stores `null`; there is no separate "no symptoms" record.
 
 `DayEditor` is the dated editor that Today and Calendar share. It combines `FlowGauge` and
-`DiaryFields`, and bleeding and diary changes stay independent. Calendar owns the selected date,
-and opening a day never logs bleeding. Every change saves as it happens. On portrait phones the
-editor floats above the measured tab bar and keeps itself inside the visual viewport; larger
-screens and short landscape windows show it inline.
-
-A range log keeps its confirmation in memory only. It expires after ten seconds, and hover or
-focus inside it pauses the timer.
+`DiaryFields`; the [Log block](../DESIGN.md#log-block) in DESIGN.md says how it behaves.
+A range log keeps its confirmation with Undo in memory only.
 
 ## First-use guidance
 
@@ -97,7 +94,7 @@ The legal pages in `docs/` are Markdown, turned into HTML at build time by the `
 in the same file.
 
 Cloudflare hosts `dist/` with the headers in `public/_headers`.
-[Deploy](../DEVELOPMENT.md#deploy) describes the Worker and the custom-domain move.
+[Deploy](../DEVELOPMENT.md#deploy) describes the Worker.
 The Content-Security-Policy limits app requests to this origin. Cloudflare can also instruct the browser
 to send network error reports, as the [privacy statement](privacy.md#what-our-host-sees) explains.
 

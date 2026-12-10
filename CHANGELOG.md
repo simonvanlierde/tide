@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   crawlers that collect text for AI training.
 - Updates download less: React is cached apart from the app, and the icons, install screenshots
   and link preview image are smaller.
+- The accessibility statement counts the ten-second Undo on Calendar as meeting WCAG's timing
+  rule, since every logged day stays editable afterwards.
 
 ### Fixed
 

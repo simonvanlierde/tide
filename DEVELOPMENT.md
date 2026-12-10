@@ -38,11 +38,12 @@ Copier template (`.copier-answers.yml`). `copier update` brings in its CI and to
 ## Things that trip people up
 
 - The test workers start with `--no-experimental-webstorage` (`vitest.config.ts`), so Node's own web storage stays out of the test DOM.
-- The largest JS file in `dist/assets` must stay under 83 KiB gzip, and the files the service worker precaches under 217 KiB gzip in total (`scripts/checkBundleBudget.mjs`). Each budget keeps at least 25% headroom. When a change goes over it, find what grew before you raise it. On a pull request, CI also fails when the largest file or all JavaScript together grows more than 5% (and 2,000 bytes) against main's build; the `bundle-growth` label accepts growth that is meant. The same script fails when a committed PNG grows past its ceiling, which is what an uncompressed `just og-card` or `ts-pwa-assets` output does. `scripts/page-weight.mjs` caps each built page's first-visit weight at 200 kB gzip.
+- The largest JS file in `dist/assets` must stay under 83 KiB gzip, and the files the service worker precaches under 217 KiB gzip in total (`scripts/checkBundleBudget.mjs`). Each budget is set about 25% above the build it was measured on. When a change goes over it, find what grew, then raise it back to 25% above the new size. On a pull request, CI also fails when the largest file or all JavaScript together grows more than 5% (and 2,000 bytes) against main's build; the `bundle-growth` label accepts growth that is meant. The same script fails when a committed PNG grows past its ceiling, which is what an uncompressed `just og-card` or `ts-pwa-assets` output does. `scripts/page-weight.mjs` caps each built page's first-visit weight at 200 kB gzip.
 - The Content-Security-Policy in `public/_headers` allows no inline script. Code that must run before first paint goes in a file under `public/`, like `public/theme.js`.
 - Dependency overrides live in `pnpm-workspace.yaml`, not `package.json`. Read the comment next to an override before you remove it.
 - pnpm installs only releases at least a week old (`minimumReleaseAge`), and Dependabot waits a week too. If a fresh version won't install, pick an older one.
 - New e2e tests seed storage explicitly (`tests/e2e/seed.ts`). The preview server never reuses a running one, and a cold build can take up to 180 s.
+- The e2e preview server listens on port 4179. Set `E2E_PORT` to another port to run two e2e runs at once.
 - CI runs e2e in the Playwright image that matches the `@playwright/test` version in the lockfile, so a Playwright bump needs no workflow edit.
 
 ## Accessibility checks
@@ -126,5 +127,5 @@ only the old copy, without later logs or diary entries. Export current data befo
 Each open pull request that isn't a draft or from a bot gets its own Worker, `tide-pr-<number>`.
 It deploys from the same `wrangler.jsonc` under that name. The Worker is deleted when the pull
 request closes or turns back to draft
-([how it works](https://github.com/simonvanlierde/project-templates/blob/main/docs/usage.md#pull-request-previews)).
+([how it works](https://github.com/simonvanlierde/project-templates/blob/main/docs/hosting.md#pull-request-previews)).
 Previews are public: anyone with the address can open one.

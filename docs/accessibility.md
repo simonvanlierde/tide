@@ -27,8 +27,7 @@ accessible websites.
 
 Its conformance is **not assessed** beyond the tested browser sample. The
 [repository self-assessment](https://github.com/simonvanlierde/tide/blob/main/docs/accessibility-assessment.md)
-records all 55 level A and AA criteria: 41 pass in that sample, 13 do not apply and the
-timed Calendar confirmation needs reassessment.
+records all 55 level A and AA criteria: 42 pass in that sample and 13 do not apply.
 These results do not establish WCAG conformance. No outside expert has tested tide.
 
 ## Known problems

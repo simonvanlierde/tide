@@ -75,7 +75,7 @@ checks text enlargement; it does not emulate an operating-system magnifier.
 | 2.1.1 Keyboard | A | Pass | Keyboard checks operate the skip link, dialog, calendar arrows, flow radios, delete cancellation, history checkbox and backup snooze. Native buttons, selects and links expose the remaining actions. |
 | 2.1.2 No Keyboard Trap | A | Pass | Escape leaves the native dialog and restores its trigger; closing the flow picker restores its day button. Tab cannot reach a background control while a modal is open. |
 | 2.1.4 Character Key Shortcuts | A | N/A | No character-only keyboard shortcuts. Calendar and dial use arrow keys and navigation keys. |
-| 2.2.1 Timing Adjustable | A | Not assessed | Calendar's Undo confirmation expires after ten seconds. Hover or focus pauses it; logged days remain editable afterward. Timer behavior is browser-tested, but this criterion needs reassessment for the new control. |
+| 2.2.1 Timing Adjustable | A | Pass | Calendar's Undo confirmation expires after ten seconds, and hover or focus pauses it. It is a convenience: every logged day stays editable afterward, so the time limit removes no function. Timer behavior is browser-tested. |
 | 2.2.2 Pause, Stop, Hide | A | N/A | No automatically updating feed or moving information lasting over five seconds. |
 | 2.3.1 Three Flashes or Below Threshold | A | Pass | No flashing content in the sampled screens or transitions. Reduced-motion mode has no ongoing CSS animation. |
 | 2.4.1 Bypass Blocks | A | Pass | First Tab exposes Skip to content; Enter focuses main. |
@@ -122,8 +122,8 @@ WCAG 2.2 removed 4.1.1 Parsing, so it is not listed.
 
 ## Summary
 
-Of 55 level A and AA criteria, 41 pass in this browser sample, 13 do not apply and one needs
-reassessment for the timed Calendar confirmation. No failures were found in the assessed rows.
+Of 55 level A and AA criteria, 42 pass in this browser sample and 13 do not apply.
+No failures were found.
 Focused browser checks, route scans, reflow and legal-language checks pass.
 This is evidence for the tested states, not a conformance
 certification or evidence of screen-reader support.
