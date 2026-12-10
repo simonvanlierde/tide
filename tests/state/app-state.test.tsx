@@ -152,6 +152,53 @@ describe("app state", () => {
     }
   });
 
+  it("keeps an unsaved change in a tab loaded from storage whose saves all fail", async () => {
+    saveAppState(createAppState({ periodDays: ["2026-04-02"] }));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      renderWithAppState(<Probe />);
+      await userEvent.setup().click(screen.getByRole("button", { name: /toggle probe/i }));
+
+      act(() => {
+        resumeEvents.visibilitychange();
+      });
+
+      expect(screen.getByLabelText("period-days-probe")).toHaveTextContent(/^2026-04-02,2026-04-05$/);
+      expect(screen.getByLabelText("storage-error-probe")).toHaveTextContent("true");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("keeps the storage warning when another tab's save replaces a change this tab couldn't save", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<Probe />, { state: createAppState({ periodDays: ["2026-04-02"] }) });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      await user.click(screen.getByRole("button", { name: /toggle probe/i }));
+      setItem.mockRestore();
+      saveAppState(createAppState({ periodDays: ["2026-03-01"] }));
+
+      act(() => {
+        resumeEvents.storage();
+      });
+
+      expect(screen.getByLabelText("period-days-probe")).toHaveTextContent(/^2026-03-01$/);
+      expect(screen.getByLabelText("storage-error-probe")).toHaveTextContent("true");
+
+      await user.click(screen.getByRole("button", { name: /dismiss probe/i }));
+      expect(screen.getByLabelText("storage-error-probe")).toHaveTextContent("false");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it.each(["visibilitychange", "pageshow"] as const)("does no work on %s when storage is unchanged", (event) => {
     const { result } = renderHook(() => useAppState(), {
       wrapper: ({ children }) => (

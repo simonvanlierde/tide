@@ -22,14 +22,7 @@ import {
 } from "../data/storage";
 import type { DailyDetails } from "../domain/diary";
 import type { AppSettings, AppState, FlowIntensity, IsoDate, ThemePreference } from "../domain/types";
-import {
-  isCatalogLoaded,
-  type LanguagePreference,
-  loadCatalog,
-  resolveLanguage,
-  type SupportedLanguage,
-  translators,
-} from "../i18n";
+import { isCatalogLoaded, loadCatalog, resolveLanguage, type SupportedLanguage, translators } from "../i18n";
 import { type AppStateAction, appStateReducer, selectForecast } from "./core";
 
 const AppStateContext = createContext<AppState | null>(null);
@@ -58,11 +51,20 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   const [readOnly, setReadOnly] = useState(loaded.readOnly);
   const [recoveryRequired, setRecoveryRequired] = useState(loaded.recoveryRequired ?? false);
   const [storageError, setStorageError] = useState(false);
+  const saveFailed = useRef(false);
+  // Another tab's copy replaced changes this tab couldn't save: keep the
+  // warning up until a save of this tab's own next change succeeds.
+  const unsavedReplaced = useRef(false);
 
   useEffect(() => {
     if (!readOnly && !recoveryRequired) {
       const saved = saveAppState(state);
       if (saved) lastSeen.current = loadRawAppState();
+      saveFailed.current = !saved;
+      if (unsavedReplaced.current) {
+        unsavedReplaced.current = false;
+        if (saved) return;
+      }
       setStorageError(!saved);
     }
   }, [state, readOnly, recoveryRequired]);
@@ -86,6 +88,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
     const stored = readIfChanged(lastSeen.current);
     if (typeof stored === "string") return;
     lastSeen.current = loadRawAppState();
+    if (saveFailed.current) unsavedReplaced.current = true;
     setReadOnly(stored.readOnly);
     setRecoveryRequired(stored.recoveryRequired ?? false);
     dispatch({ type: "importState", state: stored.state });
