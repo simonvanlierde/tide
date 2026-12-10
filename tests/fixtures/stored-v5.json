@@ -34,7 +34,7 @@
     "calendarHelpDismissed": false,
     "dismissedOn": "2026-02-28",
     "lastBackupOn": "2026-02-20",
-    "backupReminderDismissedOn": null,
+    "backupReminderDismissedOn": "2026-02-21",
     "showFertility": true,
     "showCycleDayNumbers": false,
     "theme": "dark",

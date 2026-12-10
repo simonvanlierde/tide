@@ -75,11 +75,12 @@ function expectedState(version: number, stored: boolean): AppState {
         : {},
     incompleteCycleStarts: version >= 3 ? ["2026-01-02"] : [],
     settings: {
+      // Logging a day dismisses onboarding, so no build saved false beside a history.
       onboardingDismissed: true,
       calendarHelpDismissed: !(stored && version >= 5),
       dismissedOn: stored ? "2026-02-28" : null,
       lastBackupOn: stored && version >= 3 ? "2026-02-20" : null,
-      backupReminderDismissedOn: null,
+      backupReminderDismissedOn: stored && version >= 3 ? "2026-02-21" : null,
       // Before version 2 nobody was asked; the old default true means "not asked".
       showFertility: version >= 2 ? true : null,
       showCycleDayNumbers: false,
