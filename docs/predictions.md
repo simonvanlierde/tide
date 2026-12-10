@@ -14,9 +14,9 @@ what you log. The code is in `src/domain/cycle.ts`.
   on the estimate, not an assessment of your health. It leaves out the latest period until at least
   **5 days** have passed since its last logged bleeding day. It uses **4 days** when there's no history.
 - **Next period.** The most recent cycle start plus the estimated cycle length.
-- **Range.** The next period date, give or take the standard deviation of your recent cycles,
-  rounded up to whole days. With fewer than two cycles, or cycles of all the same length, there is
-  no range. This describes past variation; it is not a guarantee or a validated probability range
+- **Range.** The next period date, give or take the spread shown for your recent cycles (their
+  standard deviation, to one decimal), rounded up to whole days. With fewer than two cycles, or
+  cycles of all the same length, there is no range. This describes past variation; it is not a guarantee or a validated probability range
   for your next period.
 - **Ovulation.** **14 days before** the next predicted period, because the luteal phase (the part
   after ovulation) varies less than the part before it. A cycle shorter than 15 days puts ovulation

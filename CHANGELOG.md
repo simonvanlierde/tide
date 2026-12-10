@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In the calendar file, fertile windows for cycles shorter than 15 days now fall inside their own
+  cycle, the same as in the app. Before, they could land in the previous cycle.
 - Settings no longer leaves empty space below backup and calendar controls when there is no message to show.
 
 ## [0.6.0] - 2026-11-15
