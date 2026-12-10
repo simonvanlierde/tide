@@ -271,6 +271,8 @@ height. The header lines up the wordmark's baseline with the screen title. Block
 a 16 px grid, and the main area adds bottom padding of 46 px plus 3 rem plus the safe-area inset (94 px at the default text size), so
 nothing hides behind the fixed tab bar.
 Scroll padding also leaves room above the tab bar when a control receives keyboard focus.
+The `spacing` scale in the front matter describes these steps. Unlike the colours, type and
+radii, it has no CSS custom properties behind it.
 
 The shell is a size container, so layout changes follow the shell, not the viewport. Below
 28em the theme control moves under its label, and below 24em its options stack too. The
@@ -431,9 +433,9 @@ and the ordinary days in `cycle-idle`. Estimated days (fertile window, ovulation
 next period) fill the same band with a pale wash of their colour, mixed with the card
 colour so it stays a clean pastel, and a second layer draws thin rails along the band's
 inner and outer edge. That is the dial's version of the calendar's outline. The band
-stays one continuous ring; small ticks at the rim count the days. In dark mode ovulation
+stays one continuous ring, with small per-day ticks in a thin band at the rim. In dark mode ovulation
 keeps the fertile wash under its amber rails, because amber over the dark ground turns brown.
-Small per-day ticks sit in a thin band at the rim. A white inner disc holds, at rest, today
+A white inner disc holds, at rest, today
 and then the next period, in that order, split by a short hairline. Whichever is the news
 takes the headline, and the headline names its own subject, with no eyebrow above it.
 Between periods: a small "Day 10 · Follicular phase" line, then "Period in 19 days" and

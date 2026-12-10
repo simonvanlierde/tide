@@ -51,6 +51,7 @@ somewhere private. Tide reminds you after 60 days.
   [real cycles](docs/backtest.md) and [sparse histories](docs/sparse-history.md), and
   their [speed](docs/performance.md)
 - [Architecture](docs/architecture.md) and the [decision records](docs/adr/)
+- [Who Tide is for](PRODUCT.md), [how it looks](DESIGN.md) and [the interface](docs/interface.md)
 - [Development](DEVELOPMENT.md): setup, checks, translations, deploys and releases
 - [Privacy](docs/privacy.md) and [accessibility](docs/accessibility.md) statements, and the
   [accessibility self-assessment](docs/accessibility-assessment.md)

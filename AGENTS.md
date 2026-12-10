@@ -22,4 +22,4 @@ changes under `[Unreleased]` in `CHANGELOG.md`.
 Read `docs/adr/` before changing a recorded choice.
 `.github/CONTRIBUTING.md` has the commit and sign-off rules.
 The legal pages the web app serves are in `docs/`.
-`PRODUCT.md` and `DESIGN.md` beside them say who the app is for and how it looks.
+`PRODUCT.md` and `DESIGN.md` at the repo root say who the app is for and how it looks.
