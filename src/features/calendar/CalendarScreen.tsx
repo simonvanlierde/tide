@@ -179,7 +179,7 @@ export function CalendarScreen(props: CalendarScreenProps) {
           </button>
           <button
             type="button"
-            className="calendar-picker-button calendar__month-button"
+            className="calendar__month-button"
             aria-expanded={month.picker.isPickerOpen}
             aria-controls="calendar-month-picker"
             onClick={month.togglePicker}

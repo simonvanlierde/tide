@@ -3,7 +3,7 @@ import type { IsoDate } from "../../domain/types";
 import { selectCycleHistory } from "../../state/core";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
 import { formatLongDate, formatShortDate } from "../../utils/date";
-import "../../styles/cycle-history.css";
+import "./cycle-history.css";
 
 export function CycleHistory({ today }: { today: IsoDate }) {
   const state = useAppState();

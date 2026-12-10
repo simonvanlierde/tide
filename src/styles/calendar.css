@@ -1,0 +1,474 @@
+/* The calendar screen: the month card, its header controls, the day grid,
+   the month picker and the legend. The legend swatches also mark the
+   calendar-export rows in Settings. */
+@layer screens {
+  .calendar {
+    display: grid;
+    /* minmax(0, 1fr), not auto: a wide child (the legend at 200% text) must
+       wrap inside the card rather than widen the column past it. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .calendar__header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .calendar__nav,
+  .calendar__today,
+  .calendar__month-button {
+    min-height: 44px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .calendar__nav {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .calendar__today {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 88px;
+    justify-self: center;
+    padding: 0 16px;
+  }
+
+  .calendar__month-button {
+    width: 100%;
+    /* A long month name at large text wraps inside the pill instead of
+       pushing the seven-column grid past the card. */
+    min-width: 0;
+    margin: 0;
+    padding: 0 18px;
+    justify-content: center;
+    white-space: normal;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  .calendar-grid__day,
+  .calendar__nav,
+  .calendar__today,
+  .calendar__month-button {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .calendar-grid__day:not(:disabled):not(.is-logged):hover,
+  .calendar__nav:hover,
+  .calendar__today:hover,
+  .calendar__month-button:hover {
+    border-color: var(--tide);
+    color: var(--tide-strong);
+    background: var(--tide-tint);
+  }
+
+  /* Logged days keep their coral fill on hover — only a subtle press, never a
+     blue wash. Selection is shown by the ring alone (see .is-selected). */
+  .calendar-grid__day.is-logged:not(:disabled):hover {
+    filter: brightness(0.95);
+  }
+
+  .calendar-grid__day:focus-visible,
+  .calendar__nav:focus-visible,
+  .calendar__today:focus-visible,
+  .calendar__month-button:focus-visible {
+    outline: 2px solid var(--tide);
+    outline-offset: 2px;
+  }
+
+  .calendar-grid {
+    --calendar-gap: 8px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  /* Swipe surface: follows the finger horizontally, lets vertical scroll pass.
+     The inline transform/transition is driven from CalendarScreen. */
+  .calendar-swipe {
+    /* A grid item defaults to min-width: auto and would grow to the seven
+       cells' min-content; 0 lets the columns shrink instead. */
+    min-width: 0;
+    touch-action: pan-y;
+  }
+
+  /* The grid is a <table> for its semantics; grid layout replaces the table
+     layout on every part of it. */
+  .calendar-grid thead,
+  .calendar-grid__body {
+    display: grid;
+    gap: 8px;
+  }
+
+  .calendar-grid__header,
+  .calendar-grid__week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .calendar-grid__cell {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    padding: 0;
+  }
+
+  /* Weekday names in the eyebrow-label voice, tracked tighter to fit a column. */
+  .calendar-grid__weekday {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--ink-muted);
+    text-align: center;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .calendar-grid__day {
+    position: relative;
+    min-height: 46px;
+    /* No horizontal padding and min-width 0: the cell is allowed to be as
+       narrow as its column, so seven of them never push the card wider than
+       the screen, even at 200% text. */
+    min-width: 0;
+    border-radius: var(--radius-segment);
+    padding: 8px 0;
+    /* A day with nothing on it is a bare number; only marked days get a
+       shape. The border stays, transparent, so marking a day doesn't move it. */
+    border: 1px solid transparent;
+    color: var(--ink);
+    background: transparent;
+  }
+
+  /* Hit area: the drawn cell plus half the column gap each side, so the tap
+     target is the whole column. */
+  .calendar-grid__day::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--calendar-gap) / -2);
+  }
+
+  /* Running cycle-day count, inside the tile's corner and quieter than the
+     day number. No disc: a disc on the corner reads as an unread count. */
+  .calendar-grid__period-day {
+    pointer-events: none;
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calendar-grid__details-marker {
+    position: absolute;
+    bottom: 3px;
+    left: 4px;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+  }
+
+  .calendar-legend__details {
+    width: 13px;
+    height: 13px;
+    flex: none;
+  }
+
+  /* Today: a quiet "you are here" underscore centered under the number. Drawn
+     as a pseudo-element (not outline) so it sits independent of the selected
+     ring when a day is both today and selected, and reads on any fill —
+     surface, coral, fertile — via currentColor. */
+  .calendar-grid__day.is-today::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  /* Neighbouring-month days keep their marker at half voice: they belong to
+     the month either side. Only the fill softens (--bleed-outside-month, tuned
+     per theme); the day number keeps its own contrast, unlike an opacity fade. */
+  .calendar-grid__day.is-outside-month.is-logged,
+  .calendar-grid__day.is-outside-month.is-flow-spotting,
+  .calendar-grid__day.is-outside-month.is-flow-light,
+  .calendar-grid__day.is-outside-month.is-flow-medium,
+  .calendar-grid__day.is-outside-month.is-flow-heavy {
+    background: var(--bleed-outside-month);
+  }
+
+  .calendar-grid__day.is-outside-month {
+    color: var(--ink-muted);
+  }
+
+  /* A day ahead is not loggable yet: full-strength ink-soft, so it stays
+     readable. The lighter ink-muted belongs to the neighbouring months. */
+  .calendar-grid__day.is-future,
+  .calendar-grid__day:disabled {
+    background: transparent;
+    color: var(--ink-soft);
+  }
+
+  .calendar-grid__day.is-outside-month.is-future {
+    color: var(--ink-muted);
+  }
+
+  /* Estimates: an outline in the estimate's colour over a faint wash, never a
+     logged day's full fill, so no estimate reads as a logged day. The outline is the only cue: the day
+     number keeps its own colour, as on every other estimate. Placed after
+     the future/disabled rules, and at full opacity, so the outline keeps its
+     3:1 contrast. */
+  .calendar-grid__day.is-fertile,
+  .calendar-grid__day.is-ovulation,
+  .calendar-grid__day.is-predicted-period {
+    --estimate: var(--estimate-fertile);
+    /* A faint wash groups the window into a band. */
+    background: color-mix(in srgb, var(--estimate) var(--estimate-tint), transparent);
+    border: 1.5px solid var(--estimate);
+    opacity: 1;
+  }
+
+  /* One peak day: a heavier line and a wash of the amber fill, so it differs
+     from the period estimate in weight as well as hue. */
+  .calendar-grid__day.is-ovulation {
+    --estimate: var(--estimate-ovulation);
+    background: color-mix(in srgb, var(--cycle-ovulation) calc(var(--estimate-tint) * 2.2), transparent);
+    border-width: 2.5px;
+  }
+
+  .calendar-grid__day.is-predicted-period {
+    --estimate: var(--estimate-period);
+  }
+
+  .calendar-grid__day.is-logged {
+    background: var(--bleed);
+    color: var(--ink-on-fill);
+    border-color: var(--bleed);
+  }
+
+  /* Flow depth: a logged day fills with its intensity's coral. */
+  .calendar-grid__day.is-flow-spotting {
+    background: var(--flow-spotting);
+    border-color: var(--flow-spotting);
+  }
+
+  .calendar-grid__day.is-flow-light {
+    background: var(--flow-light);
+    border-color: var(--flow-light);
+  }
+
+  .calendar-grid__day.is-flow-heavy {
+    background: var(--flow-heavy);
+    border-color: var(--flow-heavy);
+  }
+
+  .calendar-grid__day.is-selected {
+    outline: 2px solid var(--tide);
+    outline-offset: 2px;
+  }
+
+  /* Says the month name opens something, without shouting it. */
+  .calendar__month-caret {
+    flex: none;
+    margin-inline-start: 6px;
+    color: var(--ink-muted);
+    vertical-align: -3px;
+  }
+
+  /* A centred one-line hint: balanced lines read better here than a word
+     split across them. */
+  .calendar__help {
+    margin: 0;
+    text-align: center;
+    text-wrap: balance;
+    hyphens: manual;
+  }
+
+  .calendar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .calendar__action {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: var(--text-md);
+    font-weight: 500;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+
+  .calendar__action:hover:not(:disabled),
+  .calendar__action[aria-expanded="true"] {
+    border-color: var(--tide);
+    background: var(--tide-tint);
+    color: var(--tide-strong);
+  }
+
+  .calendar__action:focus-visible {
+    outline: 2px solid var(--tide);
+    outline-offset: 2px;
+  }
+
+  .calendar__action:disabled {
+    cursor: default;
+  }
+
+  .calendar__picker {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* Month takes the wider share; year needs only four digits. */
+  .calendar__picker-selects {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .calendar__picker-input {
+    width: 100%;
+  }
+
+  /* A caption under the grid, not a row of chips. Compact enough to hold every
+     marker on one line at phone width, and left-aligned so the wrap at 320 px
+     reads as a list continuing rather than a stray centred item. */
+  .calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-inline: 2px;
+  }
+
+  .calendar-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .calendar-legend__swatch {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-swatch);
+  }
+
+  /* The cycle-day key is a digit, drawn like the count in a day's corner. The
+     outline keeps it from reading as the end of the label before it. */
+  .calendar-legend__count {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-swatch);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calendar-legend__swatch--logged {
+    background: var(--bleed);
+  }
+
+  .calendar-legend__swatch--predicted,
+  .calendar-legend__swatch--fertile,
+  .calendar-legend__swatch--ovulation {
+    --estimate: var(--estimate-period);
+    background: color-mix(in srgb, var(--estimate) var(--estimate-tint), transparent);
+    border: 1.5px solid var(--estimate);
+  }
+
+  .calendar-legend__swatch--fertile {
+    --estimate: var(--estimate-fertile);
+  }
+
+  .calendar-legend__swatch--ovulation {
+    --estimate: var(--estimate-ovulation);
+    background: color-mix(in srgb, var(--cycle-ovulation) calc(var(--estimate-tint) * 2.2), transparent);
+  }
+
+  .calendar-grid__weekday-narrow {
+    display: none;
+  }
+
+  /* Narrow shells: the card runs nearly edge to edge and its grid fills it, so
+     seven columns are 44px or more wide down to 320px. The drawn cell is
+     narrower by the column gap; its hit area covers the gap. */
+  @container (max-width: 400px) {
+    /* The screen takes the negative margin, not the card: a child pulled out of
+       its parent would count as overflow. */
+    .calendar-screen {
+      margin-inline: -17px;
+    }
+
+    .calendar.utility-card {
+      padding-inline: 0;
+    }
+
+    .calendar > :not(.calendar-swipe, .day-editor) {
+      margin-inline: 16px;
+    }
+
+    .calendar-grid {
+      --calendar-gap: 5px;
+      gap: 6px;
+    }
+
+    .calendar-grid__body,
+    .calendar-grid__header,
+    .calendar-grid__week {
+      gap: 5px;
+    }
+
+    /* A column under about 40px can't hold "WED" or "LUN." in one piece, so the
+       header drops to the one-letter form instead of splitting the word. */
+    .calendar-grid__weekday-short {
+      display: none;
+    }
+
+    .calendar-grid__weekday-narrow {
+      display: inline;
+    }
+  }
+}
