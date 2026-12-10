@@ -54,10 +54,13 @@ as busy. The private flag doesn't encrypt them: who sees them depends on your ca
 settings.
 
 Each event has an id built from its cycle number and a random value made on the first export.
-Import a newer file and the events move rather than duplicate. Marking a cycle incomplete doesn't renumber them. The random value travels in a
-backup, so a restored device keeps updating the same events. Changing existing cycle starts,
-importing older history or deleting all data makes a new value. The next file then adds new
-events, and you delete the old ones by hand.
+Import a newer file and the events move rather than duplicate. Logging a newer period, undoing it,
+removing your newest period, moving a start by up to a week or marking a cycle incomplete keeps the
+numbers, so the value stays. The random value travels in a backup, so a restored device keeps
+updating the same events. A backup without one keeps this device's value only when it holds the
+same cycles, give or take newer ones. Any other change to the cycle starts, importing older
+history or deleting all data makes a new value. The next file then adds new events, and you
+delete the old ones by hand.
 
 ## How well it works
 

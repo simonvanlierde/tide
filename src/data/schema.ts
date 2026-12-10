@@ -160,25 +160,28 @@ export function normalizeAppState(state: unknown): AppState {
 // Largest move of a cycle start, in days, that still counts as correcting the same cycle.
 const MAX_START_CORRECTION = 7;
 
+// A cycle number names an exported calendar event, so a history keeps its calendar id only
+// while the numbers still name the same cycles: a newer cycle added or the newest removed (one
+// list is a prefix of the other), or the same count with each start moved by a few days.
+// NOTE: one start removed and another added elsewhere in one edit keeps the numbers.
+export function keepsCycleNumbers(previousStarts: IsoDate[], nextStarts: IsoDate[]): boolean {
+  const prefix = (short: IsoDate[], long: IsoDate[]) => short.every((start, index) => long[index] === start);
+  if (prefix(previousStarts, nextStarts) || prefix(nextStarts, previousStarts)) return true;
+  return (
+    nextStarts.length === previousStarts.length &&
+    nextStarts.every(
+      (start, index) => Math.abs(differenceInDays(start, previousStarts[index] as IsoDate)) <= MAX_START_CORRECTION,
+    )
+  );
+}
+
 // A marker belongs to an interval, not just a date. Changed boundaries need a new choice.
 export function updateLoggedDays(state: AppState, intensityByDay: AppState["intensityByDay"]): AppState {
   const previousDays = getPredictionDays(state.intensityByDay);
   const nextDays = getPredictionDays(intensityByDay);
   const previous = getCycleHistory(previousDays, state.incompleteCycleStarts);
   const next = new Map(getCycleHistory(nextDays).map((cycle) => [cycle.start, cycle.end]));
-  const previousStarts = getCycleStarts(previousDays);
-  const nextStarts = getCycleStarts(nextDays);
-  // A cycle number names an exported event. Correcting a start by a few days keeps the count, so
-  // the event moves with it. Adding a newer cycle keeps the old numbers. Anything else renumbers.
-  // NOTE: one start removed and another added elsewhere in one edit keeps the id.
-  const appended =
-    nextStarts.length > previousStarts.length && previousStarts.every((start, index) => nextStarts[index] === start);
-  const corrected =
-    nextStarts.length === previousStarts.length &&
-    nextStarts.every(
-      (start, index) => Math.abs(differenceInDays(start, previousStarts[index] as IsoDate)) <= MAX_START_CORRECTION,
-    );
-  const renumbered = !appended && !corrected;
+  const renumbered = !keepsCycleNumbers(getCycleStarts(previousDays), getCycleStarts(nextDays));
   return {
     ...state,
     intensityByDay,
