@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "intensityByDay": {
+    "2026-01-02": null,
+    "2026-01-03": "heavy",
+    "2026-01-04": "medium",
+    "2026-01-05": "light",
+    "2026-01-30": "medium",
+    "2026-01-31": "light",
+    "2026-02-01": "spotting",
+    "2026-02-27": "heavy",
+    "2026-02-28": "light"
+  },
+  "settings": {
+    "dismissedOn": "2026-02-28",
+    "showFertility": true,
+    "showCycleDayNumbers": false,
+    "theme": "dark",
+    "language": "nl"
+  }
+}
