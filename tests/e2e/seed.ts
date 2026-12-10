@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { defaultAppState, SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
 
 // Every e2e run sees the same "today", so logged/predicted day counts never
@@ -45,4 +45,13 @@ export async function seedAppState(
 // biome-ignore lint/suspicious/noExplicitAny: specs read whichever fields they assert on.
 export function readStored(page: Page): Promise<any> {
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), STORAGE_KEY);
+}
+
+/**
+ * Opens `path` and waits until React has rendered the app, which happens after the
+ * language catalog loads. A `page.evaluate` straight after `goto` can see an empty root.
+ */
+export async function openApp(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator(".tab-bar")).toBeVisible();
 }

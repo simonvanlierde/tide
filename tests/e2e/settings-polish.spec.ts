@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SUPPORTED_LANGUAGES, translate } from "./i18n";
-import { seedAppState } from "./seed";
+import { openApp, seedAppState } from "./seed";
 
 for (const [lang, width, theme, showFertility] of [
   ["en", 1280, "light", true],
@@ -63,7 +63,7 @@ for (const lang of SUPPORTED_LANGUAGES.filter((l) => l !== "en")) {
 test("the About chevrons line up with the first line of their row", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await seedAppState(page, "de");
-  await page.goto("/settings");
+  await openApp(page, "/settings");
   const rows = await page.locator(".link-rows .fact-list__more").evaluateAll((els) =>
     els.map((el) => {
       const icon = el.querySelector(".fact-list__more-icon")?.getBoundingClientRect();

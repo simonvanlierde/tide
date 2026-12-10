@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedAppState } from "./seed";
+import { openApp, seedAppState } from "./seed";
 
 const LANGUAGES = ["en", "nl", "de", "fr", "es"] as const;
 
@@ -7,7 +7,7 @@ for (const width of [320, 360, 390]) {
   test(`calendar day cells are 44px touch targets at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await seedAppState(page, "en");
-    await page.goto("/calendar");
+    await openApp(page, "/calendar");
     // The hit area may be larger than the drawn cell: probe the cell's own
     // edges and see which element takes the tap.
     const misses = await page.locator(".calendar-grid__cell").evaluateAll((cells) =>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedAppState } from "./seed";
+import { openApp, seedAppState } from "./seed";
 
 const TARGETS = [
   ".segmented__option",
@@ -14,15 +14,17 @@ for (const width of [320, 390]) {
   test(`Settings controls are 44px touch targets at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await seedAppState(page, "de");
-    await page.goto("/settings");
+    await openApp(page, "/settings");
     // The drawn control may be smaller than its hit area: probe the centre
     // column and see how far the tap still lands on the control.
-    const misses = await page.evaluate((selectors) => {
+    const { checked, misses } = await page.evaluate((selectors) => {
       const out: string[] = [];
+      let count = 0;
       for (const el of document.querySelectorAll<HTMLElement>(selectors.join(","))) {
         el.scrollIntoView({ block: "center" });
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || (el as HTMLButtonElement).disabled) continue;
+        count++;
         const x = rect.left + rect.width / 2;
         let top = Number.POSITIVE_INFINITY;
         let bottom = Number.NEGATIVE_INFINITY;
@@ -35,15 +37,16 @@ for (const width of [320, 390]) {
         }
         if (bottom - top < 43.75) out.push(`${el.className}: ${Math.round(bottom - top)}px high`);
       }
-      return out;
+      return { checked: count, misses: out };
     }, TARGETS);
+    expect(checked).toBeGreaterThan(0);
     expect(misses).toEqual([]);
   });
 }
 
 test("the delete row keeps clear of the calendar options above it", async ({ page }) => {
   await seedAppState(page, "en");
-  await page.goto("/settings");
+  await openApp(page, "/settings");
   const gap = await page.evaluate(() => {
     const danger = document.querySelector(".data-group--danger") as HTMLElement;
     const above = danger.previousElementSibling as HTMLElement;

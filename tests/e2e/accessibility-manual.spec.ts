@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { translate } from "./i18n";
 import { findOverflow } from "./overflow";
 import { ROUTES } from "./routes";
-import { readStored, seedAppState } from "./seed";
+import { openApp, readStored, seedAppState } from "./seed";
 
 test("keyboard users can skip navigation and leave the insights dialog", async ({ page }) => {
   await seedAppState(page, "en");
@@ -126,7 +126,8 @@ test("landscape orientation keeps every screen usable", async ({ page }) => {
 test("reduced motion disables ongoing CSS animations", async ({ page }) => {
   await seedAppState(page, "en");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openApp(page, "/");
+  await expect(page.getByRole("slider")).toBeVisible();
   const ongoing = await page.evaluate(
     () =>
       document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime === Infinity).length,
