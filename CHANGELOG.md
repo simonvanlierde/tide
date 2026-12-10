@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Settings no longer leaves empty space below backup and calendar controls when there is no message to show.
+- When Tide can't save (storage full or blocked), switching to another app and back no longer undoes
+  the changes it couldn't save, so you can still export a backup from Settings.
+- With Tide open in two windows, a change in one no longer overwrites what the other saved a moment
+  before.
+- Coming back to Tide no longer re-reads and re-saves your whole history when nothing changed.
 
 ## [0.6.0] - 2026-11-15
 

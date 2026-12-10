@@ -2,24 +2,27 @@ import {
   createContext,
   type Dispatch,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
 } from "react";
 import { defaultAppState } from "../data/schema";
-import { clearAppState, loadStoredState, STORAGE_KEY, type StoredState, saveAppState } from "../data/storage";
+import {
+  clearAppState,
+  loadRawAppState,
+  loadStoredState,
+  readIfChanged,
+  STORAGE_KEY,
+  type StoredState,
+  saveAppState,
+} from "../data/storage";
 import type { DailyDetails } from "../domain/diary";
 import type { AppSettings, AppState, FlowIntensity, IsoDate, ThemePreference } from "../domain/types";
-import {
-  isCatalogLoaded,
-  type LanguagePreference,
-  loadCatalog,
-  resolveLanguage,
-  type SupportedLanguage,
-  translators,
-} from "../i18n";
+import { isCatalogLoaded, loadCatalog, resolveLanguage, type SupportedLanguage, translators } from "../i18n";
 import { type AppStateAction, appStateReducer, selectForecast } from "./core";
 
 const AppStateContext = createContext<AppState | null>(null);
@@ -35,19 +38,34 @@ interface AppStateProviderProps {
 }
 
 export function AppStateProvider({ children, initialState }: AppStateProviderProps) {
-  const [loaded] = useState<StoredState>(() =>
-    initialState ? { state: initialState, readOnly: false } : loadStoredState(),
+  const [loaded] = useState<StoredState & { raw?: string | null }>(() =>
+    initialState ? { state: initialState, readOnly: false } : { ...loadStoredState(), raw: loadRawAppState() },
   );
   const [state, dispatch] = useReducer(appStateReducer, loaded.state);
+  // The stored blob this document last read or wrote. Storage holding anything
+  // else means another tab saved since; holding this means memory is newest,
+  // even when our latest save failed.
+  const lastSeen = useRef(loaded.raw);
   // A newer build wrote the stored data: saving our normalized copy would
   // strip whatever fields it added, so this tab shows it and never saves.
   const [readOnly, setReadOnly] = useState(loaded.readOnly);
   const [recoveryRequired, setRecoveryRequired] = useState(loaded.recoveryRequired ?? false);
   const [storageError, setStorageError] = useState(false);
+  const saveFailed = useRef(false);
+  // Another tab's copy replaced changes this tab couldn't save: keep the
+  // warning up until a save of this tab's own next change succeeds.
+  const unsavedReplaced = useRef(false);
 
   useEffect(() => {
     if (!readOnly && !recoveryRequired) {
-      setStorageError(!saveAppState(state));
+      const saved = saveAppState(state);
+      if (saved) lastSeen.current = loadRawAppState();
+      saveFailed.current = !saved;
+      if (unsavedReplaced.current) {
+        unsavedReplaced.current = false;
+        if (saved) return;
+      }
+      setStorageError(!saved);
     }
   }, [state, readOnly, recoveryRequired]);
 
@@ -66,13 +84,25 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // writes from other documents, so this can't loop on our own save above.
   // A frozen or bfcached tab gets no storage events, so it also re-reads when it
   // comes back; otherwise its next save would overwrite what the other tab logged.
+  const reload = useCallback(() => {
+    const stored = readIfChanged(lastSeen.current);
+    if (typeof stored === "string") return;
+    lastSeen.current = loadRawAppState();
+    if (saveFailed.current) unsavedReplaced.current = true;
+    setReadOnly(stored.readOnly);
+    setRecoveryRequired(stored.recoveryRequired ?? false);
+    dispatch({ type: "importState", state: stored.state });
+  }, []);
+  // The storage event is a queued task, so another tab's save can land before
+  // it: reduce each action onto that save instead of saving over it.
+  const syncedDispatch = useCallback(
+    (action: AppStateAction) => {
+      reload();
+      dispatch(action);
+    },
+    [reload],
+  );
   useEffect(() => {
-    function reload() {
-      const stored = loadStoredState();
-      setReadOnly(stored.readOnly);
-      setRecoveryRequired(stored.recoveryRequired ?? false);
-      dispatch({ type: "importState", state: stored.state });
-    }
     function handleStorage(event: StorageEvent) {
       if (event.key === STORAGE_KEY) reload();
     }
@@ -87,7 +117,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
       window.removeEventListener("pageshow", reload);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, []);
+  }, [reload]);
 
   useThemePreference(state.settings.theme);
   const shownLanguage = useShownLanguage(resolveLanguage(state.settings.language));
@@ -101,7 +131,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
 
   return (
     <AppStateContext.Provider value={state}>
-      <AppStateDispatchContext.Provider value={dispatch}>
+      <AppStateDispatchContext.Provider value={syncedDispatch}>
         <ReadOnlyContext.Provider value={readOnly}>
           <StorageErrorContext.Provider value={storageError}>
             <ShownLanguageContext.Provider value={shownLanguage}>{children}</ShownLanguageContext.Provider>
