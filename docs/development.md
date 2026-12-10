@@ -12,7 +12,7 @@ The [README](../README.md#development) installs the tools and starts the app.
 | `just hooks` | Every git hook over the whole repo. It runs hooks the checks workflow skips, so it can fail where that workflow passes |
 | `just ts-cov` | Tests with coverage and its thresholds |
 | `just ts-e2e` | Playwright tests against the production build: flows, accessibility, CSP and layout |
-| `just ts-shots` | Screenshots of every route at 390 and 1440 px, in both themes, into `shots/` |
+| `just ts-shots` | Screenshots of every route, a selected calendar day and Cycle insights at 390 and 1280 px, in both themes, into `shots/`. Seeded and without motion, so two runs give identical files |
 | `just ts-pwa-assets` | Rewrite the monochrome icon and install screenshots in `public/` |
 | `just repo-settings` | Apply the rulesets, environments and repo settings (maintainers) |
 | `pnpm build` | Production build to `dist/` |

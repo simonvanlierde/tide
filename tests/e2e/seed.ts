@@ -23,6 +23,14 @@ const SEED_STATE = {
   },
 };
 
+// Four five-day periods 28 days apart, the last ending Apr 3, so "today" falls between
+// periods with a forecast on the dial. The review screenshots use it.
+export const CYCLE_HISTORY: Record<string, string> = Object.fromEntries(
+  ["2026-01-05", "2026-02-02", "2026-03-02", "2026-03-30"].flatMap((start) =>
+    [0, 1, 2, 3, 4].map((i) => [new Date(Date.parse(start) + i * 864e5).toISOString().slice(0, 10), "medium"]),
+  ),
+);
+
 export async function seedAppState(
   page: Page,
   language = "system",
