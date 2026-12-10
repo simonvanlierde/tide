@@ -6,7 +6,9 @@ import { chromium } from "@playwright/test";
 import { createServer } from "vite";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const NOW = new Date("2026-07-16T12:00:00Z"); // cycle day 14 of a 28-day cycle
+// Day 17 of a 28-day cycle: between periods, past the fertile window, so the dial leads
+// with "Period in 12 days" as the app does, not with fertility.
+const NOW = new Date("2026-07-19T12:00:00Z");
 // Three 28-day cycles, each a five-day period tapering from heavy to spotting.
 const FLOW = ["heavy", "heavy", "medium", "light", "spotting"];
 const STARTS = ["2026-05-08", "2026-06-05", "2026-07-03"];
@@ -16,7 +18,8 @@ const intensityByDay = Object.fromEntries(
   ),
 );
 
-const server = await createServer({ root, server: { port: 4181, strictPort: true }, logLevel: "error" });
+// Any free port: the URL comes from the server, so parallel runs never collide.
+const server = await createServer({ root, server: { port: 0 }, logLevel: "error" });
 await server.listen();
 // The app's own defaults and storage key, so the seeded blob always matches this build's schema.
 const { defaultAppState, SCHEMA_VERSION, STORAGE_KEY } = await server.ssrLoadModule("/src/data/schema.ts");
@@ -29,17 +32,24 @@ const seed = {
 const browser = await chromium.launch();
 try {
   // 3x so the ring stays sharp when the card scales it up.
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 3 });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 900 },
+    deviceScaleFactor: 3,
+    // The first-view sweep would otherwise be caught half drawn.
+    reducedMotion: "reduce",
+  });
   const page = await context.newPage();
   await page.clock.setFixedTime(NOW);
   await page.addInitScript(([key, state]) => localStorage.setItem(key, JSON.stringify(state)), [STORAGE_KEY, seed]);
-  await page.goto("http://127.0.0.1:4181/");
+  await page.goto(server.resolvedUrls.local[0]);
   const dial = page.locator(".cycle-dial__frame");
   await dial.waitFor();
   // Keep only the dial, on no ground, so the card's own ground shows behind the ring's soft shadow.
   await page.addStyleTag({
     content:
-      "html,body,#root{background:none!important} body *{visibility:hidden} .cycle-dial__frame,.cycle-dial__frame *{visibility:visible}",
+      "html,body,#root{background:none!important} body *{visibility:hidden} .cycle-dial__frame,.cycle-dial__frame *{visibility:visible}" +
+      // The card's face, so the dial text matches the card around it (see docs/og-card.html).
+      " .cycle-dial__frame{font-family:Lato,system-ui,sans-serif}",
   });
   const box = await dial.boundingBox();
   const pad = 56;

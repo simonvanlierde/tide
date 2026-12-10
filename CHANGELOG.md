@@ -24,6 +24,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - With Tide open in two windows, a change in one no longer overwrites what the other saved a moment
   before.
 - Coming back to Tide no longer re-reads and re-saves your whole history when nothing changed.
+- The install screenshots show the finished cycle ring and headline, not a half-drawn ring, and
+  the calendar screenshot shows cycle-day numbers. The link preview image shows the current ring
+  with solid estimate lines and "Period in 12 days".
 
 ## [0.6.0] - 2026-11-15
 

@@ -15,7 +15,10 @@
   body {
     width: 1200px; height: 630px; overflow: hidden; position: relative;
     background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Lato first, where installed: a humanist sans that keeps the card's look and line breaks.
+       On many Linux hosts system-ui is DejaVu Sans, which is wider and heavier. Lato's 600 is
+       light, so the name and address use 700. */
+    font-family: Lato, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
   }
   /* The sea behind the ring: one soft disc in the app's tide-soft. */
@@ -24,10 +27,10 @@
   .ring { position: absolute; left: 507px; top: -28px; width: 686px; height: 686px; }
   .copy { position: absolute; left: 285px; top: 72px; width: 330px; height: 486px;
           display: flex; flex-direction: column; }
-  h1 { font-size: 112px; line-height: .9; font-weight: 600; letter-spacing: -.03em; color: var(--tide-strong); }
+  h1 { font-size: 112px; line-height: .9; font-weight: 700; letter-spacing: -.03em; color: var(--tide-strong); }
   .line { margin-top: 34px; font-size: 37px; line-height: 1.22; font-weight: 500; letter-spacing: -.01em; }
   .line b { white-space: nowrap; font-weight: 700; color: var(--tide-strong); }
-  .addr { margin-top: auto; font-size: 32px; font-weight: 600; letter-spacing: .01em; color: var(--ink-soft); }
+  .addr { margin-top: auto; font-size: 32px; font-weight: 700; letter-spacing: .01em; color: var(--ink-soft); }
 </style>
 <div class="sea"></div>
 <img class="ring" src="og-ring.png" alt="">
