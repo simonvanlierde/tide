@@ -40,3 +40,8 @@ its loader in `src/i18n`.
 `main.tsx` has no top-level await. With one, the bundler split the shared state and
 schema modules out of the entry chunk into four more files, which cost about 3 kB gzipped
 and four more requests on first load.
+
+React later got its own chunk, so it stays cached across deploys. Splitting it out makes
+rolldown move the modules the lazy chunks share with the entry (Lingui, the cycle and schema
+code) into a `schema` chunk: one more request on first load, 6.7 kB gzipped. `index.html`
+preloads both chunks, so they load in parallel with the entry.

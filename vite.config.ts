@@ -110,10 +110,17 @@ export const markdown = (): Plugin => ({
 });
 
 export default defineConfig({
-  // The lazy chunks (other-app import, forecast sheet, calendar file) need
-  // nothing beyond the main chunk, so the modulepreload polyfill is dead
-  // weight in the budget.
-  build: { modulePreload: false },
+  build: {
+    // Preload links let the browser fetch the entry's imports in parallel; every browser
+    // the app supports has modulepreload, so the polyfill is dead weight in the budget.
+    modulePreload: { polyfill: false },
+    // React changes far less often than the app: its own chunk stays cached across deploys.
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] },
+      },
+    },
+  },
   define: { "import.meta.env.VITE_BUILD_REVISION": JSON.stringify(revision) },
   plugins: [
     ogCardVersion,

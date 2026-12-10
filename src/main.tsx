@@ -17,7 +17,8 @@ if (!container) {
 
 // Wait for the saved language's catalog, so the first frame is already translated.
 // A failed load still renders: the provider waits for the catalog itself.
-// No top-level await: it would split the shared modules out of the entry chunk.
+// No top-level await: with one, the bundler splits the state and provider modules out of
+// the entry into more chunks. (The `schema` chunk comes from the React group in vite.config.ts.)
 loadCatalog(storedLanguage(loadRawAppState()))
   .catch(() => undefined)
   .then(() =>

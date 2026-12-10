@@ -10,6 +10,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The site's `robots.txt` lets search and answer engines index Tide's pages and turns away
   crawlers that collect text for AI training.
+- Updates download less: React is cached apart from the app, and the icons, install screenshots
+  and link preview image are smaller.
 
 ### Fixed
 
