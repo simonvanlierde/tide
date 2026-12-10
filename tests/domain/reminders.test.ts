@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { forecast } from "../../src/domain/cycle";
 import { getReminderState } from "../../src/domain/reminders";
+import { addDays } from "../../src/utils/date";
 
 const BASE = {
   today: "2026-04-28",
@@ -73,5 +75,20 @@ describe("getReminderState", () => {
     const state = getReminderState({ ...BASE, nextPeriodDate: null });
 
     expect(state.shouldPrompt).toBe(false);
+  });
+});
+
+describe("the forecast and the reminder at the overdue grace boundary", () => {
+  it.each([
+    [10, true],
+    [11, false],
+  ])("agree %i days overdue (live: %s)", (overdue, live) => {
+    const due = "2026-03-29";
+    const today = addDays(due, overdue);
+    const f = forecast({ fertility: true, today, periodDays: ["2026-02-01", "2026-03-01"] });
+    const reminder = getReminderState({ ...BASE, today, nextPeriodDate: due });
+
+    expect(f.nextPeriod.date).toBe(live ? due : null);
+    expect(reminder.isExpectedSoon).toBe(live);
   });
 });

@@ -99,7 +99,7 @@ export function appStateReducer(state: AppState, action: AppStateAction): AppSta
     }
 
     case "toggleIncompleteCycle": {
-      const completed = getCycleHistory(getPredictionDays(state.intensityByDay).filter((day) => day <= action.today));
+      const completed = selectCycleHistory(state, action.today);
       if (!completed.some((cycle) => cycle.start === action.start)) {
         return state;
       }
@@ -146,4 +146,12 @@ export function selectForecast(
     // null (not asked yet) counts as off.
     fertility: state.settings.showFertility === true,
   });
+}
+
+/** Completed cycles up to today, oldest first, with the incomplete ones flagged. */
+export function selectCycleHistory(state: Pick<AppState, "intensityByDay" | "incompleteCycleStarts">, today: IsoDate) {
+  return getCycleHistory(
+    getPredictionDays(state.intensityByDay).filter((day) => day <= today),
+    state.incompleteCycleStarts,
+  );
 }

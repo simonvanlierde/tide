@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In the calendar file, fertile windows for cycles shorter than 15 days now fall inside their own
+  cycle, the same as in the app. Before, they could land in the previous cycle.
 - Settings no longer leaves empty space below backup and calendar controls when there is no message to show.
 - When Tide can't save (storage full or blocked), switching to another app and back no longer undoes
   the changes it couldn't save, so you can still export a backup from Settings.

@@ -50,13 +50,23 @@ interface ForecastInput {
   incompleteCycleStarts?: IsoDate[];
 }
 
-export function getCycleStarts(periodDays: IsoDate[]) {
-  const sortedDays = [...periodDays].sort();
+// Logged days split into periods, oldest first: a gap of NEW_CYCLE_MIN_GAP_DAYS
+// or more starts a new one.
+function getPeriodRuns(periodDays: IsoDate[]) {
+  const runs: { start: IsoDate; end: IsoDate }[] = [];
+  for (const day of [...periodDays].sort()) {
+    const last = runs.at(-1);
+    if (last && differenceInDays(day, last.end) < NEW_CYCLE_MIN_GAP_DAYS) {
+      last.end = day;
+    } else {
+      runs.push({ start: day, end: day });
+    }
+  }
+  return runs;
+}
 
-  return sortedDays.filter((day, index) => {
-    const previous = sortedDays[index - 1];
-    return previous === undefined || differenceInDays(day, previous) >= NEW_CYCLE_MIN_GAP_DAYS;
-  });
+export function getCycleStarts(periodDays: IsoDate[]) {
+  return getPeriodRuns(periodDays).map((run) => run.start);
 }
 
 // Average length of past periods, in days, clamped to [MIN, MAX]. The most
@@ -64,33 +74,18 @@ export function getCycleStarts(periodDays: IsoDate[]) {
 // MIN_DAYS_SINCE_BLEED days since its last logged day — so a genuinely finished
 // last period still counts. `periodDays` is expected spotting-filtered.
 export function getAveragePeriodLength(periodDays: IsoDate[], today: IsoDate): number {
-  const sortedDays = [...periodDays].sort();
-  let start = sortedDays[0];
-  if (start === undefined) {
-    return DEFAULT_PERIOD_LENGTH;
-  }
+  return averagePeriodLength(getPeriodRuns(periodDays), today);
+}
 
-  let previous = start;
-  let totalLength = 0;
-  let periodCount = 0;
-  for (let index = 1; index < sortedDays.length; index++) {
-    const day = sortedDays[index] as IsoDate;
-    if (differenceInDays(day, previous) >= NEW_CYCLE_MIN_GAP_DAYS) {
-      totalLength += differenceInDays(previous, start) + 1;
-      periodCount++;
-      start = day;
-    }
-    previous = day;
-  }
-  if (differenceInDays(today, previous) >= MIN_DAYS_SINCE_BLEED) {
-    totalLength += differenceInDays(previous, start) + 1;
-    periodCount++;
-  }
+function averagePeriodLength(runs: { start: IsoDate; end: IsoDate }[], today: IsoDate): number {
+  const last = runs.at(-1);
+  const finished = last && differenceInDays(today, last.end) < MIN_DAYS_SINCE_BLEED ? runs.slice(0, -1) : runs;
   // The only period so far may still be bleeding: nothing learned yet.
-  if (periodCount === 0) {
+  if (finished.length === 0) {
     return DEFAULT_PERIOD_LENGTH;
   }
-  const average = Math.round(totalLength / periodCount);
+  const totalLength = finished.reduce((sum, run) => sum + differenceInDays(run.end, run.start) + 1, 0);
+  const average = Math.round(totalLength / finished.length);
   return Math.min(MAX_PERIOD_LENGTH, Math.max(MIN_PERIOD_LENGTH, average));
 }
 
@@ -103,17 +98,23 @@ export function getAveragePeriodLength(periodDays: IsoDate[], today: IsoDate): n
 export function getPastOvulationDates(periodDays: IsoDate[], incompleteCycleStarts: IsoDate[] = []): IsoDate[] {
   return getCycleHistory(periodDays, incompleteCycleStarts)
     .filter((cycle) => !cycle.incomplete)
-    .map((cycle) => {
-      // A cycle shorter than the luteal phase would put ovulation before it began.
-      const luteal = addDays(cycle.end, -DEFAULT_LUTEAL_LENGTH);
-      const earliest = addDays(cycle.start, 1);
-      return luteal > earliest ? luteal : earliest;
-    });
+    .map((cycle) => ovulationFor(cycle.start, cycle.end));
+}
+
+// DEFAULT_LUTEAL_LENGTH days before the next start, but never on or before the
+// cycle's own start: a cycle shorter than 15 days moves it to the day after.
+function ovulationFor(cycleStart: IsoDate, nextStart: IsoDate): IsoDate {
+  const luteal = addDays(nextStart, -DEFAULT_LUTEAL_LENGTH);
+  const earliest = addDays(cycleStart, 1);
+  return luteal > earliest ? luteal : earliest;
 }
 
 /** Completed intervals, oldest first; end is the following period start (exclusive). */
 export function getCycleHistory(periodDays: IsoDate[], incompleteCycleStarts: IsoDate[] = []) {
-  const starts = getCycleStarts(periodDays);
+  return historyFrom(getCycleStarts(periodDays), incompleteCycleStarts);
+}
+
+function historyFrom(starts: IsoDate[], incompleteCycleStarts: IsoDate[] = []) {
   const incomplete = new Set(incompleteCycleStarts);
   return starts.slice(1).map((end, index) => {
     const start = starts[index] as IsoDate;
@@ -145,8 +146,7 @@ function standardDeviation(values: number[]): number {
 
 // Median of the last RECENT_CYCLE_WINDOW cycles: recent (windowed) and robust
 // (median) in one step. Falls back to the 28-day default with no history.
-function estimateCycleLength(completedCycleLengths: number[]): number {
-  const recent = completedCycleLengths.slice(-RECENT_CYCLE_WINDOW);
+function estimateCycleLength(recent: number[]): number {
   return recent.length > 0 ? Math.round(median(recent)) : DEFAULT_CYCLE_LENGTH;
 }
 
@@ -155,9 +155,9 @@ function estimateCycleLength(completedCycleLengths: number[]): number {
 // base window stands. We floor (not round) the SD: sub-day jitter (SD < 1) is a
 // regular cycler and must keep the tight biological window — only a full day of
 // spread earns a day of widening. Rounding would smear regular cycles wider.
-function getFertileWindow(completedCycleLengths: number[]) {
-  const recent = completedCycleLengths.slice(-RECENT_CYCLE_WINDOW);
-  const spread = recent.length >= 2 ? Math.min(MAX_FERTILE_WIDENING, Math.floor(standardDeviation(recent))) : 0;
+// `deviation` is the standard deviation of the recent cycles, null below two.
+function getFertileWindow(deviation: number | null) {
+  const spread = deviation === null ? 0 : Math.min(MAX_FERTILE_WIDENING, Math.floor(deviation));
   return {
     start: FERTILE_WINDOW_START - spread,
     end: FERTILE_WINDOW_END + spread,
@@ -213,29 +213,26 @@ export function forecast(input: ForecastInput): Forecast {
   // A future-dated day (possible via import, or a clock that moved backwards)
   // would otherwise become the "last cycle start" and blow up every estimate.
   const periodDays = input.periodDays.filter((day) => day <= input.today);
-  const completedCycleLengths = getCompletedCycleLengths(periodDays, input.incompleteCycleStarts);
-  const cycleStarts = getCycleStarts(periodDays);
+  const runs = getPeriodRuns(periodDays);
+  const cycleStarts = runs.map((run) => run.start);
   const lastCycleStart = cycleStarts.at(-1);
-  const stats = cycleStats(completedCycleLengths);
-  const pastOvulationDates = input.fertility ? getPastOvulationDates(periodDays, input.incompleteCycleStarts) : [];
+  const completed = historyFrom(cycleStarts, input.incompleteCycleStarts).filter((cycle) => !cycle.incomplete);
+  const completedCycleLengths = completed.map((cycle) => cycle.length);
+  const recent = completedCycleLengths.slice(-RECENT_CYCLE_WINDOW);
+  const deviation = recent.length >= 2 ? standardDeviation(recent) : null;
+  const stats = cycleStats(completedCycleLengths.length, recent, deviation);
+  const pastOvulationDates = input.fertility ? completed.map((cycle) => ovulationFor(cycle.start, cycle.end)) : [];
 
   if (!lastCycleStart) {
     return withTimeline(INSUFFICIENT_SUMMARY, stats, null, null, [], cycleStarts.length);
   }
 
-  const cycleLength = estimateCycleLength(completedCycleLengths);
-  const fertileWindow = getFertileWindow(completedCycleLengths);
+  const cycleLength = estimateCycleLength(recent);
+  const fertileWindow = getFertileWindow(deviation);
   const cycleDay = Math.max(1, differenceInDays(input.today, lastCycleStart) + 1);
   const nextPeriodDate = addDays(lastCycleStart, cycleLength);
-  // A learned cycle shorter than the luteal phase would put ovulation before this cycle began.
-  const earliestOvulation = addDays(lastCycleStart, 1);
-  const lutealOvulation = addDays(nextPeriodDate, -DEFAULT_LUTEAL_LENGTH);
-  const ovulationDate = input.fertility
-    ? lutealOvulation > earliestOvulation
-      ? lutealOvulation
-      : earliestOvulation
-    : null;
-  const periodLength = getAveragePeriodLength(periodDays, input.today);
+  const ovulationDate = input.fertility ? ovulationFor(lastCycleStart, nextPeriodDate) : null;
+  const periodLength = averagePeriodLength(runs, input.today);
 
   // Long past the due date with nothing logged, the forecast is stale. The
   // learned lengths are kept so the insights view still has history, and past
@@ -334,12 +331,11 @@ function withTimeline(
 // Extra numbers behind the estimate, for the insights view: how many completed
 // cycles it's learned from, and how much recent cycles vary (standard
 // deviation, null until two cycles exist).
-function cycleStats(completed: number[]): CycleStats {
-  const recent = completed.slice(-RECENT_CYCLE_WINDOW);
+function cycleStats(cyclesTracked: number, recent: number[], deviation: number | null): CycleStats {
   return {
-    cyclesTracked: completed.length,
+    cyclesTracked,
     recentCycleLengths: recent,
-    variabilityDays: recent.length >= 2 ? Math.round(standardDeviation(recent) * 10) / 10 : null,
+    variabilityDays: deviation === null ? null : Math.round(deviation * 10) / 10,
   };
 }
 
@@ -429,7 +425,7 @@ export function getExpectedCycles(f: Forecast, today: IsoDate, count: number): E
     if (periodStart < today) {
       continue;
     }
-    const ovulation = addDays(periodStart, -DEFAULT_LUTEAL_LENGTH);
+    const ovulation = ovulationFor(addDays(periodStart, -f.cycleLength), periodStart);
     cycles.push({
       number: f.cycleNumber + 1 + step,
       periodStart,

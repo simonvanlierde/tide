@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forecast } from "../../src/domain/cycle";
+import { FERTILE_WINDOW_END, forecast, getExpectedCycles, getPastOvulationDates } from "../../src/domain/cycle";
 import type { IsoDate } from "../../src/domain/types";
 import { addDays, differenceInDays, formatIsoDate } from "../../src/utils/date";
 import { startsEndingOn } from "../support/cycles";
@@ -412,15 +412,46 @@ describe("forecast properties", () => {
   });
 });
 
-describe("forecast with a very short learned cycle", () => {
-  it("never places ovulation before the current cycle starts", () => {
-    const result = forecast({
-      fertility: true,
-      today: "2026-02-05",
-      periodDays: ["2026-01-01", "2026-01-12", "2026-01-23", "2026-02-03"],
-    });
-    expect(result.cycleLength).toBeLessThan(14);
-    expect(result.ovulationDate).not.toBeNull();
-    expect((result.ovulationDate as string) > "2026-02-03").toBe(true);
+// Each site's cycles as [cycle start, ovulation, next start, last fertile day].
+type OvulationRow = [IsoDate, IsoDate, IsoDate, IsoDate];
+
+const OVULATION_SITES = {
+  "past ovulations": (starts: IsoDate[]) =>
+    getPastOvulationDates(starts).map(
+      (ovulation, index) =>
+        [starts[index], ovulation, starts[index + 1], addDays(ovulation, FERTILE_WINDOW_END)] as OvulationRow,
+    ),
+  forecast: (starts: IsoDate[]) => {
+    const f = forecast({ fertility: true, today: addDays(starts.at(-1) as IsoDate, 1), periodDays: starts });
+    const ovulation = f.ovulationDate as IsoDate;
+    return [[f.cycleStart, ovulation, f.nextPeriod.date, addDays(ovulation, f.fertileWindow.end)] as OvulationRow];
+  },
+  "calendar export": (starts: IsoDate[]) => {
+    const today = addDays(starts.at(-1) as IsoDate, 1);
+    const f = forecast({ fertility: true, today, periodDays: starts });
+    return getExpectedCycles(f, today, 3).map(
+      (cycle): OvulationRow => [
+        addDays(cycle.periodStart, -f.cycleLength),
+        addDays(cycle.fertileTo, -f.fertileWindow.end),
+        cycle.periodStart,
+        cycle.fertileTo,
+      ],
+    );
+  },
+};
+
+describe("ovulation in short cycles", () => {
+  const cases = [10, 11, 12, 13, 14, 15, 16].flatMap((length) =>
+    Object.keys(OVULATION_SITES).map((site) => [length, site as keyof typeof OVULATION_SITES] as const),
+  );
+
+  it.each(cases)("falls inside a %i-day cycle (%s)", (length, site) => {
+    const cycles = OVULATION_SITES[site](startsEndingOn("2026-03-01", [length, length, length]));
+    expect(cycles.length).toBeGreaterThan(0);
+    for (const [start, ovulation, next, fertileTo] of cycles) {
+      expect(ovulation > start, `${ovulation} after ${start}`).toBe(true);
+      expect(ovulation < next, `${ovulation} before ${next}`).toBe(true);
+      expect(fertileTo >= start, `window ending ${fertileTo} reaches ${start}`).toBe(true);
+    }
   });
 });

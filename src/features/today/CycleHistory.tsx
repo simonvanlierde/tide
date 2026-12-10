@@ -1,7 +1,6 @@
 import { useId } from "react";
-import { getCycleHistory } from "../../domain/cycle";
-import { getPredictionDays } from "../../domain/flow";
 import type { IsoDate } from "../../domain/types";
+import { selectCycleHistory } from "../../state/core";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
 import { formatLongDate, formatShortDate } from "../../utils/date";
 import "../../styles/cycle-history.css";
@@ -14,10 +13,7 @@ export function CycleHistory({ today }: { today: IsoDate }) {
   const t = useT();
   const titleId = useId();
   const helpId = useId();
-  const history = getCycleHistory(
-    getPredictionDays(state.intensityByDay).filter((day) => day <= today),
-    state.incompleteCycleStarts,
-  ).slice(-12);
+  const history = selectCycleHistory(state, today).slice(-12);
   const first = history[0];
   const last = history.at(-1);
   const maximum = Math.max(1, ...history.map((cycle) => cycle.length));
