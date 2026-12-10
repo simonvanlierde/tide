@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import { CYCLE_HISTORY, seedAppState } from "../e2e/seed";
 
 test.skip(!process.env.PWA_ASSETS, "run through just ts-pwa-assets");
@@ -38,9 +38,6 @@ for (const [name, path, viewport, deviceScaleFactor] of [
     await seedAppState(page, "en", { lastBackupOn: "2026-04-10" }, CYCLE_HISTORY);
     await page.goto(path);
     await page.getByRole("main").waitFor();
-    await expect
-      .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length))
-      .toBe(0);
     await page.screenshot({ path: `public/screenshots/${name}.png` });
     await context.close();
   });

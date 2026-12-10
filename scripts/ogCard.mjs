@@ -44,11 +44,12 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   const dial = page.locator(".cycle-dial__frame");
   await dial.waitFor();
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   // Keep only the dial, on no ground, so the card's own ground shows behind the ring's soft shadow.
   await page.addStyleTag({
     content:
-      "html,body,#root{background:none!important} body *{visibility:hidden} .cycle-dial__frame,.cycle-dial__frame *{visibility:visible}",
+      "html,body,#root{background:none!important} body *{visibility:hidden} .cycle-dial__frame,.cycle-dial__frame *{visibility:visible}" +
+      // The card's face, so the dial text matches the card around it (see docs/og-card.html).
+      " .cycle-dial__frame{font-family:Lato,system-ui,sans-serif}",
   });
   const box = await dial.boundingBox();
   const pad = 56;

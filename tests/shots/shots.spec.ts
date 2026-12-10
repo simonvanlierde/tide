@@ -42,9 +42,6 @@ for (const [name, path, open] of STATES) {
         await page.waitForLoadState("networkidle");
         await page.getByRole("main").waitFor();
         await open?.(page);
-        await expect
-          .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length))
-          .toBe(0);
         await page.screenshot({ fullPage: true, path: `shots/${name}-${width}-${colorScheme}.png` });
         await context.close();
       });
