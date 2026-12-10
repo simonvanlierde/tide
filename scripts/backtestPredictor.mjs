@@ -156,6 +156,7 @@ for (const stretch of stretches) {
           actual,
         ),
         ratio: missedLogRatio(getCompletedCycleLengths(missing)),
+        holdout: isHoldout(current.id),
       });
     }
     records.push({
@@ -352,11 +353,24 @@ for (const [label, include] of [
     `  ${label} (holdout n=${held.length}): table ${calibrated(held, tableHalfWidth)}, max rule ${calibrated(held, maxRuleHalfWidth)}`,
   );
 }
+// The max rule answers the development undercoverage below; the holdout row above checks it.
+const irregularDev = development.filter((r) => r.irregular);
+console.log(
+  `  recent SD >= 5 days (dev n=${irregularDev.length}): table ${calibrated(irregularDev, tableHalfWidth)}, max rule ${calibrated(irregularDev, maxRuleHalfWidth)}`,
+);
 
 // A band flags the latest completed interval when it is lo to hi times the median of up to six
 // earlier intervals. Synthetic omissions join two real intervals; neither is observed app usage.
-const cleanRatios = records.map((r) => r.intervalRatio).filter((ratio) => ratio !== null);
-const omissionRatios = missedLogRecords.map((r) => r.ratio).filter((ratio) => ratio !== null);
+// The two bands were picked among four on the full cohort, holdout included, so every figure
+// here is in-sample. The holdout line shows the same participants as the range check.
+const ratiosOf = (rows, field) => rows.map((r) => r[field]).filter((ratio) => ratio !== null);
+const cleanRatios = ratiosOf(records, "intervalRatio");
+const omissionRatios = ratiosOf(missedLogRecords, "ratio");
+const holdoutCleanRatios = ratiosOf(holdout, "intervalRatio");
+const holdoutOmissionRatios = ratiosOf(
+  missedLogRecords.filter((r) => r.holdout),
+  "ratio",
+);
 const share = (ratios, lo, hi) => {
   const hits = ratios.filter((ratio) => lo <= ratio && ratio <= hi).length;
   return `${hits}/${ratios.length} (${((hits / ratios.length) * 100).toFixed(1)}%)`;
@@ -368,5 +382,8 @@ for (const [lo, hi] of [
 ]) {
   console.log(
     `  ${lo}-${hi}x: clean intervals flagged ${share(cleanRatios, lo, hi)}, synthetic omissions caught ${share(omissionRatios, lo, hi)}`,
+  );
+  console.log(
+    `    holdout only: clean intervals flagged ${share(holdoutCleanRatios, lo, hi)}, synthetic omissions caught ${share(holdoutOmissionRatios, lo, hi)}`,
   );
 }

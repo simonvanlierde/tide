@@ -162,10 +162,10 @@ part in the fit and is scored once, after the table is fixed.
 | 6+ | 442 | ±3 d | 84.2% | 138 | 81.2% | 7 d |
 | All | 2,450 | | | 694 | 81.0% | 9.8 d mean |
 
-The table only holds on average. In the holdout, people whose recent standard deviation is 5 days
-or more get **52.4%** coverage (n = 42), against 81.0% for the holdout as a whole. A second rule
-widens the range for them: half-width = the larger of the stratum's q and the recent standard
-deviation rounded up.
+The table only holds on average. In the development group, people whose recent standard deviation
+is 5 days or more get **46.6%** coverage (n = 131). A second rule widens the range for them:
+half-width = the larger of the stratum's q and the recent standard deviation rounded up. On
+development that lifts the group to 76.3%, at a mean width of 20.6 days. The holdout then checks it.
 
 | Holdout, larger of q and recent SD | n | Coverage | Mean width |
 |---|---|---|---|
@@ -176,8 +176,8 @@ deviation rounded up.
 | All | 694 | 82.9% | 10.8 d |
 | Recent standard deviation ≥5 days | 42 | 76.2% | 23.3 d |
 
-The larger-of rule keeps every history length within 4.1 points of 80% and lifts the irregular
-group from 52% to 76%, at the cost of width. These figures are fitted on one study's cycles from
+On holdout, the larger-of rule keeps every history length within 4.1 points of 80%. It lifts the
+irregular group from 52.4% with the table alone to 76.2%, at the cost of width. These figures are fitted on one study's cycles from
 one selected population, with one split and correlated predictions per person. Expect several
 points of noise. They are not a guarantee for an individual or another population.
 
@@ -203,10 +203,15 @@ A prompt could still ask. The script tests a band: flag the latest completed int
 lo to hi times the median of up to six earlier intervals, with at least three earlier intervals.
 Clean intervals come from the original histories; synthetic omissions are the joined intervals above.
 
-| Band | Clean intervals flagged | Synthetic omissions caught |
-|---|---|---|
-| 1.7–2.3× | 2 / 1,064 (0.2%) | 718 / 787 (91.2%) |
-| 1.6–2.5× | 5 / 1,064 (0.5%) | 763 / 787 (97.0%) |
+These two bands were picked among four (1.5–2.6×, 1.6–2.5×, 1.7–2.3× and 1.8–2.2×) on the full
+cohort, holdout included. All figures below are in-sample.
+
+| Band | Participants | Clean intervals flagged | Synthetic omissions caught |
+|---|---|---|---|
+| 1.7–2.3× | All | 2 / 1,064 (0.2%) | 718 / 787 (91.2%) |
+| 1.7–2.3× | Holdout | 0 / 256 (0.0%) | 171 / 191 (89.5%) |
+| 1.6–2.5× | All | 5 / 1,064 (0.5%) | 763 / 787 (97.0%) |
+| 1.6–2.5× | Holdout | 1 / 256 (0.4%) | 186 / 191 (97.4%) |
 
 The false-prompt rate is optimistic: these are careful daily charts, split at recording gaps, from
 women screened for regular cycles. Real users with long or irregular cycles would see more prompts.
