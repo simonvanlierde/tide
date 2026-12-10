@@ -4,15 +4,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultAppState, SCHEMA_VERSION } from "../../src/data/schema";
 import { STORAGE_KEY, saveAppState } from "../../src/data/storage";
 import { getPeriodDays } from "../../src/domain/flow";
-import { AppStateProvider, useAppState, useAppStateActions, useForecast } from "../../src/state/provider";
+import {
+  AppStateProvider,
+  useAppState,
+  useAppStateActions,
+  useForecast,
+  useStorageError,
+} from "../../src/state/provider";
 import { createAppState, createLearnedCycleState, renderWithAppState } from "../support/app";
 
 function Probe({ label = "probe" }: { label?: string }) {
   const state = useAppState();
   const actions = useAppStateActions();
+  const storageError = useStorageError();
 
   return (
     <>
+      <output aria-label={`storage-error-${label}`}>{String(storageError)}</output>
       <output aria-label={`period-days-${label}`}>{getPeriodDays(state.intensityByDay).join(",")}</output>
       <output aria-label={`dismissed-for-${label}`}>{state.settings.dismissedOn ?? ""}</output>
       <button type="button" onClick={() => actions.togglePeriodDay("2026-04-05", "2026-04-18")}>
@@ -100,6 +108,79 @@ describe("app state", () => {
       expect(screen.getByLabelText("period-days-probe")).toHaveTextContent(/^2026-04-09$/);
     },
   );
+
+  const storageFailures = {
+    "storage full": () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
+    },
+    "storage blocked": () => {
+      const blocked = () => {
+        throw new DOMException("blocked", "SecurityError");
+      };
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    },
+  };
+  const resumeEvents = {
+    visibilitychange: () => document.dispatchEvent(new Event("visibilitychange")),
+    pageshow: () => window.dispatchEvent(new Event("pageshow")),
+    storage: () => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })),
+  };
+  const failureCases = Object.keys(storageFailures).flatMap((failure) =>
+    Object.keys(resumeEvents).map((event) => [failure, event] as const),
+  );
+
+  it.each(failureCases)("keeps an unsaved change when %s and a %s event arrives", async (failure, event) => {
+    const user = userEvent.setup();
+    renderWithAppState(<Probe />, { state: createAppState({ periodDays: ["2026-04-02"] }) });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    storageFailures[failure as keyof typeof storageFailures]();
+    try {
+      await user.click(screen.getByRole("button", { name: /toggle probe/i }));
+      expect(screen.getByLabelText("storage-error-probe")).toHaveTextContent("true");
+
+      act(() => {
+        resumeEvents[event as keyof typeof resumeEvents]();
+      });
+
+      expect(screen.getByLabelText("period-days-probe")).toHaveTextContent(/^2026-04-02,2026-04-05$/);
+      expect(screen.getByLabelText("storage-error-probe")).toHaveTextContent("true");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it.each(["visibilitychange", "pageshow"] as const)("does no work on %s when storage is unchanged", (event) => {
+    const { result } = renderHook(() => useAppState(), {
+      wrapper: ({ children }) => (
+        <AppStateProvider initialState={createAppState({ periodDays: ["2026-04-02"] })}>{children}</AppStateProvider>
+      ),
+    });
+    const before = result.current;
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+    act(() => {
+      resumeEvents[event]();
+    });
+    setItem.mockRestore();
+
+    expect(result.current).toBe(before);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("applies a change onto another tab's save that has no storage event yet", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<Probe />, { state: createAppState({ periodDays: ["2026-04-02"] }) });
+    saveAppState(createAppState({ periodDays: ["2026-03-01", "2026-04-02"] }));
+
+    await user.click(screen.getByRole("button", { name: /toggle probe/i }));
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+    expect(getPeriodDays(stored.intensityByDay)).toEqual(["2026-03-01", "2026-04-02", "2026-04-05"]);
+    expect(screen.getByLabelText("period-days-probe")).toHaveTextContent(/^2026-03-01,2026-04-02,2026-04-05$/);
+  });
 
   it("ignores storage events for other keys", () => {
     renderWithAppState(<Probe />, {

@@ -63,6 +63,19 @@ export function loadStoredState(): StoredState {
   return { state, readOnly: false };
 }
 
+// Re-read for a document that already holds a state: "unchanged" when storage
+// still holds `lastSeen` (the blob it last read or wrote), "blocked" when
+// storage can't be read. Either way the caller's memory is the newest copy.
+export function readIfChanged(lastSeen: string | null | undefined): StoredState | "unchanged" | "blocked" {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+  } catch {
+    return "blocked";
+  }
+  return raw === lastSeen ? "unchanged" : loadStoredState();
+}
+
 // The stored blob exactly as saved, or null when there is none or storage is
 // blocked. For the crash screen, which must not depend on parsing it.
 export function loadRawAppState(): string | null {

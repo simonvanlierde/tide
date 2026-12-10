@@ -261,6 +261,7 @@ describe("local storage", () => {
 
     try {
       expect(loadStoredState().state).toEqual(defaultAppState);
+      expect(loadRawAppState()).toBeNull();
       expect(() => clearAppState()).not.toThrow();
     } finally {
       getItem.mockRestore();
