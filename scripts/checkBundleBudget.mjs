@@ -1,12 +1,12 @@
-// Three checks on the build, gzipped. Run after `pnpm build`, with the build's
+// Checks on the build, gzipped, and on the committed PNG files. Run after `pnpm build`, with the build's
 // assets folder as the argument (package.json's "budget" script passes it; the default is
 // dist/assets).
 //
 // Ceiling: the largest file against MAX_GZIP_BYTES, and the files the service worker
 // precaches taken together against MAX_PRECACHE_GZIP_BYTES. It is a backstop for many small steps
 // adding up, not a measurement: keep it at least 25% above the build, never just above it.
-// The main chunk measured 96,637 bytes and the precache 204,921 bytes when they were set;
-// the largest file is now the React chunk (67,414 bytes).
+// The largest file (the React chunk) measured 67,414 bytes and the precache 177,593 bytes
+// when they were set.
 // When a change goes over, find what grew first, then raise it in its own commit, back to
 // 25% headroom.
 //
@@ -16,13 +16,27 @@
 // it. The total catches growth in a lazy chunk, which the largest file misses.
 // BUNDLE_GROWTH_OK=1 (CI sets it for the `bundle-growth` label) accepts the growth on
 // purpose. Every run writes its sizes to .bundle-sizes.json.
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+//
+// Images: each committed PNG against its ceiling in PNG_MAX_BYTES, about 25% above its size after
+// pngquant (quality 90-100) and oxipng. `just og-card` and `ts-pwa-assets` write uncompressed
+// files 2-4 times larger: compress those again, then set the ceiling for a new PNG the same way.
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { gzipSync } from "node:zlib";
 
-const MAX_GZIP_BYTES = 118 * 1024;
-const MAX_PRECACHE_GZIP_BYTES = 251 * 1024;
+const MAX_GZIP_BYTES = 83 * 1024;
+const MAX_PRECACHE_GZIP_BYTES = 217 * 1024;
+const PNG_MAX_BYTES = {
+  "docs/og-ring.png": 55_000,
+  "public/icons/icon-192.png": 8_500,
+  "public/icons/icon-512.png": 23_000,
+  "public/icons/icon-monochrome-512.png": 4_600,
+  "public/og.png": 82_000,
+  "public/screenshots/calendar-narrow.png": 64_500,
+  "public/screenshots/today-narrow.png": 149_000,
+  "public/screenshots/today-wide.png": 130_000,
+};
 const GROWTH_SHARE = 0.05;
 const GROWTH_MIN_BYTES = 2_000;
 const DIST_ASSETS_DIR = join(process.cwd(), process.argv[2] ?? join("dist", "assets"));
@@ -103,6 +117,20 @@ if (precacheGzipBytes > MAX_PRECACHE_GZIP_BYTES) {
 console.log(
   `Precache budget OK: ${precached.length} files, gzip size ${precacheGzipBytes} bytes within ${MAX_PRECACHE_GZIP_BYTES} bytes`,
 );
+
+const pngs = [
+  "docs/og-ring.png",
+  ...readdirSync("public", { recursive: true })
+    .filter((path) => path.endsWith(".png"))
+    .map((path) => `public/${path}`),
+];
+const oversized = pngs.filter((path) => !(statSync(path).size <= PNG_MAX_BYTES[path]));
+if (oversized.length > 0) {
+  throw new Error(
+    `PNG over its ceiling or without one: ${oversized.map((path) => `${path} ${statSync(path).size} bytes`).join(", ")}. Compress it with pngquant --quality=90-100 and oxipng, or add its ceiling to PNG_MAX_BYTES.`,
+  );
+}
+console.log(`PNG sizes OK: ${pngs.length} files within their ceilings`);
 
 // Every chunk the entry imports statically needs a preload link, or the browser finds it only
 // after the entry has downloaded and parsed: one round trip late.

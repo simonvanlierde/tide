@@ -41,6 +41,7 @@ its loader in `src/i18n`.
 schema modules out of the entry chunk into four more files, which cost about 3 kB gzipped
 and four more requests on first load.
 
-Without it the modules the lazy chunks share with the entry (Lingui, the cycle and
-schema code) still land in a `schema` chunk, and React has its own chunk so it stays cached
-across deploys. `index.html` preloads both, so they load in parallel with the entry.
+React later got its own chunk, so it stays cached across deploys. Splitting it out makes
+rolldown move the modules the lazy chunks share with the entry (Lingui, the cycle and schema
+code) into a `schema` chunk: one more request on first load, 6.7 kB gzipped. `index.html`
+preloads both chunks, so they load in parallel with the entry.
