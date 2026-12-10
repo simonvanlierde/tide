@@ -5,6 +5,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { runnerImport } from "vite";
+import { RANGE_HALF_WIDTH_DAYS } from "../src/domain/rangeTable.ts";
+import { conformalHalfWidth, missedLogRatio, stratumIndex } from "./rangeScoring.mjs";
 
 const DATA_URL = "https://hive.utah.edu/records/3zhb1-48n69/files/CrMcyclelength_share.csv?download=1";
 const DATA_SHA256 =
@@ -153,6 +155,8 @@ for (const stretch of stretches) {
           forecast({ ...input, incompleteCycleStarts: [excludedStart] }).nextPeriod.date,
           actual,
         ),
+        ratio: missedLogRatio(getCompletedCycleLengths(missing)),
+        holdout: isHoldout(current.id),
       });
     }
     records.push({
@@ -164,6 +168,8 @@ for (const stretch of stretches) {
         : null,
       holdout: isHoldout(current.id),
       irregular: (summary.stats.variabilityDays ?? 0) >= 5,
+      variability: summary.stats.variabilityDays ?? 0,
+      intervalRatio: missedLogRatio(history),
       previousLength: history.at(-1) ?? null,
       history: k,
       ...Object.fromEntries(
@@ -291,5 +297,93 @@ for (const method of ["clean", "missing", "excluded"]) {
   const tails = errorTails(errors);
   console.log(
     `  ${method.padEnd(10)} ${score(errors)}, p90 ${tails.p90} d, ${(tails.over7 * 100).toFixed(1)}% over 7 d`,
+  );
+}
+
+// Calibrated ranges: fit one half-width per history stratum on development participants only,
+// pin it to the app's table, then score holdout once. Do not refit after reading holdout.
+const RANGE_LEVEL = 0.8;
+const strata = RANGE_HALF_WIDTH_DAYS.map((row, index) => {
+  const next = RANGE_HALF_WIDTH_DAYS[index + 1];
+  return {
+    label: next
+      ? next.minCycles - row.minCycles === 1
+        ? `${row.minCycles}`
+        : `${row.minCycles}-${next.minCycles - 1}`
+      : `${row.minCycles}+`,
+    include: (r) => stratumIndex(RANGE_HALF_WIDTH_DAYS, r.history) === index,
+  };
+});
+const fitted = strata.map(({ include }) =>
+  conformalHalfWidth(
+    development.filter(include).map((r) => r.tide),
+    RANGE_LEVEL,
+  ),
+);
+check(
+  fitted.every((days, index) => days === RANGE_HALF_WIDTH_DAYS[index].days),
+  `development fit ${fitted.join("/")} differs from src/domain/rangeTable.ts`,
+);
+const tableHalfWidth = (r) => RANGE_HALF_WIDTH_DAYS[stratumIndex(RANGE_HALF_WIDTH_DAYS, r.history)].days;
+const maxRuleHalfWidth = (r) => Math.max(Math.ceil(r.variability), tableHalfWidth(r));
+function calibrated(rows, halfWidth) {
+  const range = rangeCoverage(
+    rows.map((r) => ({ range: { contains: Math.abs(r.tide) <= halfWidth(r), width: 2 * halfWidth(r) + 1 } })),
+  );
+  return `${(range.coverage * 100).toFixed(1)}%, ${range.width.toFixed(1)} d`;
+}
+
+const holdout = records.filter((r) => r.holdout);
+console.log(`\nCalibrated range (development fit, ${RANGE_LEVEL * 100}% target; holdout scored once)`);
+console.log("  table: point ± stratum half-width; max rule: ± max(ceil(recent SD), stratum half-width)");
+for (const [index, { label, include }] of strata.entries()) {
+  const dev = development.filter(include);
+  const held = holdout.filter(include);
+  console.log(
+    `  ${label.padEnd(4)} prior cycles: ±${fitted[index]} d (dev n=${dev.length}, ${calibrated(dev, tableHalfWidth)});` +
+      ` holdout n=${held.length}: table ${calibrated(held, tableHalfWidth)}, max rule ${calibrated(held, maxRuleHalfWidth)}`,
+  );
+}
+for (const [label, include] of [
+  ["all", () => true],
+  ["recent SD >= 5 days", (r) => r.irregular],
+]) {
+  const held = holdout.filter(include);
+  console.log(
+    `  ${label} (holdout n=${held.length}): table ${calibrated(held, tableHalfWidth)}, max rule ${calibrated(held, maxRuleHalfWidth)}`,
+  );
+}
+// The max rule answers the development undercoverage below; the holdout row above checks it.
+const irregularDev = development.filter((r) => r.irregular);
+console.log(
+  `  recent SD >= 5 days (dev n=${irregularDev.length}): table ${calibrated(irregularDev, tableHalfWidth)}, max rule ${calibrated(irregularDev, maxRuleHalfWidth)}`,
+);
+
+// A band flags the latest completed interval when it is lo to hi times the median of up to six
+// earlier intervals. Synthetic omissions join two real intervals; neither is observed app usage.
+// The two bands were picked among four on the full cohort, holdout included, so every figure
+// here is in-sample. The holdout line shows the same participants as the range check.
+const ratiosOf = (rows, field) => rows.map((r) => r[field]).filter((ratio) => ratio !== null);
+const cleanRatios = ratiosOf(records, "intervalRatio");
+const omissionRatios = ratiosOf(missedLogRecords, "ratio");
+const holdoutCleanRatios = ratiosOf(holdout, "intervalRatio");
+const holdoutOmissionRatios = ratiosOf(
+  missedLogRecords.filter((r) => r.holdout),
+  "ratio",
+);
+const share = (ratios, lo, hi) => {
+  const hits = ratios.filter((ratio) => lo <= ratio && ratio <= hi).length;
+  return `${hits}/${ratios.length} (${((hits / ratios.length) * 100).toFixed(1)}%)`;
+};
+console.log("\nMissed-log band (latest interval / median of up to 6 earlier; 3+ earlier intervals)");
+for (const [lo, hi] of [
+  [1.7, 2.3],
+  [1.6, 2.5],
+]) {
+  console.log(
+    `  ${lo}-${hi}x: clean intervals flagged ${share(cleanRatios, lo, hi)}, synthetic omissions caught ${share(omissionRatios, lo, hi)}`,
+  );
+  console.log(
+    `    holdout only: clean intervals flagged ${share(holdoutCleanRatios, lo, hi)}, synthetic omissions caught ${share(holdoutOmissionRatios, lo, hi)}`,
   );
 }
