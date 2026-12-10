@@ -138,7 +138,7 @@ See the [upgrade guide](docs/backups.md#upgrading-an-existing-installation) for 
   On phones, Today and Calendar use a bottom sheet with a visible date and close control;
   expanded details scroll inside it while the Calendar remains interactive.
   Range-log confirmations expire after ten seconds, pausing on hover or focus.
-- All five languages use [Lingui PO catalogs](docs/development.md#translations) bundled for offline switching.
+- All five languages use [Lingui PO catalogs](DEVELOPMENT.md#translations) bundled for offline switching.
   Wording and narrow-screen layouts are clearer in Dutch, German, French and Spanish.
 - Calculating period duration for a twenty-year synthetic history fell from 4.47 to 1.33 ms
   against 0.4.0. [Predictor benchmarks](docs/performance.md) also record the added range-logging cost

@@ -4,6 +4,8 @@
 unparseable = "unparseable"
 appareil = "appareil"
 periode = "periode"
+# The in-toto provenance bundle suffix, `<asset>.intoto.jsonl`, in the release workflow.
+intoto = "intoto"
 
 [files]
 # Forecast translations contain all five languages.

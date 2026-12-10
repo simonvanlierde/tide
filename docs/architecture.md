@@ -38,7 +38,7 @@ its own Lingui instance, so rendering text in another language can't switch the 
 The provider loads a catalog when its language is first used and shows the previous language until it
 arrives. Dates use `Intl` with the resolved language. The service worker precaches every catalog chunk
 and the forecast explainer's lazy chunk, so every language works offline.
-[Development](development.md#translations) has the editing rules and commands, and
+[Development](../DEVELOPMENT.md#translations) has the editing rules and commands, and
 [ADR 0002](adr/0002-lingui-catalogs.md) and [ADR 0003](adr/0003-lazy-locale-catalogs.md) record the choice.
 
 ## Data flow
@@ -97,7 +97,7 @@ The legal pages in `docs/` are Markdown, turned into HTML at build time by the `
 in the same file.
 
 Cloudflare hosts `dist/` with the headers in `public/_headers`.
-[Deploy](development.md#deploy) describes the Worker and the custom-domain move.
+[Deploy](../DEVELOPMENT.md#deploy) describes the Worker and the custom-domain move.
 The Content-Security-Policy limits app requests to this origin. Cloudflare can also instruct the browser
 to send network error reports, as the [privacy statement](privacy.md#what-our-host-sees) explains.
 

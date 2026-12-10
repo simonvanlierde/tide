@@ -8,7 +8,7 @@ import? 'just/ts.just'
 default:
     @just --list
 
-# The stack checks CI runs. `just hooks` runs the git hooks, which CI also runs.
+# Run local stack checks. GitHub Actions also runs jobs that are not part of this recipe.
 check:
     @just ts-check
     @if just --show local-check >/dev/null 2>&1; then just local-check; fi
@@ -18,9 +18,10 @@ fmt:
     @just ts-fmt
 
 # The checks workflow skips the hooks in its SKIP list, which the stack workflows run
-# instead. Here they all run, so this can fail where the checks workflow passes.
+# instead. Here those run too, so this can fail where the checks workflow passes. The
+# hooks marked `stages: [pre-push]` run before a push instead, and in the stack's check recipe.
 
-# Run every git hook over the whole repo, not just staged files.
+# Run commit-stage hooks over the whole repo. Some hooks rewrite files.
 hooks:
     pnpm exec prek run -a
 # Install Chromium once with `pnpm exec playwright install chromium`.
@@ -50,7 +51,7 @@ release version:
         exit 0
     fi
     if grep "^## \[$version\] - " CHANGELOG.md >/dev/null; then
-        echo "Merge the release commit to main, then run: just release $version"
+        echo "Review the release, run just review-stamp, merge both commits to main, then run: just release $version"
         exit 0
     fi
     prev=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
@@ -70,7 +71,13 @@ release version:
     cp "$tmp" CHANGELOG.md
     git add CHANGELOG.md package.json
     git commit -s -m "chore: release $version" -- CHANGELOG.md package.json
-    echo "Merge this commit to main, then run: just release $version"
+    echo "Review the release, run just review-stamp, merge both commits to main, then run: just release $version"
+
+# Record that the release review covered every file in HEAD. Run it after the last review pass is clean and merge it: the tag step refuses a main that changed since.
+review-stamp:
+    .github/scripts/review-stamp.sh >.github/release-review
+    git add .github/release-review
+    if git diff --cached --quiet -- .github/release-review; then echo "The release review stamp already matches HEAD: nothing to commit"; else git commit -s -m "chore: record the release review" -- .github/release-review; fi
 
 # Protect the default branch (no deletion, no force-push, linear history, PRs squash-merged after the always-on checks pass and one approval) and the v* tags. Turn on secret scanning with push protection, private vulnerability reporting, CodeQL default setup and Dependabot alerts. Create the `preview` environment for pull request previews and the `production` environment, deployed from `main` only, and the `bundle-growth` label. Create the `copier-update` environment, used from `main` only. Safe to rerun.
 repo-settings:
@@ -139,7 +146,7 @@ repo-settings:
     gh api -X PUT "repos/{owner}/{repo}/environments/preview" >/dev/null 2>"$err" || fail
     echo "Configured environment 'preview'."
     # On a pull request, this label lets ts.yml's bundle check accept growth over its limit.
-    gh label create bundle-growth --force --color fbca04 --description "Grows the bundle on purpose" >/dev/null 2>"$err" || fail
+    gh label create bundle-growth --force --color fbca04 --description "Intentional bundle size increase" >/dev/null 2>"$err" || fail
     echo "Created label 'bundle-growth'."
     # An environment that only main may deploy from, with no reviewer.
     main_only_env() {
@@ -153,7 +160,7 @@ repo-settings:
     }
     # The production jobs deploy from main only, unattended, so no reviewer.
     main_only_env production
-    echo "Configured environment 'production'. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to both environments: see Deploy in docs/development.md."
+    echo "Configured environment 'production'. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to both environments: see Deploy in DEVELOPMENT.md."
     # copier-update.yml's push job reads the update App's key from this environment, from main only.
     main_only_env copier-update
     echo "Configured environment 'copier-update'. For template updates that change workflows, add the update App: https://github.com/simonvanlierde/project-templates/blob/main/docs/updates.md#the-update-app"

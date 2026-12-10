@@ -11,6 +11,11 @@ const url = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: ci,
+  // The hosted runner has 4 vCPUs; the default uses half of them.
+  workers: ci ? 4 : undefined,
+  // A test that passes only on a retry still fails the run, so a flaky test shows.
+  retries: ci ? 2 : 0,
+  failOnFlakyTests: ci,
   reporter: ci ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
   use: { baseURL: url, trace: "retain-on-failure" },
   projects: [
