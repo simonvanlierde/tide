@@ -63,6 +63,9 @@
     --dial-wash-period: color-mix(in srgb, var(--estimate-period) 16%, var(--surface));
     --dial-wash-fertile: color-mix(in srgb, var(--estimate-fertile) 18%, var(--surface));
     --dial-wash-ovulation: color-mix(in srgb, var(--cycle-ovulation) 32%, var(--surface));
+    /* A logged day shown in a neighbouring month's grid: coral at half voice,
+       letting the card show through. */
+    --bleed-outside-month: color-mix(in srgb, var(--bleed) 45%, transparent);
     /* Text on the warm cycle fills — they stay light in both themes, so this
        stays near-black in both themes (not overridden in the dark block) to
        clear AA on coral, sand, and amber. */
@@ -142,6 +145,9 @@
     --flow-light: #e79079;
     --flow-medium: #e2745c;
     --flow-heavy: #d95f45;
+    /* Softened toward muted ink, not toward the charcoal card: coral over
+       charcoal is brown, and too dark for the --ink-on-fill day number. */
+    --bleed-outside-month: color-mix(in srgb, var(--bleed) 55%, var(--ink-muted));
 
     /* Fertile a pale periwinkle, ovulation a saturated amber: clearly apart from
        each other and from coral on the dark ground. */
@@ -154,9 +160,10 @@
     --estimate-tint: 0%;
     --estimate-fertile: var(--cycle-fertile);
     --estimate-ovulation: var(--cycle-ovulation);
-    /* Amber over the dark ground turns brown, so ovulation keeps the fertile
-       wash here and only its rails are amber. */
-    --dial-wash-period: color-mix(in srgb, var(--estimate-period) 20%, var(--surface));
+    /* Amber and coral over the dark ground turn brown, so the expected period
+       has no wash (rails only), and ovulation keeps the fertile wash here with
+       only its rails amber. */
+    --dial-wash-period: transparent;
     --dial-wash-fertile: color-mix(in srgb, var(--estimate-fertile) 20%, var(--surface));
     --dial-wash-ovulation: var(--dial-wash-fertile);
 

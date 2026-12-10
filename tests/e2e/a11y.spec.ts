@@ -65,6 +65,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(note).toHaveCount(0);
     });
 
+    // A period that starts in March shows its last days in April's grid, as
+    // neighbouring-month cells with a softened fill: their day numbers must still pass AA.
+    test("Calendar keeps neighbouring-month logged days readable", async ({ page }) => {
+      const days = ["2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03"];
+      await seedAppState(page, "en", {}, Object.fromEntries(days.map((day) => [day, "medium"])));
+      await page.goto("/calendar");
+      await expect(page.locator(".calendar-grid__day.is-outside-month.is-logged")).toHaveCount(2);
+
+      await expectNoViolations(page);
+    });
+
     test("cycle insights with its sums has no WCAG A or AA or best-practice violations", async ({ page }) => {
       await seedAppState(page);
       await page.goto("/");

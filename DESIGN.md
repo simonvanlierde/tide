@@ -215,7 +215,8 @@ both legends, in both themes. Only logged days get a full fill. No line is dashe
 several colours read as noise, and an outline against a full fill already tells an estimate
 from a logged day. On the light calendar an estimated
 day also takes a 10% wash of its colour (`--estimate-tint`), so a window reads as one band;
-dark mode has none, because amber over the dark ground turns brown. The outline is the whole encoding:
+dark mode has none, because amber and coral over the dark ground turn brown. For the same reason
+the dark dial draws the expected period as rails with no wash. The outline is the whole encoding:
 an estimated day's number keeps its ordinary colour, so the expected period looks no more
 certain than the fertile window. Each outline passes 3:1 against the card and the page
 ground. Ovulation, the one peak day, takes a heavier line on the calendar (2.5 px; legend
@@ -223,7 +224,9 @@ swatches keep 1.5 px) and a wash of amber, so it differs from the period estimat
 well as hue.
 
 **The Paired Themes Rule.** Dark is not light inverted. Tune every fill and ink step again
-for the dark ground, so `ink-on-fill` still passes AA on it. The values above are the
+for the dark ground, so `ink-on-fill` still passes AA on it. A softer coral in dark mixes
+toward `--ink-muted`, never toward the charcoal card: a logged day from a neighbouring month
+(`--bleed-outside-month`) is a dusty coral, not brown. The values above are the
 light theme; `src/styles/tokens.css` holds the dark set under `[data-theme="dark"]`.
 
 ## Typography

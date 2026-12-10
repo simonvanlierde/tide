@@ -15,6 +15,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - In the calendar file, fertile windows for cycles shorter than 15 days now fall inside their own
   cycle, the same as in the app. Before, they could land in the previous cycle.
+- In dark mode, logged days from the month before or after are readable again on the calendar:
+  their fill is a lighter coral, so the day number passes contrast. The dial's expected period
+  is now an outline only, not a brown smear.
 - Settings no longer leaves empty space below backup and calendar controls when there is no message to show.
 - When Tide can't save (storage full or blocked), switching to another app and back no longer undoes
   the changes it couldn't save, so you can still export a backup from Settings.
