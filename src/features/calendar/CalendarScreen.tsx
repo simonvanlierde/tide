@@ -130,7 +130,10 @@ export function CalendarScreen(props: CalendarScreenProps) {
   // left alone — the flow gauge is a radiogroup that owns them. Skip the picker's
   // month/year dropdowns, which handle their own keys.
   function handleKeyDown(event: KeyboardEvent) {
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Tab"].includes(event.key)) {
+    if (
+      log.selectedDay &&
+      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Tab"].includes(event.key)
+    ) {
       requestAnimationFrame(() =>
         setReveal((cell) => document.activeElement?.closest<HTMLElement>(".calendar-grid__day") ?? cell),
       );
