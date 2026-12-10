@@ -1,7 +1,12 @@
 import { defineConfig } from "vitest/config";
 import { markdown } from "./vite.config";
 
-const NODE_TESTS = ["tests/{domain,scripts,utils}/**/*.test.ts"];
+const NODE_TESTS = [
+  "tests/{domain,features,scripts,utils}/**/*.test.ts",
+  "tests/state/{app-state-core,calendar-identity,diary,incomplete-cycles,onboarding,range-update}.test.ts",
+  "tests/data/{other-apps,schema}.test.ts",
+  "tests/app/version.test.ts",
+];
 
 export default defineConfig({
   // The app imports docs/*.md as HTML.
@@ -30,7 +35,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html", "lcov"],
       include: ["src/**"],
-      exclude: ["src/main.tsx", "src/**/*.css", "src/**/types.ts", "src/ui/icons.tsx"],
+      exclude: ["src/main.tsx", "src/**/*.css", "src/**/types.ts", "src/ui/icons.tsx", "src/**/locales/**"],
       thresholds: {
         lines: 85,
         statements: 85,

@@ -293,7 +293,7 @@ describe("SettingsScreen", () => {
       screen.getByLabelText(/import data file/i),
       new File([JSON.stringify({ days: {}, schemaVersion: 3 })], "old.json", { type: "application/json" }),
     );
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Importing replaces the daily details and notes on this device.");
     expect(loadStoredState().state.detailsByDay["2026-04-12"]?.note).toBe("Keep this until confirmed.");
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
@@ -320,7 +320,7 @@ describe("SettingsScreen", () => {
         type: "application/json",
       }),
     );
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^replace$/i }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^replace$/i }));
     expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-02-01", "2026-03-01"]);
     expect(loadStoredState().state.settings).toMatchObject({
       lastBackupOn: "2026-04-10",
@@ -346,7 +346,7 @@ describe("SettingsScreen", () => {
 
     await upload();
     // Both sides of the trade are named before anything is replaced.
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/this file holds 2 logged days/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/replaces the 1 day logged on this device/i)).toBeInTheDocument();
     // The loss that cannot be undone is its own line, not a clause of another.
@@ -359,7 +359,7 @@ describe("SettingsScreen", () => {
 
     await upload();
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(await screen.findByRole("dialog")).getByRole("button", {
         name: /^replace$/i,
       }),
     );
@@ -533,7 +533,7 @@ describe("SettingsScreen", () => {
         new File([JSON.stringify({ days: {}, schemaVersion: 3 })], "backup.json", { type: "application/json" }),
       );
     }
-    const dialog = within(screen.getByRole("dialog"));
+    const dialog = within(await screen.findByRole("dialog"));
     await user.click(dialog.getByRole("button", { name: "Download a backup first" }));
     expect(dialog.getByRole("alert")).toHaveTextContent("The backup couldn't be downloaded. Try again.");
     expect(loadStoredState().state.settings.lastBackupOn).toBeNull();
