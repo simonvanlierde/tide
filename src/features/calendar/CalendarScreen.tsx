@@ -1,5 +1,13 @@
 import { CalendarRange, ChevronDown, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, type TouchEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type TouchEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { MAX_PERIOD_RANGE_DAYS } from "../../domain/flow";
 import type { IsoDate } from "../../domain/types";
 import { useAppStateActions, useLocale, useT } from "../../state/provider";
@@ -16,15 +24,6 @@ interface CalendarScreenProps {
   today?: IsoDate;
 }
 
-function revealDate(cell: HTMLElement, panel: HTMLElement) {
-  if (getComputedStyle(panel).position !== "fixed") return;
-  const bounds = (cell.closest("tr") ?? cell).getBoundingClientRect();
-  const top = (window.visualViewport?.offsetTop ?? 0) + 12;
-  const bottom = panel.getBoundingClientRect().top - 12;
-  if (bounds.bottom > bottom) window.scrollBy({ top: bounds.bottom - bottom, behavior: "instant" });
-  else if (bounds.top < top) window.scrollBy({ top: bounds.top - top, behavior: "instant" });
-}
-
 export function CalendarScreen(props: CalendarScreenProps) {
   const liveToday = useToday();
   const today = props.today ?? liveToday;
@@ -36,43 +35,13 @@ export function CalendarScreen(props: CalendarScreenProps) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const wantPinpoint = useRef(false);
   const [editorSection, setEditorSection] = useState<"bleeding" | "details">("bleeding");
+  // The day the floating editor keeps in view: the selected one, or the one arrow keys moved to.
+  const [reveal, setReveal] = useState<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!log.selectedDay) return;
-    const panel = articleRef.current?.querySelector<HTMLElement>(".day-editor");
-    const cell =
-      articleRef.current?.querySelectorAll<HTMLElement>(".calendar-grid__day")[
-        days.findIndex((entry) => entry.value === log.selectedDay)
-      ];
-    if (!panel || !cell) return;
-    const viewport = window.visualViewport;
-    let frame = 0;
-    function scheduleReveal() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const focused = document.activeElement?.closest<HTMLElement>(".calendar-grid__day");
-        if (cell && panel) revealDate(focused ?? cell, panel);
-      });
-    }
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleReveal);
-    observer?.observe(panel);
-    // Position and page padding can change without resizing the sheet.
-    const layout = new MutationObserver(scheduleReveal);
-    layout.observe(panel, { attributes: true, attributeFilter: ["style"] });
-    const shell = panel.closest(".app-shell");
-    if (shell) layout.observe(shell, { attributes: true, attributeFilter: ["style"] });
-    scheduleReveal();
-    window.addEventListener("resize", scheduleReveal);
-    viewport?.addEventListener("resize", scheduleReveal);
-    viewport?.addEventListener("scroll", scheduleReveal);
-    return () => {
-      observer?.disconnect();
-      layout.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleReveal);
-      viewport?.removeEventListener("resize", scheduleReveal);
-      viewport?.removeEventListener("scroll", scheduleReveal);
-    };
+  // A layout effect, so the editor never reveals the previous day's cell in between.
+  useLayoutEffect(() => {
+    const index = log.selectedDay ? days.findIndex((entry) => entry.value === log.selectedDay) : -1;
+    setReveal(articleRef.current?.querySelectorAll<HTMLElement>(".calendar-grid__day")[index] ?? null);
   }, [days, log.selectedDay]);
 
   // Pop the today cell so people see exactly where they landed after "Today".
@@ -162,11 +131,9 @@ export function CalendarScreen(props: CalendarScreenProps) {
   // month/year dropdowns, which handle their own keys.
   function handleKeyDown(event: KeyboardEvent) {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Tab"].includes(event.key)) {
-      requestAnimationFrame(() => {
-        const cell = document.activeElement?.closest<HTMLElement>(".calendar-grid__day");
-        const panel = articleRef.current?.querySelector<HTMLElement>(".day-editor");
-        if (cell && panel) revealDate(cell, panel);
-      });
+      requestAnimationFrame(() =>
+        setReveal((cell) => document.activeElement?.closest<HTMLElement>(".calendar-grid__day") ?? cell),
+      );
     }
     if (event.key === "Escape" && log.selectedDay) {
       event.preventDefault();
@@ -243,6 +210,7 @@ export function CalendarScreen(props: CalendarScreenProps) {
             day={log.selectedDay}
             today={today}
             initialSection={editorSection}
+            reveal={reveal}
             onLog={() => actions.setSetting("calendarHelpDismissed", true)}
             onClose={() => {
               const day = log.selectedDay;
