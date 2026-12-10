@@ -3,7 +3,7 @@
 How close does Tide's next-period date land on real cycles? This page answers that on one
 public dataset. Run it yourself with `pnpm backtest`.
 
-Last run: 2026-11-11, on the six-cycle median that [How predictions work](predictions.md) describes.
+Last run: 2026-12-10, on the six-cycle median that [How predictions work](predictions.md) describes.
 The [sparse-history stress test](sparse-history.md) covers missed logs and short histories on synthetic data.
 
 ## Dataset
@@ -143,6 +143,44 @@ it does not promise an 80%, 90% or 95% chance of containing the next start. Even
 cohort, a wider band can remain wrong and become too broad to help with planning. Do not use this
 coverage figure as a guarantee for an individual or another population.
 
+## Calibrated ranges
+
+The script also fits a range that aims to contain the next start 80% of the time. The app does not
+show this range yet. The fitted table is `RANGE_HALF_WIDTH_DAYS` in `src/domain/rangeTable.ts`,
+and the script stops if a fresh fit on the development group disagrees with it.
+
+The method is split conformal prediction. For each history length, sort the development group's
+absolute errors and take the ⌈(n + 1) × 0.8⌉-th smallest as the half-width q. The range is the
+estimate ± q days; its width counts both end dates, so it is 2q + 1. The holdout group plays no
+part in the fit and is scored once, after the table is fixed.
+
+| Earlier completed cycles | Development n | Half-width | Development coverage | Holdout n | Holdout coverage | Width |
+|---|---|---|---|---|---|---|
+| None | 572 | ±6 d | 83.4% | 160 | 81.9% | 13 d |
+| 1 | 445 | ±5 d | 82.5% | 109 | 80.7% | 11 d |
+| 2–5 | 991 | ±4 d | 81.2% | 287 | 80.5% | 9 d |
+| 6+ | 442 | ±3 d | 84.2% | 138 | 81.2% | 7 d |
+| All | 2,450 | | | 694 | 81.0% | 9.8 d mean |
+
+The table only holds on average. In the holdout, people whose recent standard deviation is 5 days
+or more get **52.4%** coverage (n = 42), against 81.0% for the holdout as a whole. A second rule
+widens the range for them: half-width = the larger of the stratum's q and the recent standard
+deviation rounded up.
+
+| Holdout, larger of q and recent SD | n | Coverage | Mean width |
+|---|---|---|---|
+| None | 160 | 81.9% | 13.0 d |
+| 1 | 109 | 80.7% | 11.0 d |
+| 2–5 | 287 | 83.6% | 10.3 d |
+| 6+ | 138 | 84.1% | 9.3 d |
+| All | 694 | 82.9% | 10.8 d |
+| Recent standard deviation ≥5 days | 42 | 76.2% | 23.3 d |
+
+The larger-of rule keeps every history length within 4.1 points of 80% and lifts the irregular
+group from 52% to 76%, at the cost of width. These figures are fitted on one study's cycles from
+one selected population, with one split and correlated predictions per person. Expect several
+points of noise. They are not a guarantee for an individual or another population.
+
 ## Missing-log stress test
 
 For the 1,858 predictions with at least two earlier completed intervals, the script removes the
@@ -160,6 +198,18 @@ or independent validation of a missed-log detector.
 Excluding the interval reduces the effect of a known missing log but cannot restore the lost history.
 A genuinely long cycle must not be silently classified as a forgotten record. This experiment supplies
 no evidence for doing that automatically.
+
+A prompt could still ask. The script tests a band: flag the latest completed interval when it is
+lo to hi times the median of up to six earlier intervals, with at least three earlier intervals.
+Clean intervals come from the original histories; synthetic omissions are the joined intervals above.
+
+| Band | Clean intervals flagged | Synthetic omissions caught |
+|---|---|---|
+| 1.7–2.3× | 2 / 1,064 (0.2%) | 718 / 787 (91.2%) |
+| 1.6–2.5× | 5 / 1,064 (0.5%) | 763 / 787 (97.0%) |
+
+The false-prompt rate is optimistic: these are careful daily charts, split at recording gaps, from
+women screened for regular cycles. Real users with long or irregular cycles would see more prompts.
 
 The next model comparison needs independent data covering sparse logging and consistently short,
 long and variable cycles, with people kept apart between tuning and evaluation. It must compare
