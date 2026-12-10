@@ -72,7 +72,7 @@ A day without symptoms stores `null`; there is no separate "no symptoms" record.
 
 `DayEditor` is the dated editor that Today and Calendar share. It combines `FlowGauge` and
 `DiaryFields`; the [Log block](../DESIGN.md#log-block) in DESIGN.md says how it behaves.
-A range log keeps its confirmation with Undo in memory only.
+A range log keeps its confirmation with Undo in memory only ([Calendar grid](../DESIGN.md#calendar-grid)).
 
 ## First-use guidance
 

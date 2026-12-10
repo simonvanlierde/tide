@@ -43,7 +43,7 @@ Copier template (`.copier-answers.yml`). `copier update` brings in its CI and to
 - Dependency overrides live in `pnpm-workspace.yaml`, not `package.json`. Read the comment next to an override before you remove it.
 - pnpm installs only releases at least a week old (`minimumReleaseAge`), and Dependabot waits a week too. If a fresh version won't install, pick an older one.
 - New e2e tests seed storage explicitly (`tests/e2e/seed.ts`). The preview server never reuses a running one, and a cold build can take up to 180 s.
-- The e2e preview server listens on port 4179. Set `E2E_PORT` to another port to run two e2e runs at once.
+- The e2e preview server listens on port 4179. Set `E2E_PORT` to another port to run e2e in two worktrees at once.
 - CI runs e2e in the Playwright image that matches the `@playwright/test` version in the lockfile, so a Playwright bump needs no workflow edit.
 
 ## Accessibility checks
