@@ -100,6 +100,8 @@ test("logging, exporting, importing and deleting keep to the same storage and or
     .getByRole("button", { name: en("settings.importMergeAction"), exact: true })
     .click();
   await expect(page.getByRole("status").filter({ hasText: "Imported 1 logged day." })).toBeVisible();
+  // Delete all removes the backup and legacy keys too, so a leak into one of them shows only here.
+  await expectOnlyOwnTraces(page, context, origins);
 
   await button("settings.reset").click();
   await page
