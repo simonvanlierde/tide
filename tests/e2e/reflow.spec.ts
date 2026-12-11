@@ -35,17 +35,15 @@ for (const language of ["en", "nl", "de", "fr", "es"] as const) {
   });
 }
 
-for (const path of ROUTES) {
-  test(`${path} does not scroll sideways at 320 px`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.getByRole("main")).toBeVisible();
-    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }));
-    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
-  });
-}
+// Every route's seeded screens are checked at 320 px in viewport.spec.ts and in the 400% zoom
+// cases below, and the first-run Today card in onboarding.spec.ts. A first visit with no data
+// changes Calendar (its first-visit help) and Settings (nothing to export).
+test("Calendar and Settings fit at 320 px on a first visit", async ({ page }) => {
+  for (const path of ["/calendar", "/settings"]) {
+    await openApp(page, path);
+    expect.soft(await findOverflow(page), path).toEqual([]);
+  }
+});
 
 // The hint is the longest text in a Cycle history row; German and French run longest.
 for (const language of ["en", "de", "fr"] as const) {
