@@ -94,7 +94,8 @@
   }
 
   .skip-link:focus-visible {
-    top: 0.5rem;
+    left: calc(0.5rem + env(safe-area-inset-left, 0px));
+    top: calc(0.5rem + env(safe-area-inset-top, 0px));
     outline: 2px solid var(--surface);
     outline-offset: 2px;
   }

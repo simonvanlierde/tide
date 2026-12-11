@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { formatLongDate } from "../../src/utils/date";
+import { translate } from "./i18n";
 import { seedAppState } from "./seed";
 
 test.use({ reducedMotion: "reduce" });
@@ -46,4 +47,18 @@ test("landscape rail and content keep clear of the notch sides and the home indi
   expect(rail?.x).toBeGreaterThanOrEqual(59);
   expect((header?.x ?? 0) + (header?.width ?? 0)).toBeLessThanOrEqual(932 - 59);
   expect(await px(page, ".app-main", "paddingBottom")).toBe("61px");
+});
+
+test("the skip link appears clear of the notch in landscape", async ({ page }) => {
+  await page.setViewportSize({ width: 932, height: 430 });
+  await seedAppState(page, "en");
+  await setInsets(page, { left: 59, right: 59, bottom: 21 });
+  await page.goto("/");
+
+  const skipLink = page.getByRole("link", { name: translate("en", "app.skipToContent") });
+  // A Tab sent before React renders the link moves focus past it.
+  await expect(skipLink).toBeAttached();
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  expect((await skipLink.boundingBox())?.x).toBeGreaterThanOrEqual(59);
 });

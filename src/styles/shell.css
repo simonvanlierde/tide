@@ -61,8 +61,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    padding: 8px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
-      max(14px, env(safe-area-inset-left, 0px));
+    padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
     background: var(--tab-bg);
     border-top: 1px solid var(--surface-border);
     /* Over the info popover (2) and the phone day editor (3). */
