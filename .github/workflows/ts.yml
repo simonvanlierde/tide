@@ -163,12 +163,18 @@ jobs:
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
           fi
 
-  e2e:
-    name: e2e (chromium)
+  # Two runners, half the tests each: one 4-vCPU runner is CPU-bound, so more workers there
+  # add nothing. The e2e job below reports the pair under one name.
+  e2e-shard:
+    name: e2e (chromium) ${{ matrix.shard }}/2
     needs: playwright
     if: needs.playwright.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # The browser and its system libraries come with the image, at the version the
     # playwright job read, so a Playwright bump needs no edit here and no digest can sit beside it.
     container:
@@ -208,14 +214,31 @@ jobs:
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
-      - run: pnpm run test:e2e
+      - run: pnpm run test:e2e --shard="$SHARD/2"
+        env:
+          SHARD: ${{ matrix.shard }}
 
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # The one e2e check name, which production waits on. A docs-only pull request skips the
+  # shards and this job alike, as before; any other shard result but success fails it.
+  e2e:
+    name: e2e (chromium)
+    needs: [playwright, e2e-shard]
+    if: ${{ !cancelled() && needs.playwright.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "e2e shards: $RESULT"
+          [ "$RESULT" = success ]
 
   # DEVELOPMENT.md's "Pull request previews" has the lifecycle. Fork pull requests never get
   # the token, so they skip with a notice, as does a repo without the secret.
