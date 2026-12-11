@@ -427,22 +427,38 @@ describe("SettingsScreen", () => {
       { date: "2026-03-02", type: "period", value: { option: "very_heavy" } },
       { date: "2026-03-03", type: "spotting", value: {} },
       { date: "2026-03-03", type: "pain", value: { option: "cramps" } },
+      { date: "2026-03-04", type: "pain", value: { option: "headache" } },
+      { date: "2026-03-04", type: "mood", value: { option: "happy" } },
+      { date: "2026-02-30", type: "period", value: { option: "light" } },
     ];
-    await user.upload(
-      screen.getByLabelText(/import data file/i),
-      new File([JSON.stringify(clue)], "measurements.json", {
-        type: "application/json",
-      }),
-    );
+    const upload = () =>
+      user.upload(
+        screen.getByLabelText(/import data file/i),
+        new File([JSON.stringify(clue)], "measurements.json", {
+          type: "application/json",
+        }),
+      );
+    await upload();
 
-    // Nothing is written until the user agrees.
-    const dialog = await screen.findByRole("dialog");
+    // What was read, left out and could not be placed shows before anything is written.
+    let dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: /add days from clue/i })).toBeInTheDocument();
     expect(within(dialog).getByText(/this file holds 3 logged days/i)).toBeInTheDocument();
+    expect(within(dialog).getByText("Not imported: pain (2), mood (1).")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Left out or shortened 1 period entry with an unclear date or length."),
+    ).toBeInTheDocument();
     expect(loadStoredState().state.intensityByDay).toEqual({
       "2026-03-02": "light",
     });
 
+    // Cancelling writes nothing.
+    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(loadStoredState().state.intensityByDay).toEqual({ "2026-03-02": "light" });
+
+    await upload();
+    dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /^add$/i }));
     expect(loadStoredState().state.intensityByDay).toEqual({
       "2026-03-01": "heavy",

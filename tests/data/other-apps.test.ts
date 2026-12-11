@@ -32,6 +32,11 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
         "2026-03-05": null,
         "2026-03-06": "spotting",
       },
+      skipped: [
+        { kind: "feelings", rows: 1 },
+        { kind: "pain", rows: 1 },
+      ],
+      ambiguous: 0,
     });
   });
 
@@ -53,6 +58,9 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
     ).toEqual({
       source: "Clue",
       days: { "2026-03-01": "medium", "2026-03-02": "heavy" },
+      skipped: [],
+      // Bleeding records with an impossible, unreadable or missing date.
+      ambiguous: 4,
     });
   });
 
@@ -83,6 +91,8 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
     ).toEqual({
       source: "Clue",
       days: { "2026-02-01": "light", "2026-02-03": "medium" },
+      skipped: [{ kind: "tests", rows: 1 }],
+      ambiguous: 0,
     });
   });
 
@@ -93,7 +103,7 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
         { date: "2026-03-02", type: "period", value: { option: "light" } },
         { date: "2026-03-02", type: "period", value: { option: "none" } },
       ]),
-    ).toEqual({ source: "Clue", days: { "2026-03-02": "light" } });
+    ).toEqual({ source: "Clue", days: { "2026-03-02": "light" }, skipped: [], ambiguous: 0 });
     expect(parse({ data: [{ day: "2026-03-01", period: "none" }] })).toBeNull();
   });
 
@@ -101,6 +111,8 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
     expect(parse([{ date: "2026-03-06", type: "spotting" }])).toEqual({
       source: "Clue",
       days: { "2026-03-06": "spotting" },
+      skipped: [],
+      ambiguous: 0,
     });
   });
 
@@ -110,7 +122,7 @@ describe("parseOtherAppExport: Clue measurements.json", () => {
         { date: "2026-04-10", type: "period", value: { option: "light" } },
         { date: "2026-04-11", type: "period", value: { option: "light" } },
       ]),
-    ).toEqual({ source: "Clue", days: { "2026-04-10": "light" } });
+    ).toEqual({ source: "Clue", days: { "2026-04-10": "light" }, skipped: [], ambiguous: 1 });
     expect(parse({ data: [{ day: "2026-05-01", period: "heavy" }] })).toBeNull();
   });
 });
@@ -137,6 +149,11 @@ describe("parseOtherAppExport: legacy .cluedata", () => {
         "2026-03-03": "spotting",
         "2026-03-05": "light",
       },
+      skipped: [
+        { kind: "mood", rows: 1 },
+        { kind: "pain", rows: 1 },
+      ],
+      ambiguous: 2,
     });
   });
 });
@@ -156,6 +173,8 @@ describe("parseOtherAppExport: Flo", () => {
     ).toEqual({
       source: "Flo",
       days: { "2026-03-01": null, "2026-03-02": null, "2026-03-03": null },
+      skipped: [],
+      ambiguous: 0,
     });
   });
 
@@ -193,12 +212,14 @@ describe("parseOtherAppExport: Flo", () => {
   });
 
   it("clamps a runaway span to 15 days and an end to today", () => {
-    const days = flo([
+    const result = flo([
       { period_start_date: "2026-01-01", period_end_date: "2026-03-01" },
       { period_start_date: "2026-04-08", period_end_date: "2026-04-20" },
       { period_start_date: "2026-05-01", period_end_date: "2026-05-03" },
-    ])?.days;
-    expect(Object.keys(days ?? {}).sort()).toEqual([
+    ]);
+    // The capped span and the future start; an ongoing period's future end is no doubt.
+    expect(result?.ambiguous).toBe(2);
+    expect(Object.keys(result?.days ?? {}).sort()).toEqual([
       ...Array.from({ length: 15 }, (_, i) => `2026-01-${String(i + 1).padStart(2, "0")}`),
       "2026-04-08",
       "2026-04-09",
@@ -218,6 +239,23 @@ describe("parseOtherAppExport: Flo", () => {
         { period_start_date: "2026-03-02", period_end_date: "2026-03-03" },
       ])?.days,
     ).toEqual({ "2026-03-01": "heavy", "2026-03-02": "heavy", "2026-03-03": "heavy" });
+  });
+
+  it("counts Flo's other non-empty lists as skipped records", () => {
+    expect(
+      parse({
+        operationalData: {
+          cycles: [{ period_start_date: "2026-03-01" }],
+          point_events_manual_v2: [{}, {}, {}],
+          notes: [{}],
+          symptoms: [],
+          settings: { theme: "dark" },
+        },
+      })?.skipped,
+    ).toEqual([
+      { kind: "point_events_manual_v2", rows: 3 },
+      { kind: "notes", rows: 1 },
+    ]);
   });
 
   it("merges overlapping cycles and skips invalid starts", () => {

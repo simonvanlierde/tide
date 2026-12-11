@@ -644,6 +644,12 @@ msgstr "Toevoegen"
 msgid "settings.importMerges"
 msgstr "Dagen die hier al gelogd zijn, blijven zoals ze zijn."
 
+msgid "settings.importSkipped"
+msgstr "Niet geïmporteerd: {kinds}."
+
+msgid "settings.importAmbiguous"
+msgstr "{n, plural, one {{n} menstruatiegegeven met een onduidelijke datum of lengte is weggelaten of ingekort.} other {{n} menstruatiegegevens met een onduidelijke datum of lengte zijn weggelaten of ingekort.}}"
+
 msgid "settings.reset"
 msgstr "Alle gegevens wissen"
 

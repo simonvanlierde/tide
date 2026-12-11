@@ -140,9 +140,14 @@ const SCREENS: {
     name: "settings import dialog",
     path: "/settings",
     open: (page) =>
-      // Picks a one-day Clue export, built in the page so no file is needed.
+      // Picks a one-day Clue export, built in the page so no file is needed. The pain
+      // entry and the impossible date fill the summary's skipped and unclear lines.
       page.locator('input[type="file"]').evaluate((input: HTMLInputElement) => {
-        const clue = [{ date: "2026-03-01", type: "period", value: {} }];
+        const clue = [
+          { date: "2026-03-01", type: "period", value: {} },
+          { date: "2026-03-01", type: "pain", value: {} },
+          { date: "2026-02-30", type: "period", value: {} },
+        ];
         const files = new DataTransfer();
         files.items.add(
           new File([JSON.stringify(clue)], "measurements.json", {

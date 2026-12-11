@@ -644,6 +644,12 @@ msgstr "Añadir"
 msgid "settings.importMerges"
 msgstr "Los días ya registrados aquí se quedan como están."
 
+msgid "settings.importSkipped"
+msgstr "No importado: {kinds}."
+
+msgid "settings.importAmbiguous"
+msgstr "{n, plural, one {Se omitió o acortó {n} registro de período con fecha o duración poco clara.} other {Se omitieron o acortaron {n} registros de período con fecha o duración poco clara.}}"
+
 msgid "settings.reset"
 msgstr "Borrar todos los datos"
 

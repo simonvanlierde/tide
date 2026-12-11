@@ -106,11 +106,13 @@ export function DataSection({ today }: DataSectionProps) {
       case "error":
         fail("history", t(IMPORT_ERRORS[result.reason]));
         return;
-      case "merge":
+      case "merge": {
         // Always confirm: the file's format is a guess, so the user checks the
-        // day count before anything is written.
-        setPendingImport({ source: result.source, days: result.days, fileDays: Object.keys(result.days).length });
+        // day count and what was left out before anything is written.
+        const { kind: _, ...other } = result;
+        setPendingImport({ ...other, fileDays: Object.keys(result.days).length });
         return;
+      }
       case "backup":
         // Import replaces everything and there is no undo, so ask first, but
         // only when there is something to lose.
@@ -276,7 +278,7 @@ export function DataSection({ today }: DataSectionProps) {
           <input
             ref={fileInput}
             type="file"
-            accept="application/json,.json,.cluedata"
+            accept="application/json,.json,.cluedata,text/csv,.csv"
             aria-label={t("settings.importFile")}
             className="visually-hidden"
             // The Import button opens it; a second, invisible tab stop only confuses.
@@ -322,6 +324,16 @@ export function DataSection({ today }: DataSectionProps) {
                   n: pendingImport.fileDays,
                 })}
               </p>
+              {"source" in pendingImport && pendingImport.skipped.length > 0 ? (
+                <p>
+                  {t("settings.importSkipped", {
+                    kinds: pendingImport.skipped.map(({ kind, rows }) => `${kind} (${rows})`).join(", "),
+                  })}
+                </p>
+              ) : null}
+              {"source" in pendingImport && pendingImport.ambiguous > 0 ? (
+                <p>{t("settings.importAmbiguous", { n: pendingImport.ambiguous })}</p>
+              ) : null}
               <p>
                 {"source" in pendingImport
                   ? t("settings.importMerges")

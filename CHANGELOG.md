@@ -22,6 +22,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and link preview image are smaller.
 - The accessibility statement counts the ten-second Undo on Calendar as meeting WCAG's timing
   rule, since every logged day stays editable afterwards.
+- Before adding days from Clue or Flo, the import dialog lists what it leaves out, such as pain
+  or mood entries, and how many period entries it dropped or shortened because their date or
+  length was unclear.
 
 ### Fixed
 
