@@ -40,6 +40,7 @@
     min-width: 88px;
     justify-self: center;
     padding: 0 16px;
+    font-weight: 500;
   }
 
   .calendar__month-button {
@@ -49,6 +50,8 @@
     min-width: 0;
     margin: 0;
     padding: 0 18px;
+    font-size: var(--text-base);
+    font-weight: 600;
     justify-content: center;
     white-space: normal;
     hyphens: auto;
@@ -155,6 +158,7 @@
     border: 1px solid transparent;
     color: var(--ink);
     background: transparent;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Hit area: the drawn cell plus half the column gap each side, so the tap
@@ -232,6 +236,7 @@
   .calendar-grid__day:disabled {
     background: transparent;
     color: var(--ink-soft);
+    cursor: not-allowed;
   }
 
   .calendar-grid__day.is-outside-month.is-future {
