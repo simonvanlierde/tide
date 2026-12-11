@@ -1,3 +1,4 @@
+import "./styles/global.css";
 import { registerSW } from "virtual:pwa-register";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -7,7 +8,6 @@ import { checkForUpdatesOnResume, setUpdateAction } from "./app/updateNotice";
 import { loadRawAppState } from "./data/storage";
 import { loadCatalog } from "./i18n";
 import { AppStateProvider } from "./state/provider";
-import "./styles/global.css";
 
 const container = document.getElementById("root");
 
