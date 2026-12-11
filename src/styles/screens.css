@@ -155,8 +155,10 @@
     font-weight: 500;
   }
 
-  .reminder-prompt__dismiss:hover {
-    color: var(--tide);
+  @media (hover: hover) {
+    .reminder-prompt__dismiss:hover {
+      color: var(--tide);
+    }
   }
 
   .reminder-prompt__dismiss:focus-visible {
@@ -570,9 +572,16 @@
   }
 
   /* The legal pages: Markdown on a card, set in the app's type scale. */
+  /* Reading text: paragraphs in full ink like the list items, not the card's
+     soft grey, and no hyphen breaks in short words on a narrow column. */
   .legal-document {
     display: block;
     line-height: 1.5;
+    hyphenate-limit-chars: 8 4 4;
+  }
+
+  .legal-document p {
+    color: var(--ink);
   }
 
   .legal-document h1 {

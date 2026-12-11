@@ -69,19 +69,23 @@
       transform 160ms ease;
   }
 
-  .calendar-grid__day:not(:disabled):not(.is-logged):hover,
-  .calendar__nav:hover,
-  .calendar__today:hover,
-  .calendar__month-button:hover {
-    border-color: var(--tide);
-    color: var(--tide-strong);
-    background: var(--tide-tint);
+  @media (hover: hover) {
+    .calendar-grid__day:not(:disabled):not(.is-logged):hover,
+    .calendar__nav:hover,
+    .calendar__today:hover,
+    .calendar__month-button:hover {
+      border-color: var(--tide);
+      color: var(--tide-strong);
+      background: var(--tide-tint);
+    }
   }
 
   /* Logged days keep their coral fill on hover — only a subtle press, never a
      blue wash. Selection is shown by the ring alone (see .is-selected). */
-  .calendar-grid__day.is-logged:not(:disabled):hover {
-    filter: brightness(0.95);
+  @media (hover: hover) {
+    .calendar-grid__day.is-logged:not(:disabled):hover {
+      filter: brightness(0.95);
+    }
   }
 
   .calendar-grid__day:focus-visible,
@@ -170,12 +174,13 @@
   }
 
   /* Running cycle-day count, inside the tile's corner and quieter than the
-     day number. No disc: a disc on the corner reads as an unread count. */
+     day number. No disc: a disc on the corner reads as an unread count. 6 px
+     keeps it inside the rounded corner of a 2.5 px estimate outline. */
   .calendar-grid__period-day {
     pointer-events: none;
     position: absolute;
-    top: 3px;
-    right: 4px;
+    top: 6px;
+    right: 6px;
     color: var(--ink-muted);
     font-size: var(--text-xs);
     line-height: 1;
@@ -340,11 +345,18 @@
       color 160ms ease;
   }
 
-  .calendar__action:hover:not(:disabled),
   .calendar__action[aria-expanded="true"] {
     border-color: var(--tide);
     background: var(--tide-tint);
     color: var(--tide-strong);
+  }
+
+  @media (hover: hover) {
+    .calendar__action:hover:not(:disabled) {
+      border-color: var(--tide);
+      background: var(--tide-tint);
+      color: var(--tide-strong);
+    }
   }
 
   .calendar__action:focus-visible {

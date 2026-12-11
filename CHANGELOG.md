@@ -23,6 +23,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The chosen option in Theme and the calendar count now has a teal ring, so you can tell which
+  one is on, in dark mode too.
+- On a touch screen, a button you tapped no longer keeps its hover colour, which could look like
+  the selected state.
+- On the calendar, the small cycle-day numbers sit inside the outline of an estimated day
+  instead of on it.
+- On Today, "Change" follows the logged summary instead of sitting on its own at the far right.
+- The privacy and accessibility statements set paragraphs and lists in one colour, break fewer
+  words with a hyphen on a phone, and spell the app's name Tide.
+- If the app crashes, the recovery page keeps the app's column and name instead of filling the
+  whole window.
 - Export from a tab that a newer version of Tide has made read-only now downloads the stored data
   as saved. Before, it wrote a backup without the fields only the newer version knows, so restoring
   it there lost them.

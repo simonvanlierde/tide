@@ -38,20 +38,25 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     const raw = loadRawAppState();
     const lang = storedLanguage(raw);
     return (
-      <main className="app-main" role="alert" lang={lang}>
-        <article className="utility-card">
-          <h1 className="section-title">{translate(lang, "error.title")}</h1>
-          <p className="supporting-note">{translate(lang, "error.body")}</p>
-          <button type="button" className="chip-button" onClick={() => window.location.reload()}>
-            {translate(lang, "common.reload")}
-          </button>
-          {raw ? (
-            <button type="button" className="chip-button" onClick={() => downloadRawState(raw)}>
-              {translate(lang, "error.downloadRaw")}
+      <div className="app-shell">
+        <header className="app-header">
+          <span className="app-wordmark">tide</span>
+        </header>
+        <main className="app-main" role="alert" lang={lang}>
+          <article className="utility-card">
+            <h1 className="section-title">{translate(lang, "error.title")}</h1>
+            <p className="supporting-note">{translate(lang, "error.body")}</p>
+            <button type="button" className="chip-button" onClick={() => window.location.reload()}>
+              {translate(lang, "common.reload")}
             </button>
-          ) : null}
-        </article>
-      </main>
+            {raw ? (
+              <button type="button" className="chip-button" onClick={() => downloadRawState(raw)}>
+                {translate(lang, "error.downloadRaw")}
+              </button>
+            ) : null}
+          </article>
+        </main>
+      </div>
     );
   }
 }

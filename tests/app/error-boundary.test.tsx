@@ -116,6 +116,14 @@ describe("ErrorBoundary", () => {
     expect(screen.queryByRole("button", { name: /download raw data/i })).not.toBeInTheDocument();
   });
 
+  it("keeps the app's column and wordmark", () => {
+    renderCrash();
+
+    const shell = screen.getByRole("alert").closest(".app-shell");
+    expect(shell).not.toBeNull();
+    expect(shell?.querySelector(".app-wordmark")).toHaveTextContent("tide");
+  });
+
   it("speaks the stored language", () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: { language: "de" } }));
 

@@ -364,6 +364,23 @@ for (const size of SIZES) {
         expect(beside).toBe(true);
       });
 
+      // "Change" reads as part of the logged line: right after the summary, or
+      // under the start of its text, never pushed off to the far edge.
+      test("keeps the change hint with its summary", async ({ page }) => {
+        await page.goto("/");
+        const gap = await page.locator(".log-action__summary").evaluate((button) => {
+          const hint = (button.querySelector(".log-action__hint") as Element).getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(button.querySelector("span:not(.log-action__hint)")?.firstChild as Node);
+          const lines = [...range.getClientRects()];
+          const first = lines[0] as DOMRect;
+          const last = lines.at(-1) as DOMRect;
+          const inline = Math.abs(hint.top + hint.height / 2 - (last.top + last.height / 2)) < 4;
+          return inline ? hint.left - last.right : Math.abs(hint.left - first.left);
+        });
+        expect(gap).toBeLessThan(12);
+      });
+
       // Export and Import stack rather than hyphenate: a word split over two
       // lines ("Expor-tieren") has one text rect per line.
       test("keeps the Export and Import labels on one line", async ({ page }) => {
