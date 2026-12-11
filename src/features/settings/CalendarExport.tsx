@@ -26,6 +26,13 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
   const [count, setCount] = useState<number>(CALENDAR_COUNTS[0]);
   const showFertility = state.settings.showFertility === true;
   const expectedCycles = getExpectedCycles(useForecast(today), today, count);
+  // Loaded on mount, not on the tap: Safari lets share() use the tap only if
+  // nothing slow is awaited first. A failed load is reported on the tap, which retries it.
+  const [calendarFile] = useState(() => {
+    const chunk = import("../../data/calendarFile");
+    chunk.catch(() => undefined);
+    return chunk;
+  });
 
   async function handleExport() {
     const calendarId = state.settings.calendarId ?? crypto.randomUUID();
@@ -34,8 +41,7 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
     }
     let outcome: SaveOutcome;
     try {
-      // Loaded on first use, like the other apps' import formats.
-      const { saveCalendar } = await import("../../data/calendarFile");
+      const { saveCalendar } = await calendarFile.catch(() => import("../../data/calendarFile"));
       outcome = await saveCalendar(expectedCycles, {
         today,
         fertility: showFertility && fertile,

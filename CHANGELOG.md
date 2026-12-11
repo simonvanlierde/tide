@@ -10,9 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Browsers keep the app's script and style files for a year, so a visit without the offline
   copy loads them without asking the server again.
-- On a phone, Export and "Add to calendar" open the share sheet, so you can save the file in
-  Files, a cloud drive or a chat instead of a downloads folder. Closing the sheet saves nothing and
-  leaves the backup reminder as it was. Other devices still download the file.
+- On a phone whose browser can share the file (Safari on iPhone and iPad), Export and "Add to
+  calendar" open the share sheet, so you can save the file in Files, a cloud drive or a chat instead
+  of a downloads folder. Closing the sheet saves nothing and leaves the backup reminder as it was.
+  Everywhere else the file still downloads.
 - The site's `robots.txt` lets search and answer engines index Tide's pages and turns away
   crawlers that collect text for AI training.
 - Updates download less: React is cached apart from the app, and the icons, install screenshots

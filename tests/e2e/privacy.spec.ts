@@ -122,20 +122,22 @@ test.describe("on a touch-first phone", () => {
   test("backups and calendar files go to the share sheet and stay on the device", async ({ page, context }) => {
     const origins = captureOrigins(context);
     const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
+    // canShare says yes to JSON and calendar files, as iOS Safari does. Chromium's share
+    // allow-list has neither type, so Android Chrome takes the download path.
     await page.addInitScript(() => {
       const shared: string[] = [];
       Object.assign(window, { shared });
       Object.assign(navigator, {
         canShare: () => true,
-        share: async ({ files = [] }: ShareData) => {
+        share: ({ files = [] }: ShareData) => {
           for (const file of files) shared.push(`${file.name} ${file.type}`);
+          return Promise.resolve();
         },
       });
     });
     await seedAppState(page, "en");
-    page.on("download", () => {
-      throw new Error("downloaded instead of sharing");
-    });
+    const downloads: string[] = [];
+    page.on("download", (download) => downloads.push(download.suggestedFilename()));
     await page.goto("/settings");
 
     await page.getByRole("button", { name: /^Export/ }).click();
@@ -147,6 +149,7 @@ test.describe("on a touch-first phone", () => {
       "tide-backup-2026-04-15.json application/json",
       "tide-expected-periods-2026-04-15.ics text/calendar",
     ]);
+    expect(downloads).toEqual([]);
 
     await page.waitForTimeout(SETTLE_MS);
     await expectOnlyOwnTraces(page, context, origins);

@@ -41,8 +41,9 @@ After an upgrade, the old storage copy may remain beside the current one so olde
 
 ## Files you save or open
 
-tide can save a backup file or a calendar file to your device. On a phone, it opens your phone's
-share sheet instead, so you can save the file in Files or send it to an app you pick. It can also
+tide can save a backup file or a calendar file to your device. On a phone whose browser can share
+the file (Safari on iPhone and iPad), it opens the share sheet instead, so you can save the file in
+Files or send it to an app you pick. Otherwise the file downloads. It can also
 open a tide backup, or a Clue or Flo export, that you pick. tide uploads none of this.
 Delete saved files yourself when you no longer want them.
 
