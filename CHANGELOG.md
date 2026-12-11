@@ -57,6 +57,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - After you move between screens with the keyboard, the screen no longer gets a black frame.
 - Content no longer shows through the tab bar, and an info popover no longer covers it.
 - In French, the screen title no longer runs into the "tide" wordmark on a narrow phone.
+- At 400% zoom, or in a window under about 450 px tall, the dial on Today keeps a size its text fits
+  in. Before, the forecast and its date ran out of the dial.
 - The chosen option in Theme and the calendar count now has a teal ring, so you can tell which
   one is on, in dark mode too.
 - On a touch screen, a button you tapped no longer keeps its hover colour, which could look like

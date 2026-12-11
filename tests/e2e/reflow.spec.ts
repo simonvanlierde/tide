@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { findOverflow } from "./overflow";
 import { ROUTES } from "./routes";
-import { MISSED_LOG_HISTORY, seedAppState } from "./seed";
+import { CYCLE_HISTORY, LATE_HISTORY, MISSED_LOG_HISTORY, openApp, seedAppState } from "./seed";
 
 // WCAG 1.4.10 Reflow: at 320 CSS px wide, content must not scroll sideways.
 test.use({ viewport: { width: 320, height: 640 } });
@@ -96,6 +96,22 @@ test.describe("400% zoom (320 x 256 px)", () => {
       }
       await expectNoSidewaysScroll(page);
     });
+  }
+
+  // With history the dial centre holds three lines: today, then the forecast and its date
+  // ("Period in 12 days"), or the late count and the expected date.
+  for (const [state, history] of [
+    ["cycle history", CYCLE_HISTORY],
+    ["a late period", LATE_HISTORY],
+  ] as const) {
+    for (const language of ["en", "nl", "de", "fr", "es"] as const) {
+      test(`${language} Today with ${state} reflows`, async ({ page }) => {
+        await seedAppState(page, language, {}, history);
+        await openApp(page, "/");
+        await expect(page.locator(".cycle-dial__estimate")).toBeVisible();
+        await expectNoSidewaysScroll(page);
+      });
+    }
   }
 });
 

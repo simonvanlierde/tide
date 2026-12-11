@@ -39,6 +39,13 @@ export const MISSED_LOG_HISTORY: Record<string, string> = Object.fromEntries(
   ),
 );
 
+// Three 28-day cycles, the last starting Mar 9: on Apr 15 the period is 9 days late.
+export const LATE_HISTORY: Record<string, string> = Object.fromEntries(
+  ["2026-01-12", "2026-02-09", "2026-03-09"].flatMap((start) =>
+    [0, 1, 2, 3, 4].map((i) => [new Date(Date.parse(start) + i * 864e5).toISOString().slice(0, 10), "medium"]),
+  ),
+);
+
 export async function seedAppState(
   page: Page,
   language = "system",
