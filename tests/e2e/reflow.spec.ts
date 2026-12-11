@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { findOverflow } from "./overflow";
 import { ROUTES } from "./routes";
-import { seedAppState } from "./seed";
+import { MISSED_LOG_HISTORY, seedAppState } from "./seed";
 
 // WCAG 1.4.10 Reflow: at 320 CSS px wide, content must not scroll sideways.
 test.use({ viewport: { width: 320, height: 640 } });
@@ -44,6 +44,18 @@ for (const path of ROUTES) {
       innerWidth: window.innerWidth,
     }));
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+}
+
+// The hint is the longest text in a Cycle history row; German and French run longest.
+for (const language of ["en", "de", "fr"] as const) {
+  test(`${language} Cycle history reflows with the missed-log hint at 320 px`, async ({ page }) => {
+    await seedAppState(page, language, {}, MISSED_LOG_HISTORY);
+    await page.goto("/");
+    await page.locator(".fact-list__more").click();
+    await expect(page.locator(".cycle-history__hint")).toHaveCount(1);
+    await page.locator(".cycle-history__hint").scrollIntoViewIfNeeded();
+    expect(await findOverflow(page)).toEqual([]);
   });
 }
 

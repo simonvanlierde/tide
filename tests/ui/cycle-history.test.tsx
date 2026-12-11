@@ -106,7 +106,16 @@ describe("CycleHistory", () => {
     expect(screen.getAllByText(hint)).toHaveLength(1);
     expect(within(rows[4] as HTMLElement).getByText(hint)).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Next period" })).toHaveTextContent("2026-06-19");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Incomplete cycle starting March 26, 2026" }));
+    const flagged = screen.getByRole("checkbox", { name: "Incomplete cycle starting March 26, 2026" });
+    expect(flagged).toHaveAccessibleDescription(expect.stringContaining(hint));
+    expect(
+      screen.getByRole("checkbox", { name: "Incomplete cycle starting February 24, 2026" }),
+    ).not.toHaveAccessibleDescription(expect.stringContaining(hint));
+    // The row header names the length cell, so it must not carry the hint.
+    expect(within(rows[4] as HTMLElement).getByRole("rowheader")).not.toHaveAccessibleName(
+      expect.stringContaining(hint),
+    );
+    fireEvent.click(flagged);
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Next period" })).toHaveTextContent("2026-06-18");
   });
