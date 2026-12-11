@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hitExtents } from "./overflow";
 import { openApp, seedAppState } from "./seed";
 
 const TARGETS = [
@@ -15,32 +16,10 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await seedAppState(page, "de");
     await openApp(page, "/settings");
-    // The drawn control may be smaller than its hit area: probe the centre
-    // column and see how far the tap still lands on the control.
-    const { checked, misses } = await page.evaluate((selectors) => {
-      const out: string[] = [];
-      let count = 0;
-      for (const el of document.querySelectorAll<HTMLElement>(selectors.join(","))) {
-        el.scrollIntoView({ block: "center" });
-        const rect = el.getBoundingClientRect();
-        if (rect.width === 0 || (el as HTMLButtonElement).disabled) continue;
-        count++;
-        const x = rect.left + rect.width / 2;
-        let top = Number.POSITIVE_INFINITY;
-        let bottom = Number.NEGATIVE_INFINITY;
-        for (let y = rect.top - 12; y <= rect.bottom + 12; y += 0.25) {
-          const hit = document.elementFromPoint(x, y);
-          if (hit && el.contains(hit)) {
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
-          }
-        }
-        if (bottom - top < 43.75) out.push(`${el.className}: ${Math.round(bottom - top)}px high`);
-      }
-      return { checked: count, misses: out };
-    }, TARGETS);
-    expect(checked).toBeGreaterThan(0);
-    expect(misses).toEqual([]);
+    // The drawn control may be smaller than its hit area. 43.75: 44 px less one probe step.
+    const extents = await hitExtents(page.locator(TARGETS.join(",")), "y", 12);
+    expect(extents.length).toBeGreaterThan(0);
+    expect(extents.filter(({ extent }) => extent < 43.75)).toEqual([]);
   });
 }
 

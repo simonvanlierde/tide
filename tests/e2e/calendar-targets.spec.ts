@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { hitExtents } from "./overflow";
 import { CYCLE_HISTORY, openApp, seedAppState } from "./seed";
 
 const LANGUAGES = ["en", "nl", "de", "fr", "es"] as const;
@@ -8,28 +9,10 @@ for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await seedAppState(page, "en");
     await openApp(page, "/calendar");
-    // The hit area may be larger than the drawn cell: probe the cell's own
-    // edges and see which element takes the tap.
-    const misses = await page.locator(".calendar-grid__cell").evaluateAll((cells) =>
-      cells.flatMap((cell) => {
-        const rect = cell.getBoundingClientRect();
-        const button = cell.querySelector("button");
-        if (!button || button.disabled) return [];
-        const mid = rect.top + rect.height / 2;
-        let left = Number.POSITIVE_INFINITY;
-        let right = Number.NEGATIVE_INFINITY;
-        for (let x = rect.left - 6; x <= rect.right + 6; x += 0.25) {
-          if (document.elementFromPoint(x, mid) === button) {
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-          }
-        }
-        return right - left < 43.75 || rect.height < 44
-          ? [`${button.getAttribute("aria-label")}: ${Math.round(right - left)}x${Math.round(rect.height)}`]
-          : [];
-      }),
-    );
-    expect(misses).toEqual([]);
+    // The hit area reaches past the drawn cell into the column gap. 43.75: 44 px less one probe step.
+    const days = page.locator(".calendar-grid__day");
+    expect((await hitExtents(days, "x", 6)).filter(({ extent }) => extent < 43.75)).toEqual([]);
+    expect((await hitExtents(days, "y", 6)).filter(({ extent }) => extent < 43.75)).toEqual([]);
   });
 }
 

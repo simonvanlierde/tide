@@ -3,7 +3,7 @@ import type { IsoDate } from "../../src/domain/types";
 import { addDays } from "../../src/utils/date";
 import { translate } from "./i18n";
 import { findOverflow } from "./overflow";
-import { CYCLE_HISTORY, seedAppState } from "./seed";
+import { CYCLE_HISTORY, openApp, seedAppState } from "./seed";
 
 test.describe.configure({ mode: "parallel" });
 test.use({ reducedMotion: "reduce" });
@@ -62,14 +62,16 @@ const LATE_PERIOD = medium(["2026-03-10", "2026-03-11", "2026-03-12"]);
 // that change what is on it. Each must fit at every size in every language.
 // The seed has fertility estimates on; the screens whose words change when
 // they are off (or not answered yet) run again in that state.
-const SCREENS: {
+type Screen = {
   name: string;
   path: string;
   settings?: Record<string, unknown>;
   days?: Record<string, string>;
   open?: (page: Page) => Promise<unknown>;
-}[] = [
+};
+const SCREENS: Screen[] = [
   { name: "today, logged", path: "/" },
+  { name: "cycle insights sheet", path: "/", open: openInsights },
   { name: "today, logged with a learned period length", path: "/", days: LEARNED_BLEEDING },
   { name: "today, period late", path: "/", days: LATE_PERIOD },
   { name: "today, nothing logged", path: "/", days: {} },
@@ -90,7 +92,6 @@ const SCREENS: {
       await page.keyboard.press("ArrowLeft");
     },
   },
-  { name: "cycle insights sheet", path: "/", open: openInsights },
   {
     name: "cycle insights sheet, fertility off",
     path: "/",
@@ -111,14 +112,14 @@ const SCREENS: {
   },
   { name: "calendar", path: "/calendar" },
   {
-    name: "calendar, fertility off",
-    path: "/calendar",
-    settings: { showFertility: false },
-  },
-  {
     name: "calendar flow picker",
     path: "/calendar",
     open: (page) => page.locator(".calendar-grid__day.is-logged").first().click(),
+  },
+  {
+    name: "calendar, fertility off",
+    path: "/calendar",
+    settings: { showFertility: false },
   },
   {
     name: "calendar month picker",
@@ -232,6 +233,23 @@ function splitWordParts(page: Page, selector: string) {
   });
 }
 
+// Opens every screen in turn in one page, each in a step named after it, and runs `check` there.
+// A screen reseeds and reloads only when it needs other settings, days or path than the one
+// before it, or that one opened a sheet. A test per screen would boot a page for each.
+async function eachScreen(page: Page, language: string, check: (screen: Screen) => Promise<void>) {
+  test.setTimeout(SCREENS.length * 10_000);
+  for (const [index, screen] of SCREENS.entries()) {
+    const previous = SCREENS[index - 1];
+    await test.step(screen.name, async () => {
+      const sameSeed = previous && previous.settings === screen.settings && previous.days === screen.days;
+      if (!sameSeed) await seedAppState(page, language, screen.settings, screen.days);
+      if (!sameSeed || previous?.path !== screen.path || previous.open) await openApp(page, screen.path);
+      await screen.open?.(page);
+      await check(screen);
+    });
+  }
+}
+
 for (const size of SIZES) {
   for (const language of languagesAt(size)) {
     test.describe(`${size.name} ${language} overflow`, () => {
@@ -242,13 +260,10 @@ for (const size of SIZES) {
       });
 
       // The document can fit while a word spills out of its own box: a flow
-      // label running into its neighbour, or a clipped button.
-      for (const screen of SCREENS) {
-        test(`${screen.name} fits every element in its box and the viewport, words whole`, async ({ page }) => {
-          await seedAppState(page, language, screen.settings, screen.days);
-          await page.goto(screen.path);
-          await expect(page.locator(".tab-bar")).toBeVisible();
-          await screen.open?.(page);
+      // label running into its neighbour, or a clipped button. Soft, so one
+      // failing screen still reports the others.
+      test("every screen fits every element in its box and the viewport, words whole", async ({ page }) => {
+        await eachScreen(page, language, async (screen) => {
           const overflowing = await findOverflow(page);
           const splitWords = await splitWordParts(page, LABELS);
 
@@ -264,10 +279,10 @@ for (const size of SIZES) {
             }
           }
 
-          expect(overflowing).toEqual([]);
-          expect(splitWords).toEqual([]);
+          expect.soft(overflowing, screen.name).toEqual([]);
+          expect.soft(splitWords, screen.name).toEqual([]);
         });
-      }
+      });
     });
   }
 }
@@ -283,8 +298,7 @@ for (const size of SIZES) {
 
       for (const path of ROUTES) {
         test(`${path} keeps interactive content clear of the tab bar`, async ({ page }) => {
-          await page.goto(path);
-          await expect(page.locator(".tab-bar")).toBeVisible();
+          await openApp(page, path);
 
           // Scroll to the very bottom, then check that nothing you can click in
           // <main> is left hidden behind the fixed tab bar (the padding under
@@ -524,16 +538,12 @@ for (const size of DESKTOP) {
     test.use({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce" });
 
     for (const language of ["en", "de"] as const) {
-      for (const screen of SCREENS) {
-        test(`${language} ${screen.name} fits every element in its box and the viewport`, async ({ page }) => {
-          await seedAppState(page, language, screen.settings, screen.days);
-          await page.goto(screen.path);
-          await expect(page.locator(".tab-bar")).toBeVisible();
-          await screen.open?.(page);
-          expect(await findOverflow(page)).toEqual([]);
-          expect(await splitWordParts(page, LABELS)).toEqual([]);
+      test(`${language} every screen fits every element in its box and the viewport`, async ({ page }) => {
+        await eachScreen(page, language, async (screen) => {
+          expect.soft(await findOverflow(page), screen.name).toEqual([]);
+          expect.soft(await splitWordParts(page, LABELS), screen.name).toEqual([]);
         });
-      }
+      });
     }
 
     test("the tabs are a rail left of the content, marking the current screen", async ({ page }) => {

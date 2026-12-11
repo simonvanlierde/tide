@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { seedAppState } from "./seed";
 
 async function backdropPixels(page: Page) {
@@ -59,6 +59,22 @@ test("main takes focus without a ring after keyboard navigation", async ({ page 
   expect(await main.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("none");
 });
 
+// The popover moves itself on "toggle", which fires after the click has returned, so a box read
+// straight after the click can be the unplaced one, or none at all under load.
+async function settledBox(popover: Locator) {
+  await expect(popover).toBeVisible();
+  let box = await popover.boundingBox();
+  await expect
+    .poll(async () => {
+      const previous = JSON.stringify(box);
+      await popover.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      box = await popover.boundingBox();
+      return JSON.stringify(box) === previous;
+    })
+    .toBe(true);
+  return box;
+}
+
 for (const theme of ["light", "dark"] as const) {
   test(`the phone tab bar is opaque and paints over an open popover in ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 640 });
@@ -67,23 +83,24 @@ for (const theme of ["light", "dark"] as const) {
     const trigger = page.locator("#main .info-popover__trigger").first();
     const content = page.locator(".info-popover__content").first();
     await trigger.click();
-    const height = (await content.boundingBox())?.height ?? 0;
+    const height = (await settledBox(content))?.height ?? 0;
     await trigger.click();
+    await expect(content).toBeHidden();
     // Scroll so the popover, opening downwards, ends just over the bar's centre.
-    await trigger.evaluate((element, height) => {
-      const bar = document.querySelector(".tab-bar")?.getBoundingClientRect() as DOMRect;
-      window.scrollBy(0, element.getBoundingClientRect().bottom + height - (bar.top + bar.height * 0.7));
+    await trigger.evaluate((element, open) => {
+      const tabs = document.querySelector(".tab-bar")?.getBoundingClientRect() as DOMRect;
+      window.scrollBy(0, element.getBoundingClientRect().bottom + open - (tabs.top + tabs.height * 0.7));
     }, height);
     await trigger.click();
-    const box = await content.boundingBox();
+    const box = await settledBox(content);
     const bar = await page.locator(".tab-bar").boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((bar?.y ?? 0) + (bar?.height ?? 0) / 2);
-    const hit = await page.locator(".tab-bar").evaluate((bar) => {
-      const box = bar.getBoundingClientRect();
-      return bar.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    const hit = await page.locator(".tab-bar").evaluate((tabs) => {
+      const rect = tabs.getBoundingClientRect();
+      return tabs.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
     });
     expect(hit).toBe(true);
-    expect(await page.locator(".tab-bar").evaluate((bar) => getComputedStyle(bar).backgroundColor)).toMatch(/^rgb\(/);
+    expect(await page.locator(".tab-bar").evaluate((tabs) => getComputedStyle(tabs).backgroundColor)).toMatch(/^rgb\(/);
   });
 }
 

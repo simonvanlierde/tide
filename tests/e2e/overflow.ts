@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * Every rendered element whose content spills out of its own box (wider or
@@ -86,4 +86,35 @@ export function findOverflow(page: Page): Promise<string[]> {
       return range.getClientRects().length <= 1;
     }
   });
+}
+
+/**
+ * For each target, how long a stretch of the line through its centre along `axis`, in px,
+ * takes a tap: probed with `elementFromPoint` in 0.25 px steps from `reach` px before the
+ * target's box to `reach` px past it, so a hit area larger than the drawn box counts. Each
+ * target is scrolled to the middle of the viewport first. Hidden and disabled targets are
+ * skipped; each entry names the target by its label or class.
+ */
+export function hitExtents(targets: Locator, axis: "x" | "y", reach: number) {
+  return targets.evaluateAll(
+    (elements, [along, margin]) =>
+      elements.flatMap((el) => {
+        el.scrollIntoView({ block: "center" });
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || (el as HTMLButtonElement).disabled) return [];
+        const [start, end] = along === "x" ? [rect.left, rect.right] : [rect.top, rect.bottom];
+        const centre = along === "x" ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+        let first = Number.POSITIVE_INFINITY;
+        let last = Number.NEGATIVE_INFINITY;
+        for (let at = start - margin; at <= end + margin; at += 0.25) {
+          const hit = along === "x" ? document.elementFromPoint(at, centre) : document.elementFromPoint(centre, at);
+          if (hit && el.contains(hit)) {
+            first = Math.min(first, at);
+            last = Math.max(last, at);
+          }
+        }
+        return [{ name: el.getAttribute("aria-label") ?? el.className, extent: last - first }];
+      }),
+    [axis, reach] as const,
+  );
 }
