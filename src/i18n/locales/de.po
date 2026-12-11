@@ -590,6 +590,12 @@ msgstr "Zum Kalender"
 msgid "settings.calendarHelp"
 msgstr "Erwartete Tage für deine Kalender-App. Sie synchronisiert sie eventuell online."
 
+msgid "settings.calendarEstimate"
+msgstr "Schätzung. Am wahrscheinlichsten am {date}."
+
+msgid "settings.calendarReminder"
+msgstr "2 Tage vorher erinnern"
+
 msgid "settings.calendarFertility"
 msgstr "Fruchtbare Fenster"
 

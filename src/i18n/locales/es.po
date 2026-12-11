@@ -590,6 +590,12 @@ msgstr "Añadir al calendario"
 msgid "settings.calendarHelp"
 msgstr "Días previstos para tu app de calendario, que puede sincronizarlos en línea."
 
+msgid "settings.calendarEstimate"
+msgstr "Estimación. Lo más probable: el {date}."
+
+msgid "settings.calendarReminder"
+msgstr "Recordármelo 2 días antes"
+
 msgid "settings.calendarFertility"
 msgstr "Ventanas fértiles"
 

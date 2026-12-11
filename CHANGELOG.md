@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Each expected period in a calendar file now covers its whole range instead of one day, and its
+  note says it is an estimate and names the most likely day. A new switch, "Remind me 2 days
+  before", adds a reminder at 9:00 two days before the range starts. It is off by default and
+  never applies to fertile windows.
 - Every next-period estimate now has a range, shown on Today under the date ("Usually between
   Apr 25 and May 5") until the period is late, from your first logged period on. Its width depends on how many cycles you
   have logged, and widens when your cycles vary more. In a backtest on real cycles, about 8 in 10
