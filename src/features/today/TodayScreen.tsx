@@ -1,6 +1,5 @@
 import { CalendarRange, ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { followAppLink } from "../../app/links";
 import { explainForecast } from "../../domain/cycle";
 import { getReminderState } from "../../domain/reminders";
 import type { CycleEstimateMode, CyclePhase, CycleSummary, IsoDate } from "../../domain/types";
@@ -14,14 +13,15 @@ import {
   useT,
 } from "../../state/provider";
 import { useToday } from "../../state/useToday";
+import { InfoPopover } from "../../ui/InfoPopover";
 import { AppIcon } from "../../ui/icons";
+import { followAppLink } from "../../ui/links";
 import { differenceInDays, formatMonthDay, formatShortDate } from "../../utils/date";
 import { DetailsButton } from "../diary/DailyDetails";
 import { DayEditor } from "../log/DayEditor";
 import { LogAction } from "../log/LogAction";
 import { BackupReminder } from "../reminders/BackupReminder";
 import { ReminderPrompt } from "../reminders/ReminderPrompt";
-import { InfoPopover } from "../settings/InfoPopover";
 import { CycleDial } from "./CycleDial";
 import { CycleHistory } from "./CycleHistory";
 import { CycleInsights } from "./CycleInsights";
@@ -85,9 +85,6 @@ export function TodayScreen(props: TodayScreenProps) {
     dismissedOn: state.settings.dismissedOn,
   });
   const learningNote = getLearningNote(t, forecast.estimateMode);
-  // Prominent only when a fresh bleed is plausible — currently menstruating or a
-  // period is expected soon (stays prominent after dismissing the prompt). Once
-  // today is logged it drops to calm: "Remove" is a secondary, undo-style action.
   const isOverdue = forecast.nextPeriod.daysUntil !== null && forecast.nextPeriod.daysUntil < 0;
   // Prominent when a fresh bleed is plausible, and on first run: with nothing
   // logged, the log button is the only thing to do, so it must read as the
@@ -281,8 +278,7 @@ export function TodayScreen(props: TodayScreenProps) {
 
       {insightsOpen ? (
         <CycleInsights
-          summary={forecast}
-          stats={forecast.stats}
+          forecast={forecast}
           showFertility={showFertility}
           onClose={() => setInsightsOpen(false)}
           // Null while the explainer chunk loads, so the sheet doesn't swap headings.

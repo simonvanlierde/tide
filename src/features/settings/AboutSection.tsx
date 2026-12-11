@@ -1,9 +1,9 @@
 import { ChevronRight, CodeXml } from "lucide-react";
 import { version } from "../../../package.json";
-import { LEGAL_PAGES } from "../../app/LegalPages";
-import { followAppLink } from "../../app/links";
 import { useLocale, useT } from "../../state/provider";
 import { AppIcon } from "../../ui/icons";
+import { LEGAL_PAGES } from "../../ui/legalPages";
+import { followAppLink } from "../../ui/links";
 import { REPOSITORY_URL } from "./config";
 
 export function AboutSection() {

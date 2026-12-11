@@ -66,6 +66,26 @@
           "suspicious": { "noConsole": "off" }
         }
       }
+    },
+    {
+      "includes": ["src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**"],
+                    "message": "Features sit below the app shell (docs/architecture.md). Put shared code in src/ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

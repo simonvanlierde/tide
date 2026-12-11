@@ -1,7 +1,7 @@
 import type { AppState, DayEstimate, Forecast, IsoDate, LoggedFlow } from "../../domain/types";
 import { addDays, addMonths, differenceInDays, parseIsoDate } from "../../utils/date";
 
-export interface CalendarDay {
+interface CalendarDay {
   key: string;
   value: IsoDate;
   isOutsideMonth: boolean;

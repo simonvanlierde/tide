@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import { InfoPopover } from "./InfoPopover";
+import { InfoPopover } from "../../ui/InfoPopover";
 
 interface SwitchRowProps {
   label: string;

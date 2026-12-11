@@ -204,9 +204,11 @@ function useShownLanguage(wanted: SupportedLanguage) {
 // need to build localized strings.
 export type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-// The stored language preference, or "system" when rendered outside a provider
-// (isolated component tests, Storybook) so leaf components stay self-sufficient.
-function useLanguage() {
+// The resolved BCP-47 locale for date/number formatting (Intl). Read from state
+// during render so dates re-format the instant the language changes. Outside a
+// provider (isolated component tests) the "system" preference resolves it, so
+// leaf components stay self-sufficient.
+export function useLocale() {
   const shown = useContext(ShownLanguageContext);
   const preference = useContext(AppStateContext)?.settings.language ?? "system";
   return shown ?? resolveLanguage(preference);
@@ -215,15 +217,9 @@ function useLanguage() {
 // Bound translator for the current language. Components call `const t = useT()`
 // then `t("settings.theme")`.
 export function useT(): Translate {
-  const language = useLanguage();
+  const language = useLocale();
   const i18n = translators[language];
   return useMemo(() => (key: string, vars?: Record<string, string | number>) => i18n._(key, vars), [i18n]);
-}
-
-// The resolved BCP-47 locale for date/number formatting (Intl). Read from state
-// during render so dates re-format the instant the language changes.
-export function useLocale() {
-  return useLanguage();
 }
 
 // True when a newer version of Tide saved the stored data, so this one must

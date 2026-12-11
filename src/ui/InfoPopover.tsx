@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef } from "react";
-import { AppIcon } from "../../ui/icons";
+import { AppIcon } from "./icons";
 
 interface InfoPopoverProps {
   /** Describes what the popover explains, for screen readers. */

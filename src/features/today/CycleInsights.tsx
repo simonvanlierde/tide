@@ -11,12 +11,11 @@ import {
   NEW_CYCLE_MIN_GAP_DAYS,
   RECENT_CYCLE_WINDOW,
 } from "../../domain/cycle";
-import type { CycleStats, CycleSummary } from "../../domain/types";
+import type { Forecast } from "../../domain/types";
 import { useT } from "../../state/provider";
 
 interface CycleInsightsProps {
-  summary: CycleSummary;
-  stats: CycleStats;
+  forecast: Forecast;
   showFertility: boolean;
   onClose: () => void;
   /** The personal sums behind the next-period date: undefined when there is
@@ -29,7 +28,7 @@ interface CycleInsightsProps {
 // worked out. A native <dialog> gives us the focus trap, Esc-to-close, and
 // backdrop for free. Mounted only while open, so it's shown on mount and a
 // native close (Esc, backdrop) unmounts it via onClose.
-export function CycleInsights({ summary, stats, showFertility, onClose, explainer, children }: CycleInsightsProps) {
+export function CycleInsights({ forecast, showFertility, onClose, explainer, children }: CycleInsightsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const howId = useId();
   const t = useT();
@@ -38,6 +37,7 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
     dialogRef.current?.showModal();
   }, []);
 
+  const { stats } = forecast;
   const explained = explainer !== undefined;
   const regularity = getRegularity(stats.variabilityDays);
   const regularityLabel = t(regularity.labelKey);
@@ -79,7 +79,7 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
             label={t("insights.cycleLength")}
           />
         ) : (
-          <Stat value={summary.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
+          <Stat value={forecast.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
         )}
         {stats.periodsTracked === 0 ? (
           <Stat
@@ -88,7 +88,7 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
             label={t("insights.periodLength")}
           />
         ) : (
-          <Stat value={summary.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
+          <Stat value={forecast.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
         )}
         <Stat value={stats.cyclesTracked} label={t("insights.cyclesTracked")} />
       </div>

@@ -4,7 +4,7 @@ import { CalendarScreen } from "../features/calendar/CalendarScreen";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { TodayScreen } from "../features/today/TodayScreen";
 
-export interface AppScreen {
+interface AppScreen {
   path: "/" | "/calendar" | "/settings";
   labelKey: string;
   icon: typeof House;
