@@ -241,7 +241,8 @@
     color: var(--ink-muted);
     font-size: var(--text-base);
   }
-  .day-editor__undo .text-action {
+  .day-editor__undo .text-action,
+  .diary-form__actions .text-action {
     min-height: 44px;
     padding-inline: 4px;
   }

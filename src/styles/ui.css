@@ -127,6 +127,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    min-height: 44px;
     padding: 11px 0;
     border: 0;
     border-top: 1px solid var(--surface-border);
@@ -1147,6 +1148,7 @@
     margin-bottom: 16px;
   }
 
+  .newer-data-notice .text-action,
   .update-notice__reload {
     min-height: 44px;
     min-width: 44px;
