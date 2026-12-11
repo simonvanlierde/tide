@@ -376,24 +376,56 @@ describe("parseOtherAppExport: Mensinator", () => {
   const backup = (periods: unknown, rest: Record<string, unknown> = {}) =>
     parse({ periods, symptoms: [], symptom_date: [], ovulations: [], app_settings: [], ...rest });
 
-  it("reads each period date as a plain bleeding day and counts the other tables", () => {
+  it("reads period dates as bleeding days, with the level of a default flow symptom, and counts the rest", () => {
     expect(parseOtherAppExport(mensinatorFixture, TODAY)).toEqual({
       source: "Mensinator",
       days: {
-        "2026-03-01": null,
-        "2026-03-02": null,
+        "2026-03-01": "medium",
+        "2026-03-02": "heavy",
         "2026-03-03": null,
         "2026-03-29": null,
         "2026-03-30": null,
       },
+      // The flow symptoms read are not counted: what is left is "Sore knees" and its one date.
       skipped: [
-        { kind: "symptoms", rows: 4 },
-        { kind: "symptom_date", rows: 3 },
         { kind: "app_settings", rows: 2 },
         { kind: "ovulations", rows: 1 },
+        { kind: "symptom_date", rows: 1 },
+        { kind: "symptoms", rows: 1 },
       ],
       // The period row with no date.
       ambiguous: 1,
+    });
+  });
+
+  it("matches flow symptoms by their default name, keeps the heavier of two, and reads them on period days only", () => {
+    const flow = (symptom_date: string, symptom_id: string) => ({ symptom_date, symptom_id });
+    expect(
+      backup([{ date: "2026-03-01" }, { date: "2026-03-02" }, { date: "2026-03-03" }], {
+        symptoms: [
+          // A renamed default keeps its id, but no longer says which level it is.
+          { id: "1", symptom_name: "Heavy days" },
+          { id: "2", symptom_name: "Medium_Flow" },
+          { id: "3", symptom_name: "Light_Flow" },
+          { id: "4", symptom_name: "constructor" },
+        ],
+        symptom_date: [
+          flow("2026-03-01", "1"),
+          flow("2026-03-02", "3"),
+          flow("2026-03-02", "2"),
+          flow("2026-03-03", "4"),
+          flow("2026-03-20", "3"),
+        ],
+      }),
+    ).toEqual({
+      source: "Mensinator",
+      days: { "2026-03-01": null, "2026-03-02": "medium", "2026-03-03": null },
+      // A flow symptom on a day outside a period is left out with the other symptoms.
+      skipped: [
+        { kind: "symptom_date", rows: 3 },
+        { kind: "symptoms", rows: 2 },
+      ],
+      ambiguous: 0,
     });
   });
 
@@ -515,10 +547,17 @@ describe("parseOtherAppExport properties", () => {
   const drip = fc
     .array(fc.tuple(dateish, fc.oneof(fc.constantFrom("0", "1", "2", "3", ""), fc.string()), fc.string()))
     .map((rows) => ["date,bleeding.value,bleeding.exclude", ...rows.map((row) => row.join(","))].join("\n"));
-  // Mensinator: periods rows of loose dates beside the table it is told apart by.
+  // Mensinator: periods rows of loose dates, and flow symptoms logged on loose dates.
+  const symptomId = fc.oneof(fc.constantFrom("1", "2", "3"), fc.anything());
   const mensinator = fc.record({
     periods: fc.array(fc.oneof(fc.record({ date: loose }, { requiredKeys: [] }), fc.anything())),
-    symptom_date: fc.array(fc.anything()),
+    symptoms: fc.array(
+      fc.record({
+        id: symptomId,
+        symptom_name: fc.oneof(fc.constantFrom("Heavy_Flow", "Light_Flow", "constructor"), fc.anything()),
+      }),
+    ),
+    symptom_date: fc.array(fc.oneof(fc.record({ symptom_date: loose, symptom_id: symptomId }), fc.anything())),
   });
   const text = fc.oneof(
     fc.string(),

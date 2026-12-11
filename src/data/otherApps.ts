@@ -168,25 +168,61 @@ function readFloCycles(cycles: unknown[], reading: Reading) {
   }
 }
 
-// Every non-empty list but the one read (Flo's notes, Mensinator's symptoms...) is a skipped kind.
-function skipLists(data: Json, read: string, reading: Reading) {
+// Every non-empty list but the ones read (Flo's notes, Mensinator's ovulations...) is a skipped kind.
+function skipLists(data: Json, read: string[], reading: Reading) {
   for (const [kind, value] of Object.entries(data)) {
-    if (kind !== read && Array.isArray(value) && value.length > 0) skip(reading, kind, value.length);
+    if (!read.includes(kind) && Array.isArray(value) && value.length > 0) skip(reading, kind, value.length);
   }
 }
 
 // Mensinator's JSON export: one array of row objects per database table
 // (periods, symptoms, symptom_date, ovulations, app_settings), every value a
 // string and a null column left out. A periods row's date (YYYY-MM-DD) is a
-// plain bleeding day. Flow is a symptom there (Heavy_Flow, Medium_Flow and
-// Light_Flow by default, renamable) and is not read. Format read from
-// MensinatorExportImport.kt and DatabaseUtils.kt at github.com/EmmaTellblom/Mensinator
+// bleeding day. Its flow is a symptom (a symptoms row) logged on a date (a
+// symptom_date row naming its symptom_id). Mensinator seeds three flow symptoms
+// and finds them by name, as here; a renamed one keeps its id but no longer
+// says its level, so it reads as a plain log. Flow on a day outside a period,
+// and every other symptom, is skipped. Format read from MensinatorExportImport.kt,
+// DatabaseUtils.kt and PeriodDatabaseHelper.kt at github.com/EmmaTellblom/Mensinator
 // commit f79504fb. The file carries no version: it is told apart by its tables.
-function readMensinatorPeriods(periods: unknown[], reading: Reading) {
-  for (const row of periods) {
-    if (isObject(row)) addDay(reading, row.date, null);
+// A Map, so a symptom named "constructor" finds nothing.
+const MENSINATOR_FLOW = new Map<unknown, LoggedFlow>([
+  ["Heavy_Flow", "heavy"],
+  ["Medium_Flow", "medium"],
+  ["Light_Flow", "light"],
+]);
+function readMensinator(data: Json, reading: Reading) {
+  const list = (key: string): unknown[] => (Array.isArray(data[key]) ? data[key] : []);
+  const rows = (key: string) => list(key).filter(isObject);
+  const flowById = new Map<string, LoggedFlow>();
+  let flowSymptoms = 0;
+  for (const symptom of rows("symptoms")) {
+    const flow = MENSINATOR_FLOW.get(symptom.symptom_name);
+    if (!flow) continue;
+    flowById.set(String(symptom.id), flow);
+    flowSymptoms++;
+  }
+  const periodDays = new Set(rows("periods").map((row) => row.date));
+  const flows = new Map<unknown, LoggedFlow>();
+  let flowDays = 0;
+  for (const { symptom_date: day, symptom_id: id } of rows("symptom_date")) {
+    const flow = flowById.get(String(id));
+    if (!flow || !periodDays.has(day)) continue;
+    flowDays++;
+    const known = flows.get(day);
+    if (known === undefined || rank(flow) > rank(known)) flows.set(day, flow);
+  }
+  for (const row of list("periods")) {
+    if (isObject(row)) addDay(reading, row.date, flows.get(row.date) ?? null);
     else reading.ambiguous++;
   }
+  // The flow symptoms read are not left out; every other row of their tables is.
+  skipLists(data, ["periods", "symptoms", "symptom_date"], reading);
+  const left = {
+    symptoms: list("symptoms").length - flowSymptoms,
+    symptom_date: list("symptom_date").length - flowDays,
+  };
+  for (const [kind, count] of Object.entries(left)) if (count > 0) skip(reading, kind, count);
 }
 
 // Read a JSON export by its shape; null when it is no export Tide knows.
@@ -203,12 +239,11 @@ function readJson(parsed: unknown, reading: Reading): OtherAppSource | null {
     // Each cycle can fill up to MAX_FLO_PERIOD_DAYS: refuse before stepping through them.
     assertImportDayCount(parsed.operationalData.cycles.length * MAX_FLO_PERIOD_DAYS);
     readFloCycles(parsed.operationalData.cycles, reading);
-    skipLists(parsed.operationalData, "cycles", reading);
+    skipLists(parsed.operationalData, ["cycles"], reading);
     return "Flo";
   }
   if (isObject(parsed) && Array.isArray(parsed.periods) && Array.isArray(parsed.symptom_date)) {
-    readMensinatorPeriods(parsed.periods, reading);
-    skipLists(parsed, "periods", reading);
+    readMensinator(parsed, reading);
     return "Mensinator";
   }
   return null;

@@ -85,7 +85,7 @@ Supported Clue, Flo, drip and Mensinator exports instead merge bleeding days onl
 They do not import diary entries or replace preferences. The confirmation shows the detected source and day count.
 Tide reads Clue's `measurements.json` (from its export zip) or an older `.cluedata` backup, Flo's export, drip's CSV export and Mensinator's JSON export.
 drip's excluded bleeding (bleeding it leaves out of its cycles) comes in as spotting.
-Mensinator's period days come in with no flow level: Mensinator keeps flow as a symptom, and symptoms are left out.
+Mensinator logs flow as a symptom: a period day with its Heavy, Medium or Light flow symptom comes in at that level, and one without, or with a renamed flow symptom, comes in with no level.
 [`src/data/otherApps.ts`](../src/data/otherApps.ts) has the parsers.
 
 An ICS file shares calendar events; it is not a backup and cannot restore your Tide history.
