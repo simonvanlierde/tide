@@ -9,7 +9,8 @@ function check(source: string) {
       "--input-type=module",
       "-e",
       `import assert from 'node:assert/strict';
-         import { conformalHalfWidth, missedLogRatio, stratumIndex } from './scripts/rangeScoring.mjs';
+         import { conformalHalfWidth, stratumIndex } from './scripts/rangeScoring.mjs';
+         import { missedLogRatio } from './src/domain/missedLog.ts';
          ${source}
          console.log('ok');`,
     ],

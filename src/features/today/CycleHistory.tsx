@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { getMissedLogStarts } from "../../domain/missedLog";
 import type { IsoDate } from "../../domain/types";
 import { selectCycleHistory } from "../../state/core";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
@@ -13,7 +14,9 @@ export function CycleHistory({ today }: { today: IsoDate }) {
   const t = useT();
   const titleId = useId();
   const helpId = useId();
-  const history = selectCycleHistory(state, today).slice(-12);
+  const allHistory = selectCycleHistory(state, today);
+  const missedLogStarts = new Set(getMissedLogStarts(allHistory));
+  const history = allHistory.slice(-12);
   const first = history[0];
   const last = history.at(-1);
   const maximum = Math.max(1, ...history.map((cycle) => cycle.length));
@@ -90,6 +93,9 @@ export function CycleHistory({ today }: { today: IsoDate }) {
                       />
                       <span>{t("history.incomplete")}</span>
                     </label>
+                    {missedLogStarts.has(cycle.start) ? (
+                      <p className="cycle-history__hint">{t("history.missedLog")}</p>
+                    ) : null}
                   </th>
                   <td>{cycle.length}</td>
                 </tr>

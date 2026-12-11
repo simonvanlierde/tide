@@ -35,6 +35,9 @@ msgstr "Los ciclos incompletos conservan sus días, pero no cuentan para las est
 msgid "history.excluded"
 msgstr "Incompleto; excluido de las estimaciones"
 
+msgid "history.missedLog"
+msgstr "Aproximadamente el doble de tu duración habitual. Si olvidaste registrar un período, marca Incompleto."
+
 msgid "history.chartDates"
 msgstr "Inicios de períodos, del más antiguo al más reciente"
 

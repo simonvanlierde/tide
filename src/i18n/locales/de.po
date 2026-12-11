@@ -35,6 +35,9 @@ msgstr "Unvollständige Zyklen behalten ihre Tage, zählen aber nicht für Schä
 msgid "history.excluded"
 msgstr "Unvollständig; nicht für Schätzungen verwendet"
 
+msgid "history.missedLog"
+msgstr "Etwa doppelt so lang wie sonst. Falls du eine Periode nicht eingetragen hast, kreuze Unvollständig an."
+
 msgid "history.chartDates"
 msgstr "Periodenbeginn, vom ältesten zum neuesten"
 

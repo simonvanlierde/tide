@@ -35,6 +35,9 @@ msgstr "Onvolledige cycli behouden hun dagen, maar tellen niet mee voor schattin
 msgid "history.excluded"
 msgstr "Onvolledig; telt niet mee voor schattingen"
 
+msgid "history.missedLog"
+msgstr "Ongeveer twee keer zo lang als gewoonlijk. Als je een menstruatie niet hebt geregistreerd, vink dan Onvolledig aan."
+
 msgid "history.chartDates"
 msgstr "Menstruatiestarts, van oud naar nieuw"
 

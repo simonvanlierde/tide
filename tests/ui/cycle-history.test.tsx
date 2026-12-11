@@ -1,9 +1,15 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
+import type { IsoDate } from "../../src/domain/types";
 import { CycleHistory } from "../../src/features/today/CycleHistory";
+import { useForecast } from "../../src/state/provider";
 import { addDays } from "../../src/utils/date";
 import { createAppState, renderWithAppState } from "../support/app";
+
+function NextPeriod({ today }: { today: IsoDate }) {
+  return <output aria-label="Next period">{useForecast(today).nextPeriod.date}</output>;
+}
 
 describe("CycleHistory", () => {
   it("explains how to build history until another period starts", () => {
@@ -78,5 +84,30 @@ describe("CycleHistory", () => {
     );
     renderWithAppState(<CycleHistory today="2026-04-15" />);
     expect(screen.getByRole("checkbox")).toBeDisabled();
+  });
+
+  it("suggests Incomplete for a cycle about twice the usual length until it is ticked", () => {
+    const today = "2026-06-01";
+    renderWithAppState(
+      <>
+        <CycleHistory today={today} />
+        <NextPeriod today={today} />
+      </>,
+      {
+        // 26, 28, 30, then 56 days: twice the median of 28.
+        state: createAppState({
+          periodDays: ["2026-01-01", "2026-01-27", "2026-02-24", "2026-03-26", "2026-05-21"],
+          settings: { language: "en" },
+        }),
+      },
+    );
+    const hint = "About twice your usual length. If you missed logging a period, tick Incomplete.";
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(screen.getAllByText(hint)).toHaveLength(1);
+    expect(within(rows[4] as HTMLElement).getByText(hint)).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Next period" })).toHaveTextContent("2026-06-19");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Incomplete cycle starting March 26, 2026" }));
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Next period" })).toHaveTextContent("2026-06-18");
   });
 });
