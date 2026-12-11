@@ -18,7 +18,12 @@ const robots = readFileSync("public/robots.txt", "utf8");
 
 // A stand-in for the live site that serves public/_headers as Cloudflare would, plus `extra`.
 // `assetType` is the content type /assets/ answers with; the SPA fallback would send text/html.
-async function live({ extra = {} as Record<string, string>, robotsTxt = robots, assetType = "text/javascript" } = {}) {
+async function live({
+  extra = {} as Record<string, string>,
+  robotsTxt = robots,
+  assetType = "text/javascript",
+  prerendered = true,
+} = {}) {
   const server = createServer((request, response) => {
     const path = request.url ?? "/";
     const asset = path.startsWith("/assets/");
@@ -27,9 +32,16 @@ async function live({ extra = {} as Record<string, string>, robotsTxt = robots, 
     }
     response.setHeader("server", "cloudflare");
     if (!asset) response.setHeader("cache-control", "public, max-age=0, must-revalidate");
-    response.setHeader("content-type", asset ? assetType : "text/html");
+    response.setHeader("content-type", asset ? assetType : path === "/sitemap.xml" ? "text/xml" : "text/html");
     for (const [name, value] of Object.entries(extra)) response.setHeader(name, value);
-    response.end(path === "/" ? '<script type="module" src="/assets/index-abc123.js"></script>' : robotsTxt);
+    const legal = prerendered && (path === "/privacy" || path === "/accessibility");
+    response.end(
+      path === "/"
+        ? '<script type="module" src="/assets/index-abc123.js"></script>'
+        : legal
+          ? `<link rel="canonical" href="https://tide.duinlab.nl${path}" />`
+          : robotsTxt,
+    );
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -77,4 +89,10 @@ it("fails when robots.txt is not the repo's", async () => {
   const result = await live({ robotsTxt: `User-agent: *\nContent-Signal: search=yes\n\n${robots}` });
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("/robots.txt differs from public/robots.txt");
+});
+
+it("fails when a legal page falls back to the app shell", async () => {
+  const result = await live({ prerendered: false });
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("/privacy: not the prerendered page");
 });

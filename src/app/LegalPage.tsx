@@ -1,10 +1,9 @@
 import { ChevronLeft } from "lucide-react";
-import { useEffect } from "react";
 import accessibility from "../../docs/accessibility.md";
 import privacy from "../../docs/privacy.md";
 import { useT } from "../state/provider";
 import { AppIcon } from "../ui/icons";
-import { type LegalPageEntry, SITE_TITLE } from "../ui/legalPages";
+import type { LegalPageEntry } from "../ui/legalPages";
 import { followAppLink } from "../ui/links";
 
 // Under the CSP's Trusted Types, innerHTML takes only a policy's output. This module-private
@@ -18,16 +17,8 @@ const HTML: Record<string, string | TrustedHTML> = {
 
 // Its own chunk: the pages' text is not needed to run the app, and would take the
 // main chunk over the bundle budget.
-export default function LegalPage({ page: { path, title } }: { page: LegalPageEntry }) {
+export default function LegalPage({ page: { path } }: { page: LegalPageEntry }) {
   const t = useT();
-
-  useEffect(() => {
-    const appTitle = document.title;
-    document.title = `${title} · ${SITE_TITLE}`;
-    return () => {
-      document.title = appTitle;
-    };
-  }, [title]);
 
   return (
     <section className="utility-screen">

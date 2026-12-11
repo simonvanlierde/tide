@@ -1,2 +1,4 @@
 # index.html links the files in public/ from the site root, as Vite serves them.
 root_dir = "public"
+# The legal pages are routes the build writes (vite.config.ts, legal-page-files), not files in public/.
+exclude = ['^file://.*/public/(privacy|accessibility)$']

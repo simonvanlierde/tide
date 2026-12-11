@@ -36,6 +36,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On a phone, the Calendar day editor sits on the tab bar instead of floating just above it.
 - With a keyboard or screen reader, the tabs now come before the screen's content, as they do on
   the wide layout.
+- Search engines and browsers without JavaScript now get a page that says what Tide is. The
+  privacy and accessibility statements are real pages with their own titles, and a sitemap lists
+  all three. The browser tab reads "Tide: private period tracker".
 - Browsers keep the app's script and style files for a year, so a visit without the offline
   copy loads them without asking the server again.
 - On a phone whose browser can share the file (Safari on iPhone and iPad), Export and "Add to

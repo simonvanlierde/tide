@@ -1,11 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { marked } from "marked";
 import { defineConfig, type Plugin } from "vite";
 import type { ManifestOptions } from "vite-plugin-pwa";
 import { VitePWA } from "vite-plugin-pwa";
+import { LEGAL_PAGES, legalPageTitle } from "./src/ui/legalPages";
 
 // Platforms cache a preview by image URL, so the card URL carries the PNG's hash.
 const ogVersion = createHash("sha256").update(readFileSync("public/og.png")).digest("hex").slice(0, 8);
@@ -97,14 +99,70 @@ export const markdown = (): Plugin => ({
   name: "markdown-html",
   transform(code, id) {
     if (id.endsWith(".md")) {
-      // Strip until nothing changes: one pass over "<!<!---->---->" leaves a comment behind.
-      let text = code;
-      for (let before = ""; before !== text; ) {
-        before = text;
-        text = text.replace(/<!--[\s\S]*?-->/g, "");
+      return { code: `export default ${JSON.stringify(markdownHtml(code))};`, map: null };
+    }
+  },
+});
+
+function markdownHtml(code: string) {
+  // Strip until nothing changes: one pass over "<!<!---->---->" leaves a comment behind.
+  let text = code;
+  for (let before = ""; before !== text; ) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  }
+  return marked.parse(text, { async: false });
+}
+
+type LegalPageFields = { title: string; description: string; url: string; text: string };
+// The tags in index.html that a legal page's file replaces, and what with.
+const LEGAL_PAGE_TAGS: [RegExp, (page: LegalPageFields) => string][] = [
+  [/<title>[^<]*<\/title>/, ({ title }) => `<title>${title}</title>`],
+  [/<meta property="og:title" content="[^"]*"/, ({ title }) => `<meta property="og:title" content="${title}"`],
+  [/<meta name="description" content="[^"]*"/, ({ description: d }) => `<meta name="description" content="${d}"`],
+  [
+    /<meta property="og:description" content="[^"]*"/,
+    ({ description: d }) => `<meta property="og:description" content="${d}"`,
+  ],
+  [/<link rel="canonical" href="[^"]*"/, ({ url }) => `<link rel="canonical" href="${url}"`],
+  [/<meta property="og:url" content="[^"]*"/, ({ url }) => `<meta property="og:url" content="${url}"`],
+  [
+    /<main class="intro">[\s\S]*?<\/main>/,
+    ({ text }) => `<main class="intro"><article class="legal-document">${text}</article></main>`,
+  ],
+];
+const SITE_ORIGIN = /<link rel="canonical" href="([^"]+)\/"/;
+
+/**
+ * Writes privacy.html and accessibility.html beside index.html: the built shell with the page's
+ * own title, description and canonical URL, and its text where index.html has the intro. Search
+ * engines and browsers without JavaScript read that; the app then renders the page as usual.
+ * The host serves /privacy from privacy.html; a privacy/index.html would redirect to /privacy/.
+ */
+const legalPageFiles = (): Plugin => ({
+  name: "legal-page-files",
+  apply: "build",
+  writeBundle({ dir = "dist" }, bundle) {
+    const index = bundle["index.html"];
+    if (index?.type !== "asset") throw new Error("legal-page-files: no index.html in the build");
+    const shell = index.source.toString();
+    const origin = shell.match(SITE_ORIGIN)?.[1];
+    if (!origin) throw new Error("legal-page-files: index.html has no canonical URL ending in /");
+    for (const [path, { title, description }] of Object.entries(LEGAL_PAGES)) {
+      const name = path.slice(1);
+      const page = {
+        title: legalPageTitle(title),
+        description,
+        url: `${origin}${path}`,
+        text: markdownHtml(readFileSync(`docs/${name}.md`, "utf8")),
+      };
+      let html = shell;
+      for (const [pattern, fill] of LEGAL_PAGE_TAGS) {
+        // Fails the build when index.html no longer has the tag, instead of shipping the home page's.
+        if (!pattern.test(html)) throw new Error(`legal-page-files: index.html has no match for ${pattern}`);
+        html = html.replace(pattern, () => fill(page));
       }
-      const html = marked.parse(text, { async: false });
-      return { code: `export default ${JSON.stringify(html)};`, map: null };
+      writeFileSync(join(dir, `${name}.html`), html);
     }
   },
 });
@@ -126,6 +184,7 @@ export default defineConfig({
     ogCardVersion,
     react(),
     markdown(),
+    legalPageFiles(),
     versionFile(),
     VitePWA({
       // The manifest icons are precached on their own (includeManifestIcons).
@@ -140,7 +199,14 @@ export default defineConfig({
       // the first visit already works offline; an update still waits (see registerType).
       // The Workbox runtime goes inside sw.js: the CSP's Trusted Types block the importScripts
       // call that would load it from a separate file, and the worker would then cache nothing.
-      workbox: { clientsClaim: true, navigateFallbackDenylist: [/^\/\.well-known\//], inlineWorkboxRuntime: true },
+      // The legal pages' own files are for visitors without the worker; with it, the app
+      // shell renders them, so they stay out of the offline copy.
+      workbox: {
+        clientsClaim: true,
+        navigateFallbackDenylist: [/^\/\.well-known\//],
+        inlineWorkboxRuntime: true,
+        globIgnores: ["**/node_modules/**/*", ...Object.keys(LEGAL_PAGES).map((path) => `${path.slice(1)}.html`)],
+      },
       manifest,
     }),
   ],

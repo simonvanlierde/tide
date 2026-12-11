@@ -96,6 +96,11 @@ Both flags stay on the device: backups omit them, and Delete all data resets the
 precaches the build, so the app works offline. A new version waits (no `skipWaiting`) until every window has closed or the person presses Reload in the "A new version is ready" notice (`UpdateNotice`), so an open page never loses the lazy chunks of the build it loaded. Reload runs `updateServiceWorker(true)`: it posts `SKIP_WAITING` and reloads once on `controllerchange`; nothing reloads on its own. The "update ready" flag lives in memory (`src/app/updateNotice.ts`). The page asks for a new worker when it becomes visible, at most once an hour, because an installed phone app is resumed rather than navigated. The manifest also lists a monochrome icon and screenshots for the install dialog; `just ts-pwa-assets` rewrites them.
 The legal pages in `docs/` are Markdown, turned into HTML at build time by the `markdown` plugin
 in the same file.
+For search engines and browsers without JavaScript, `index.html` holds a short intro inside
+`#root`, which the app's first render replaces. The `legal-page-files` plugin writes `privacy.html`
+and `accessibility.html` from the built shell, each with its own title, canonical URL and text.
+The service worker leaves those two files out and serves the app shell for every page.
+`public/sitemap.xml` lists the three URLs.
 
 Cloudflare hosts `dist/` with the headers in `public/_headers`.
 [Deploy](../DEVELOPMENT.md#deploy) describes the Worker.
