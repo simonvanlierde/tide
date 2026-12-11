@@ -5,6 +5,8 @@
 @import "./shell.css";
 @import "./ui.css";
 @import "./screens.css";
+@import "./calendar.css";
+@import "./insights.css";
 
 /* Last layer wins over component transitions without needing !important. */
 @layer a11y {

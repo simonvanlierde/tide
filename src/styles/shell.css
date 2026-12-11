@@ -107,16 +107,4 @@
     height: 18px;
     flex: none;
   }
-
-  .note-inline {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .note-icon {
-    width: 16px;
-    height: 16px;
-    flex: none;
-  }
 }

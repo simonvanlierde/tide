@@ -1,8 +1,7 @@
 @layer ui {
   /* Eyebrow labels */
   .section-title,
-  .fact__label,
-  .calendar-grid__weekday {
+  .fact__label {
     margin: 0;
     color: var(--ink-muted);
     font-size: var(--text-sm);
@@ -322,7 +321,6 @@
 
   /* Quieter, borderless affordance next to the small eyebrow label. */
   .fact__label--with-info .info-popover__trigger,
-  .section-heading-row .info-popover__trigger,
   .settings-label .info-popover__trigger {
     /* 24px is the WCAG 2.5.8 minimum target; the icon inside stays small. */
     width: 24px;
@@ -446,21 +444,11 @@
     line-height: 1.2;
   }
 
-  .status-chip--muted {
-    border-color: var(--surface-border);
-    background: var(--surface-soft);
-    color: var(--ink-soft);
-  }
-
   /* Buttons */
   .primary-action,
   .secondary-action,
   .text-action,
-  .chip-button,
-  .calendar-grid__day,
-  .calendar__nav,
-  .calendar__today,
-  .calendar__month-button {
+  .chip-button {
     transition:
       background-color 160ms ease,
       border-color 160ms ease,
@@ -496,20 +484,10 @@
   }
 
   .secondary-action:hover,
-  .chip-button:hover,
-  .calendar-grid__day:not(:disabled):not(.is-logged):hover,
-  .calendar__nav:hover,
-  .calendar__today:hover,
-  .calendar__month-button:hover {
+  .chip-button:hover {
     border-color: var(--tide);
     color: var(--tide-strong);
     background: var(--tide-tint);
-  }
-
-  /* Logged days keep their coral fill on hover — only a subtle press, never a
-     blue wash. Selection is shown by the ring alone (see .is-selected). */
-  .calendar-grid__day.is-logged:not(:disabled):hover {
-    filter: brightness(0.95);
   }
 
   .text-action {
@@ -562,12 +540,7 @@
   .primary-action:focus-visible,
   .secondary-action:focus-visible,
   .text-action:focus-visible,
-  .chip-button:focus-visible,
-  .calendar-grid__day:focus-visible,
-  .calendar__nav:focus-visible,
-  .calendar__today:focus-visible,
-  .calendar__month-button:focus-visible,
-  .calendar-picker-button:focus-visible {
+  .chip-button:focus-visible {
     outline: 2px solid var(--tide);
     outline-offset: 2px;
   }
@@ -787,18 +760,10 @@
     outline-offset: 2px;
   }
 
-  .chip-button,
-  .calendar-grid__day,
-  .calendar__nav,
-  .calendar__today,
-  .calendar__month-button,
-  .calendar-picker-button {
+  .chip-button {
     border: 1px solid var(--surface-border);
     background: var(--surface);
     color: var(--ink-soft);
-  }
-
-  .chip-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -810,8 +775,11 @@
   }
 
   /* Settings text */
-  .settings-label,
-  .calendar-picker-button {
+  .settings-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
     margin: 0;
     color: var(--ink);
     font-size: var(--text-base);
@@ -819,13 +787,11 @@
   }
 
   .utility-card,
-  .settings-group,
-  .calendar-grid {
+  .settings-group {
     min-width: 0;
   }
 
-  .settings-group,
-  .calendar-grid {
+  .settings-group {
     display: grid;
     gap: 12px;
   }
@@ -883,12 +849,6 @@
     gap: 6px;
   }
 
-  .section-heading-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
   /* Export and Import are a matched pair, sized like every other control on
      this screen: full card width, button radius, not floating pills. They
      stack when the words can no longer sit side by side: each button starts
@@ -902,40 +862,6 @@
 
   .data-actions > .secondary-action {
     flex: 1 1 max-content;
-  }
-
-  /* A native checkbox at a 44px row height, label wrapping beside it. */
-  .checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    color: var(--ink-soft);
-    font-size: var(--text-md);
-    cursor: pointer;
-  }
-
-  .checkbox-row > input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    accent-color: var(--tide-strong);
-  }
-
-  .checkbox-row > input:focus-visible {
-    outline: 2px solid var(--tide);
-    outline-offset: 2px;
-  }
-
-  /* Words break only at the soft hyphens the translations put between the
-     parts of a long compound ("Fruchtbarkeits-schätzungen"), never at a
-     syllable the browser picks ("an-zeigen"). */
-  .settings-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
   }
 
   /* A switch stays level with the first line of its label, and a long label
@@ -1224,454 +1150,5 @@
   .update-notice__reload {
     min-height: 44px;
     min-width: 44px;
-  }
-
-  /* Calendar */
-  .calendar-grid {
-    --calendar-gap: 8px;
-    gap: 10px;
-  }
-
-  /* Swipe surface: follows the finger horizontally, lets vertical scroll pass.
-     The inline transform/transition is driven from CalendarScreen. */
-  .calendar-swipe {
-    /* A grid item defaults to min-width: auto and would grow to the seven
-       cells' min-content; 0 lets the columns shrink instead. */
-    min-width: 0;
-    touch-action: pan-y;
-  }
-
-  /* The grid is a <table> for its semantics; grid layout replaces the table
-     layout on every part of it. */
-  .calendar-grid thead,
-  .calendar-grid__body {
-    display: grid;
-    gap: 8px;
-  }
-
-  .calendar-grid__header,
-  .calendar-grid__week {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .calendar-grid__cell {
-    position: relative;
-    display: grid;
-    min-width: 0;
-    padding: 0;
-  }
-
-  .calendar-grid__weekday {
-    min-width: 0;
-    padding: 0;
-    overflow: hidden;
-    text-align: center;
-    font-size: var(--text-sm);
-    letter-spacing: 0.06em;
-  }
-
-  .calendar-grid__day {
-    position: relative;
-    min-height: 46px;
-    /* No horizontal padding and min-width 0: the cell is allowed to be as
-       narrow as its column, so seven of them never push the card wider than
-       the screen, even at 200% text. */
-    min-width: 0;
-    border-radius: var(--radius-segment);
-    padding: 8px 0;
-    /* A day with nothing on it is a bare number; only marked days get a
-       shape. The border stays, transparent, so marking a day doesn't move it. */
-    border-color: transparent;
-    color: var(--ink);
-    background: transparent;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Hit area: the drawn cell plus half the column gap each side, so the tap
-     target is the whole column. */
-  .calendar-grid__day::before {
-    content: "";
-    position: absolute;
-    inset: 0 calc(var(--calendar-gap) / -2);
-  }
-
-  /* Running cycle-day count, inside the tile's corner and quieter than the
-     day number. No disc: a disc on the corner reads as an unread count. */
-  .calendar-grid__period-day {
-    pointer-events: none;
-    position: absolute;
-    top: 3px;
-    right: 4px;
-    color: var(--ink-muted);
-    font-size: var(--text-xs);
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .calendar-grid__details-marker {
-    position: absolute;
-    bottom: 3px;
-    left: 4px;
-    width: 12px;
-    height: 12px;
-    pointer-events: none;
-  }
-
-  .calendar-legend__details {
-    width: 13px;
-    height: 13px;
-    flex: none;
-  }
-
-  /* Today: a quiet "you are here" underscore centered under the number. Drawn
-     as a pseudo-element (not outline) so it sits independent of the selected
-     ring when a day is both today and selected, and reads on any fill —
-     surface, coral, fertile — via currentColor. */
-  .calendar-grid__day.is-today::after {
-    content: "";
-    position: absolute;
-    bottom: 5px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 12px;
-    height: 2px;
-    border-radius: var(--radius-pill);
-    background: currentColor;
-    opacity: 0.65;
-    pointer-events: none;
-  }
-
-  /* Neighbouring-month days keep their marker at half voice: they belong to
-     the month either side. Only the fill softens (--bleed-outside-month, tuned
-     per theme); the day number keeps its own contrast, unlike an opacity fade. */
-  .calendar-grid__day.is-outside-month.is-logged,
-  .calendar-grid__day.is-outside-month.is-flow-spotting,
-  .calendar-grid__day.is-outside-month.is-flow-light,
-  .calendar-grid__day.is-outside-month.is-flow-medium,
-  .calendar-grid__day.is-outside-month.is-flow-heavy {
-    background: var(--bleed-outside-month);
-  }
-
-  .calendar-grid__day.is-outside-month {
-    color: var(--ink-muted);
-  }
-
-  /* A day ahead is not loggable yet: full-strength ink-soft, so it stays
-     readable. The lighter ink-muted belongs to the neighbouring months. */
-  .calendar-grid__day.is-future,
-  .calendar-grid__day:disabled {
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
-
-  .calendar-grid__day.is-outside-month.is-future {
-    color: var(--ink-muted);
-  }
-
-  /* Estimates: an outline in the estimate's colour over a faint wash, never a
-     logged day's full fill, so no estimate reads as a logged day. The outline is the only cue: the day
-     number keeps its own colour, as on every other estimate. Placed after
-     the future/disabled rules, and at full opacity, so the outline keeps its
-     3:1 contrast. */
-  .calendar-grid__day.is-fertile,
-  .calendar-grid__day.is-ovulation,
-  .calendar-grid__day.is-predicted-period {
-    --estimate: var(--estimate-fertile);
-    /* A faint wash groups the window into a band. */
-    background: color-mix(in srgb, var(--estimate) var(--estimate-tint), transparent);
-    border: 1.5px solid var(--estimate);
-    opacity: 1;
-  }
-
-  /* One peak day: a heavier line and a wash of the amber fill, so it differs
-     from the period estimate in weight as well as hue. */
-  .calendar-grid__day.is-ovulation {
-    --estimate: var(--estimate-ovulation);
-    background: color-mix(in srgb, var(--cycle-ovulation) calc(var(--estimate-tint) * 2.2), transparent);
-    border-width: 2.5px;
-  }
-
-  .calendar-grid__day.is-predicted-period {
-    --estimate: var(--estimate-period);
-  }
-
-  .calendar-grid__day.is-logged {
-    background: var(--bleed);
-    color: var(--ink-on-fill);
-    border-color: var(--bleed);
-  }
-
-  /* Flow depth: a logged day fills with its intensity's coral. */
-  .calendar-grid__day.is-flow-spotting {
-    background: var(--flow-spotting);
-    border-color: var(--flow-spotting);
-  }
-
-  .calendar-grid__day.is-flow-light {
-    background: var(--flow-light);
-    border-color: var(--flow-light);
-  }
-
-  .calendar-grid__day.is-flow-heavy {
-    background: var(--flow-heavy);
-    border-color: var(--flow-heavy);
-  }
-
-  .calendar-grid__day.is-selected {
-    outline: 2px solid var(--tide);
-    outline-offset: 2px;
-  }
-
-  .calendar__nav,
-  .calendar__today,
-  .calendar__month-button {
-    min-height: 44px;
-    border-radius: var(--radius-pill);
-  }
-
-  .calendar__nav {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    padding: 0;
-    color: var(--ink);
-  }
-
-  .calendar__today {
-    padding: 0 16px;
-    color: var(--ink);
-    min-width: 88px;
-    font-weight: 500;
-  }
-
-  .calendar__month-button {
-    padding: 0 18px;
-    color: var(--ink);
-    font-size: var(--text-base);
-    font-weight: 600;
-    justify-content: center;
-  }
-
-  /* Cycle insights dialog */
-  .insights {
-    width: min(400px, calc(100vw - 32px));
-    margin: auto;
-    padding: 22px;
-    border: 1px solid var(--surface-border);
-    border-radius: var(--radius-card-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
-    color: var(--ink);
-  }
-
-  .insights::backdrop {
-    background: var(--scrim);
-  }
-
-  .insights__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 18px;
-  }
-
-  .insights__title {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
-
-  .insights__stats {
-    display: grid;
-    /* minmax(0, …): a long label wraps inside its tile instead of widening
-       the row past the sheet. */
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .insights__stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 16px 4px;
-    border-radius: var(--radius-button);
-    background: var(--surface-soft);
-    text-align: center;
-  }
-
-  /* Three tiles side by side need about 110px each for the longest whole
-     label word (nl "MENSTRUATIE", es "REGISTRADOS"), so on a phone up to
-     about 416px each tile becomes a row: number and unit, then the label at
-     the far end. */
-  @container (max-width: 26rem) {
-    .insights__stats {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 6px;
-    }
-
-    .insights__stat {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 6px;
-      padding: 10px 14px;
-      text-align: start;
-    }
-
-    .insights__stat-label {
-      margin-top: 0;
-      margin-inline-start: auto;
-      padding-top: 0;
-      text-align: end;
-    }
-  }
-
-  .insights__stat-value {
-    font-size: var(--text-2xl);
-    font-weight: 600;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .insights__stat-unit {
-    color: var(--ink-muted);
-    font-size: var(--text-sm);
-  }
-
-  /* margin-top: auto so a tile without a unit line still bottom-aligns its
-     label with its neighbours. */
-  .insights__stat-label {
-    margin-top: auto;
-    padding-top: 4px;
-    color: var(--ink-muted);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .insights__note {
-    margin: 12px 0 0;
-    color: var(--ink-soft);
-    font-size: var(--text-md);
-    line-height: 1.45;
-  }
-
-  /* Label, meter and word share a line when they fit. On a narrow sheet the
-     meter and word drop below the label together, the word kept at the end. */
-  .insights__regularity {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--surface-border);
-  }
-
-  .insights__regularity-label {
-    flex: 1 1 auto;
-    color: var(--ink-muted);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .insights__meter {
-    display: inline-flex;
-    gap: 3px;
-  }
-
-  .insights__meter-seg {
-    width: 18px;
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--cycle-idle);
-  }
-
-  .insights__meter-seg[data-filled="true"] {
-    background: var(--tide);
-  }
-
-  .insights__regularity-word {
-    margin-inline-start: auto;
-    color: var(--ink);
-    font-size: var(--text-md);
-    font-weight: 500;
-  }
-
-  /* The maths, folded under the last hairline of the sheet. */
-  .insights__how {
-    margin-top: 20px;
-    padding-top: 12px;
-    border-top: 1px solid var(--surface-border);
-  }
-
-  /* The app's own chevron instead of the browser's triangle: it points at
-     the steps while closed and turns down once they show. */
-  .insights__how-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    list-style: none;
-    cursor: pointer;
-    color: var(--tide-strong);
-    font-size: var(--text-md);
-    font-weight: 500;
-  }
-
-  .insights__how-summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .insights__how-icon {
-    width: 16px;
-    height: 16px;
-    flex: none;
-  }
-
-  .insights__how[open] .insights__how-icon {
-    transform: rotate(90deg);
-  }
-
-  .insights__how-summary:focus-visible {
-    outline: 2px solid var(--tide);
-    outline-offset: 2px;
-  }
-
-  .insights__how-list {
-    margin: 10px 0 0;
-    padding-left: 18px;
-    display: grid;
-    gap: 7px;
-    color: var(--ink-soft);
-    font-size: var(--text-md);
-    line-height: 1.45;
-  }
-
-  /* The general rules follow the personal sums as a separate list. */
-  .insights__sums + .insights__how-list {
-    margin-top: 16px;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .insights__how-icon {
-      transition: transform 160ms ease;
-    }
-
-    .insights[open] {
-      animation: insights-in 160ms ease-out;
-    }
-
-    @keyframes insights-in {
-      from {
-        opacity: 0;
-        transform: translateY(6px) scale(0.98);
-      }
-    }
   }
 }

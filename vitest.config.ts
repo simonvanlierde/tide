@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 import { markdown } from "./vite.config";
 
 const NODE_TESTS = [
-  "tests/{domain,features,scripts,utils}/**/*.test.ts",
+  "tests/{domain,features,scripts,styles,utils}/**/*.test.ts",
   "tests/state/{app-state-core,calendar-identity,diary,incomplete-cycles,onboarding,range-update}.test.ts",
   "tests/data/{other-apps,schema}.test.ts",
   "tests/app/version.test.ts",
