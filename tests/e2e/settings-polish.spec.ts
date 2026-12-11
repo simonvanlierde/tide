@@ -110,6 +110,22 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+// Forced colours drop box-shadow, so the ring needs an outline in its place.
+test("the chosen segmented option keeps a mark in forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await seedAppState(page, "en");
+  await openApp(page, "/settings");
+  const outline = await page
+    .locator(".segmented .segmented__option.is-active")
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };
+    });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+});
+
 // A tap leaves :hover stuck on a touch screen, so a hover look there reads as a state.
 test("every hover style applies only on devices that hover", async ({ page }) => {
   await seedAppState(page, "en");

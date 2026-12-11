@@ -413,7 +413,8 @@ label, under it only on the narrowest screens.
 - **Select and text input**: hairline on surface, teal focus outline, and the border
   doesn't move.
 - **Segmented control**: a soft-surface track, with the active option as a surface tile
-  ringed in 1.5 px tide teal, which keeps 3:1 against the track in both themes. When space runs out it moves under its label and then stacks its own options,
+  ringed in 1.5 px tide teal, which keeps 3:1 against the track in both themes. In forced
+  colours, which drop the ring, a 2 px `Highlight` outline marks it instead. When space runs out it moves under its label and then stacks its own options,
   rather than swapping its words for icons.
 - **Switch**: muted-ink border and thumb on soft surface when off; deep-tide fill and
   white thumb when on.
