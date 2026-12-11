@@ -142,6 +142,8 @@ describe("getSegmentStatus", () => {
     const expectedStart = overdueSegments.at(-2);
     expect(expectedStart?.date).toBe("2026-04-30");
     expect(expectedStart && getSegmentStatus(expectedStart, overdueSummary)).toBe("status.periodExpected");
+    const todaySegment = overdueSegments.at(-1);
+    expect(todaySegment && getSegmentStatus(todaySegment, overdueSummary)).toBe("");
   });
 
   it("leaves today to the heading's phase line", () => {
