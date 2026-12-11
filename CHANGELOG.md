@@ -54,6 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In the app installed on an iPhone, the tab bar and the day editor no longer sit under the home
+  indicator.
 - After you move between screens with the keyboard, the screen no longer gets a black frame.
 - Content no longer shows through the tab bar, and an info popover no longer covers it.
 - In French, the screen title no longer runs into the "tide" wordmark on a narrow phone.

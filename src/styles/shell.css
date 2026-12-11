@@ -14,7 +14,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    padding: 20px 20px 4px;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 4px;
   }
 
   .app-wordmark {
@@ -44,7 +44,7 @@
 
   .app-main {
     flex: 1;
-    padding: 10px 20px calc(46px + 3rem + env(safe-area-inset-bottom));
+    padding: 10px 20px calc(46px + 3rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* Focus lands here after a tab so screen readers hear the new screen. It is not a control, so no ring. */
@@ -61,7 +61,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
     background: var(--tab-bg);
     border-top: 1px solid var(--surface-border);
     /* Over the info popover (2) and the phone day editor (3). */
@@ -135,6 +135,8 @@
       display: grid;
       grid-template-columns: 7.5rem minmax(0, 1fr);
       grid-template-rows: auto 1fr;
+      /* The shell fills a landscape phone, so the rail and the content keep clear of the notch. */
+      padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
     }
 
     .app-header,
@@ -143,7 +145,7 @@
     }
 
     .app-main {
-      padding-bottom: 40px;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
     }
 
     .tab-bar {
@@ -158,7 +160,7 @@
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
       gap: 8px;
-      padding: 20px 8px;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 8px 20px;
       background: none;
       border-top: 0;
     }

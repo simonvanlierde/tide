@@ -106,6 +106,11 @@ test("manifest and install assets are served", async ({ page }) => {
   expect(serviceWorkerRegisterResponse.ok()).toBe(true);
 
   await page.goto("/");
+  // cover lets iOS report the safe-area insets the shell pads by; without it they read 0.
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    "width=device-width, initial-scale=1.0, viewport-fit=cover",
+  );
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
     "content",
