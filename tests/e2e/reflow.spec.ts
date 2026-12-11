@@ -98,3 +98,16 @@ test.describe("400% zoom (320 x 256 px)", () => {
     });
   }
 });
+
+// French runs the longest Today title; it may wrap, but never touch the wordmark.
+test("fr header keeps the title clear of the wordmark at 320 px", async ({ page }) => {
+  await seedAppState(page, "fr");
+  await page.goto("/");
+  const gap = await page.locator(".app-header").evaluate((header) => {
+    const wordmark = (header.querySelector(".app-wordmark") as Element).getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(header.querySelector(".app-header__title") as Node);
+    return Math.min(...[...range.getClientRects()].map((rect) => rect.left)) - wordmark.right;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
+});

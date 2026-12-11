@@ -100,7 +100,7 @@ describe("shared dated day editor", () => {
       state: createAppState(),
     });
     const panel = screen.getByRole("region", { name: "April 18, 2026" });
-    expect(panel.style.getPropertyValue("--day-editor-bottom")).toBe("88px");
+    expect(panel.style.getPropertyValue("--day-editor-bottom")).toBe("80px");
     viewport.height = 350;
     viewport.dispatchEvent(new Event("resize"));
     expect(panel.style.getPropertyValue("--day-editor-bottom")).toBe("458px");

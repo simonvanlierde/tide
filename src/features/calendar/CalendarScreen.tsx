@@ -168,105 +168,115 @@ export function CalendarScreen(props: CalendarScreenProps) {
       <h1 className="visually-hidden">{t("calendar.title")}</h1>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: PageUp/PageDown month paging is a keyboard convenience layered over the buttons below; the calendar stays fully operable via those focusable controls. */}
       <article ref={articleRef} className="utility-card calendar" onKeyDown={handleKeyDown}>
-        <div className="calendar__header" data-testid="calendar-header">
-          <button
-            type="button"
-            className="calendar__nav"
-            aria-label={t("calendar.previousMonth")}
-            onClick={month.goToPrevious}
-          >
-            <ChevronLeft aria-hidden="true" size={18} />
-          </button>
-          <button
-            type="button"
-            className="calendar__month-button"
-            aria-expanded={month.picker.isPickerOpen}
-            aria-controls="calendar-month-picker"
-            onClick={month.togglePicker}
-          >
-            {month.label}
-            <ChevronDown aria-hidden="true" size={16} className="calendar__month-caret" />
-          </button>
-          <button type="button" className="calendar__nav" aria-label={t("calendar.nextMonth")} onClick={month.goToNext}>
-            <ChevronRight aria-hidden="true" size={18} />
-          </button>
-        </div>
-        <CalendarMonthPicker {...month.picker} />
-        <div className="calendar-swipe" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          <CalendarGrid
-            days={days}
-            selectedDay={log.selectedDay ?? log.rangePick?.from ?? null}
-            onSelectDay={(day) => {
-              const cell = days.find((entry) => entry.value === day);
-              if (log.rangePick) {
-                log.selectRangeDay(day);
-              } else {
-                if (!log.selectedDay) setEditorSection(cell?.hasDetails && !cell.isLogged ? "details" : "bleeding");
-                log.openDay(day);
-              }
-            }}
-          />
-        </div>
-        <CalendarLegend days={days} />
-        {log.selectedDay ? (
-          <DayEditor
-            day={log.selectedDay}
-            today={today}
-            initialSection={editorSection}
-            reveal={reveal}
-            onLog={() => actions.setSetting("calendarHelpDismissed", true)}
-            onClose={() => {
-              const day = log.selectedDay;
-              log.closePicker();
-              focusDay(day);
-            }}
-          />
-        ) : log.rangePick ? (
-          <p className="supporting-note calendar__help" role="status">
-            {log.rangePick.from === null
-              ? t("calendar.rangePickFirst")
-              : t(log.rangePick.tooLong ? "calendar.rangeTooLong" : "calendar.rangePickLast", {
-                  date: formatShortDate(log.rangePick.from, locale),
-                  max: MAX_PERIOD_RANGE_DAYS,
-                })}
-          </p>
-        ) : log.justLoggedRange ? (
-          <CalendarFeedback onPause={log.setFeedbackPaused}>
-            {t(log.forecastMoved ? "calendar.justLoggedForecast" : "calendar.justLogged", {
-              date: `${formatShortDate(log.justLoggedRange.from, locale)} – ${formatShortDate(log.justLoggedRange.to, locale)}`,
-            })}{" "}
-            <button type="button" className="text-action calendar__undo" onClick={handleUndo}>
-              {t("calendar.undo")}
-            </button>
-          </CalendarFeedback>
-        ) : helpKey === "calendar.tapHelp" ? null : (
-          // First-use help lasts until a Calendar bleeding log; future months
-          // keep their separate explanation.
-          <p className="supporting-note calendar__help">{t(helpKey)}</p>
-        )}
-        {month.isCurrent ? null : (
-          <button
-            type="button"
-            className="calendar__today"
-            aria-label={t("calendar.goToCurrentMonth")}
-            onClick={handleGoToToday}
-          >
-            {t("calendar.today")}
-          </button>
-        )}
-        {log.selectedDay ? null : (
-          <div className="calendar__actions">
-            {/* Keep the same button when it becomes Cancel, so focus stays put. */}
+        {/* Two columns on a wide shell: the month, then the day editor or the calendar's actions. */}
+        <div className="calendar__month">
+          <div className="calendar__header" data-testid="calendar-header">
             <button
               type="button"
-              className="calendar__action"
-              onClick={log.rangePick ? log.cancelRangePick : handleStartRange}
+              className="calendar__nav"
+              aria-label={t("calendar.previousMonth")}
+              onClick={month.goToPrevious}
             >
-              {log.rangePick ? null : <CalendarRange aria-hidden="true" size={18} strokeWidth={1.8} />}
-              {t(log.rangePick ? "common.cancel" : "calendar.logRange")}
+              <ChevronLeft aria-hidden="true" size={18} />
+            </button>
+            <button
+              type="button"
+              className="calendar__month-button"
+              aria-expanded={month.picker.isPickerOpen}
+              aria-controls="calendar-month-picker"
+              onClick={month.togglePicker}
+            >
+              {month.label}
+              <ChevronDown aria-hidden="true" size={16} className="calendar__month-caret" />
+            </button>
+            <button
+              type="button"
+              className="calendar__nav"
+              aria-label={t("calendar.nextMonth")}
+              onClick={month.goToNext}
+            >
+              <ChevronRight aria-hidden="true" size={18} />
             </button>
           </div>
-        )}
+          <CalendarMonthPicker {...month.picker} />
+          <div className="calendar-swipe" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+            <CalendarGrid
+              days={days}
+              selectedDay={log.selectedDay ?? log.rangePick?.from ?? null}
+              onSelectDay={(day) => {
+                const cell = days.find((entry) => entry.value === day);
+                if (log.rangePick) {
+                  log.selectRangeDay(day);
+                } else {
+                  if (!log.selectedDay) setEditorSection(cell?.hasDetails && !cell.isLogged ? "details" : "bleeding");
+                  log.openDay(day);
+                }
+              }}
+            />
+          </div>
+          <CalendarLegend days={days} />
+        </div>
+        <div className="calendar__side">
+          {log.selectedDay ? (
+            <DayEditor
+              day={log.selectedDay}
+              today={today}
+              initialSection={editorSection}
+              reveal={reveal}
+              onLog={() => actions.setSetting("calendarHelpDismissed", true)}
+              onClose={() => {
+                const day = log.selectedDay;
+                log.closePicker();
+                focusDay(day);
+              }}
+            />
+          ) : log.rangePick ? (
+            <p className="supporting-note calendar__help" role="status">
+              {log.rangePick.from === null
+                ? t("calendar.rangePickFirst")
+                : t(log.rangePick.tooLong ? "calendar.rangeTooLong" : "calendar.rangePickLast", {
+                    date: formatShortDate(log.rangePick.from, locale),
+                    max: MAX_PERIOD_RANGE_DAYS,
+                  })}
+            </p>
+          ) : log.justLoggedRange ? (
+            <CalendarFeedback onPause={log.setFeedbackPaused}>
+              {t(log.forecastMoved ? "calendar.justLoggedForecast" : "calendar.justLogged", {
+                date: `${formatShortDate(log.justLoggedRange.from, locale)} – ${formatShortDate(log.justLoggedRange.to, locale)}`,
+              })}{" "}
+              <button type="button" className="text-action calendar__undo" onClick={handleUndo}>
+                {t("calendar.undo")}
+              </button>
+            </CalendarFeedback>
+          ) : helpKey === "calendar.tapHelp" ? null : (
+            // First-use help lasts until a Calendar bleeding log; future months
+            // keep their separate explanation.
+            <p className="supporting-note calendar__help">{t(helpKey)}</p>
+          )}
+          {month.isCurrent ? null : (
+            <button
+              type="button"
+              className="calendar__today"
+              aria-label={t("calendar.goToCurrentMonth")}
+              onClick={handleGoToToday}
+            >
+              {t("calendar.today")}
+            </button>
+          )}
+          {log.selectedDay ? null : (
+            <div className="calendar__actions">
+              {/* Keep the same button when it becomes Cancel, so focus stays put. */}
+              <button
+                type="button"
+                className="calendar__action"
+                onClick={log.rangePick ? log.cancelRangePick : handleStartRange}
+              >
+                {log.rangePick ? null : <CalendarRange aria-hidden="true" size={18} strokeWidth={1.8} />}
+                {t(log.rangePick ? "common.cancel" : "calendar.logRange")}
+              </button>
+            </div>
+          )}
+        </div>
       </article>
     </section>
   );

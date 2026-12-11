@@ -3,7 +3,7 @@ import type { IsoDate } from "../../src/domain/types";
 import { addDays } from "../../src/utils/date";
 import { translate } from "./i18n";
 import { findOverflow } from "./overflow";
-import { seedAppState } from "./seed";
+import { CYCLE_HISTORY, seedAppState } from "./seed";
 
 test.describe.configure({ mode: "parallel" });
 test.use({ reducedMotion: "reduce" });
@@ -499,4 +499,117 @@ test.describe("theme segmented control", () => {
     expect(await labelWidth(page)).toBeGreaterThan(10);
     expect(await isStacked(page)).toBe(false);
   });
+});
+
+// From 56em the shell widens and the tabs become a rail on its left; Today and Calendar take two columns.
+const DESKTOP = [
+  { name: "laptop 1280x800", width: 1280, height: 800 },
+  { name: "desktop 1440x900", width: 1440, height: 900 },
+] as const;
+
+// Tab stops inside main, in Tab order, each marked 0 for the left column and 1 for the right.
+function columnsInTabOrder(page: Page, side: string) {
+  return page.evaluate((side) => {
+    const split = document.querySelector(side)?.getBoundingClientRect().left ?? Number.POSITIVE_INFINITY;
+    return [
+      ...document.querySelectorAll<HTMLElement>("#main a, #main button, #main input, #main summary, #main [tabindex]"),
+    ]
+      .filter((el) => el.tabIndex >= 0 && !el.closest("[inert], dialog:not([open])") && el.getClientRects().length > 0)
+      .map((el) => (el.getBoundingClientRect().left >= split ? 1 : 0));
+  }, side);
+}
+
+for (const size of DESKTOP) {
+  test.describe(`${size.name} wide layout`, () => {
+    test.use({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce" });
+
+    for (const language of ["en", "de"] as const) {
+      for (const screen of SCREENS) {
+        test(`${language} ${screen.name} fits every element in its box and the viewport`, async ({ page }) => {
+          await seedAppState(page, language, screen.settings, screen.days);
+          await page.goto(screen.path);
+          await expect(page.locator(".tab-bar")).toBeVisible();
+          await screen.open?.(page);
+          expect(await findOverflow(page)).toEqual([]);
+          expect(await splitWordParts(page, LABELS)).toEqual([]);
+        });
+      }
+    }
+
+    test("the tabs are a rail left of the content, marking the current screen", async ({ page }) => {
+      await seedAppState(page, "en");
+      await page.goto("/calendar");
+      const nav = page.getByRole("navigation", { name: translate("en", "app.primaryNav") });
+      const rail = await nav.boundingBox();
+      const main = await page.getByRole("main").boundingBox();
+      expect((rail?.x ?? 0) + (rail?.width ?? 0)).toBeLessThanOrEqual(main?.x ?? 0);
+      expect(rail?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(main?.y ?? 0);
+      await expect(nav.getByRole("link", { name: translate("en", "nav.calendar") })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+
+    test("the skip link moves past the rail into the content", async ({ page }) => {
+      await seedAppState(page, "en");
+      await page.goto("/");
+      await expect(page.locator(".skip-link")).toBeAttached();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("main")).toBeFocused();
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => document.activeElement?.closest("main") !== null)).toBe(true);
+    });
+
+    test("Calendar shows the editor beside the month without scrolling", async ({ page }) => {
+      await seedAppState(page, "en", {}, CYCLE_HISTORY);
+      await page.goto("/calendar");
+      await page.getByRole("button", { name: /^April 14, 2026/ }).click();
+      const log = page.getByRole("button", { name: "Log bleeding", exact: true });
+      await expect(log).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const month = await page.locator(".calendar-swipe").boundingBox();
+      const editor = await page.locator(".day-editor").boundingBox();
+      expect(editor?.x ?? 0).toBeGreaterThan((month?.x ?? 0) + (month?.width ?? 0));
+      expect(await columnsInTabOrder(page, ".calendar__side")).toEqual(
+        [...(await columnsInTabOrder(page, ".calendar__side"))].sort(),
+      );
+    });
+
+    test("Today puts the dial and log beside the fertility and insights card", async ({ page }) => {
+      await seedAppState(page, "en");
+      await page.goto("/");
+      const dial = await page.locator(".cycle-dial").boundingBox();
+      const facts = await page.locator(".fact-list").boundingBox();
+      expect(facts?.x ?? 0).toBeGreaterThan((dial?.x ?? 0) + (dial?.width ?? 0));
+      expect(facts?.y ?? Number.POSITIVE_INFINITY).toBeLessThan((dial?.y ?? 0) + (dial?.height ?? 0));
+      const order = await columnsInTabOrder(page, ".today-screen__side");
+      expect(order).toContain(1);
+      expect(order).toEqual([...order].sort());
+    });
+
+    test("Settings stays one column", async ({ page }) => {
+      await seedAppState(page, "en");
+      await page.goto("/settings");
+      const lefts = await page
+        .locator(".utility-screen > :not(.visually-hidden)")
+        .evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left))).size);
+      expect(lefts).toBe(1);
+    });
+  });
+}
+
+// The rail's viewport query counts the scrollbar gutter and the columns' container query does not,
+// so just above the breakpoint the rail must never show beside one stretched column.
+test("a window just over the breakpoint shows the rail only with two columns", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await seedAppState(page, "en");
+  await page.goto("/");
+  const rail = await page.locator(".tab-bar").boundingBox();
+  const main = await page.getByRole("main").boundingBox();
+  const isRail = (rail?.x ?? 0) + (rail?.width ?? 0) <= (main?.x ?? 0);
+  const dial = await page.locator(".cycle-dial").boundingBox();
+  const facts = await page.locator(".fact-list").boundingBox();
+  const twoColumns = (facts?.x ?? 0) > (dial?.x ?? 0) + (dial?.width ?? 0);
+  expect({ isRail, twoColumns }).toEqual({ isRail: twoColumns, twoColumns });
 });

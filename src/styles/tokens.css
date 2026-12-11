@@ -9,7 +9,7 @@
     --surface-border: rgba(20, 48, 58, 0.09);
     /* Near-opaque so the coral log button behind it can't bleed through and
        hurt the tab-label contrast. */
-    --tab-bg: rgba(245, 249, 249, 0.96);
+    --tab-bg: rgb(245, 249, 249);
 
     --ink: #14303a;
     --ink-soft: #486069;
@@ -79,6 +79,7 @@
     /* The dial ring only, and the coral glow under the primary log button. */
     --shadow-glow: 0 10px 24px rgba(226, 109, 90, 0.26);
     --shadow-knob: 0 1px 3px rgba(20, 48, 58, 0.25);
+    --shadow-sheet: 0 -6px 28px rgba(20, 48, 58, 0.14);
     --scrim: rgba(8, 17, 19, 0.42);
 
     /* Type ramp. Eight steps; every font-size in the app is one of these. */
@@ -119,7 +120,7 @@
     --surface: #15272c;
     --surface-soft: #1b3238;
     --surface-border: rgba(255, 255, 255, 0.1);
-    --tab-bg: rgba(11, 22, 25, 0.96);
+    --tab-bg: rgb(11, 22, 25);
 
     --ink: #e7eff0;
     --ink-soft: #a6bcc0;
@@ -171,6 +172,7 @@
     --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.32);
     --shadow-glow: 0 10px 24px rgba(232, 120, 95, 0.3);
     --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-sheet: 0 -6px 28px rgba(0, 0, 0, 0.42);
     --scrim: rgba(0, 0, 0, 0.55);
 
     color-scheme: dark;

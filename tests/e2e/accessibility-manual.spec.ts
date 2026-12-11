@@ -68,7 +68,8 @@ test("delete confirmation cancels with Escape and preserves data", async ({ page
 });
 
 test("keyboard focus keeps Settings links above the fixed navigation", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // The widest window that still has the bottom tab bar; from 56em the tabs are a rail.
+  await page.setViewportSize({ width: 880, height: 800 });
   await page.goto("/settings");
   const target = page.getByRole("link", { name: "Accessibility statement", exact: true });
   for (let index = 0; index < 25; index++) {
