@@ -164,7 +164,9 @@ function getFertileWindow(deviation: number | null) {
   };
 }
 
-function getPhaseLabel(today: IsoDate, periodDays: IsoDate[], ovulationDate: IsoDate | null) {
+// The documented phase of `today`: menstrual on a logged period day, ovulation
+// within a day of the estimate (docs/predictions.md), else follicular or luteal.
+export function getPhaseLabel(today: IsoDate, periodDays: IsoDate[], ovulationDate: IsoDate | null) {
   if (periodDays.includes(today)) {
     return "menstrual" as const;
   }

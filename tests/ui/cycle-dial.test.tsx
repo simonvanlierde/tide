@@ -44,3 +44,26 @@ describe("CycleDial expected-period nub", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "37");
   });
 });
+
+describe("CycleDial today", () => {
+  it("names today the same at rest and while scrubbing", () => {
+    // Ovulation estimated on 2026-03-12; today, the day before, is drawn in the
+    // fertile window but the heading says "Ovulation phase".
+    render(
+      <CycleDial
+        forecast={forecast({ fertility: true, today: "2026-03-11", periodDays: ["2026-02-26"] })}
+        phaseLabel="Ovulation phase"
+        intensityByDay={{}}
+        today="2026-03-11"
+      />,
+    );
+    const slider = screen.getByRole("slider");
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/, Ovulation phase$/);
+
+    // Scrub off today and back onto it.
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(slider).toHaveAttribute("aria-valuenow", "14");
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/, Ovulation phase$/);
+  });
+});

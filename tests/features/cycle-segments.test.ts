@@ -137,9 +137,31 @@ describe("getSegmentStatus", () => {
     });
     const overdueSegments = buildCycleSegments(overdueSummary, logged(periodDays), overdueToday);
 
-    const lastSegment = overdueSegments.at(-1);
-    expect(lastSegment?.date).toBe(overdueToday);
-    expect(lastSegment && getSegmentStatus(lastSegment, overdueSummary)).toBe("status.periodExpected");
+    // The expected start (2026-04-30) and every day after it; today itself
+    // takes the heading's line instead (see the test below).
+    const expectedStart = overdueSegments.at(-2);
+    expect(expectedStart?.date).toBe("2026-04-30");
+    expect(expectedStart && getSegmentStatus(expectedStart, overdueSummary)).toBe("status.periodExpected");
+    const todaySegment = overdueSegments.at(-1);
+    expect(todaySegment && getSegmentStatus(todaySegment, overdueSummary)).toBe("");
+  });
+
+  it("leaves today to the heading's phase line", () => {
+    // Ovulation is estimated on 2026-03-12: the day before is "ovulation" by the
+    // ±1-day phase rule, but drawn in the fertile window. Scrubbing onto today
+    // must show the same word as the dial at rest.
+    const ovulationToday: IsoDate = "2026-03-11";
+    const ovulationSummary = forecast({
+      fertility: true,
+      today: ovulationToday,
+      periodDays: startsEndingOn("2026-02-26", [28, 28, 28]),
+    });
+    const current = buildCycleSegments(ovulationSummary, logged([]), ovulationToday).find((s) => s.isCurrent);
+
+    expect(ovulationSummary.ovulationDate).toBe("2026-03-12");
+    expect(ovulationSummary.phaseLabel).toBe("ovulation");
+    expect(current?.isFertile).toBe(true);
+    expect(current && getSegmentStatus(current, ovulationSummary)).toBe("");
   });
 
   it("returns no status without cycle data", () => {

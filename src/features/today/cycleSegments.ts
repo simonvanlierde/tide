@@ -1,4 +1,4 @@
-import { DEFAULT_CYCLE_LENGTH } from "../../domain/cycle";
+import { DEFAULT_CYCLE_LENGTH, getPhaseLabel } from "../../domain/cycle";
 import type { CycleSummary, Forecast, IsoDate, LoggedFlow } from "../../domain/types";
 import { addDays, differenceInDays } from "../../utils/date";
 
@@ -55,8 +55,14 @@ export function buildCycleSegments(
 }
 
 // Returns the message key for the segment's status (localized by the caller),
-// or "" when there's nothing to show.
+// or "" when the caller should show the heading's phase line. Other days are
+// named by what the ring draws; today always gets the heading's word, so it
+// reads the same at rest and under the finger.
 export function getSegmentStatus(segment: CycleSegment, summary: CycleSummary): string | "" {
+  if (segment.isCurrent) {
+    return "";
+  }
+
   if (segment.isPeriod) {
     return "status.period";
   }
@@ -73,13 +79,10 @@ export function getSegmentStatus(segment: CycleSegment, summary: CycleSummary): 
     return "status.periodExpected";
   }
 
-  // A dated day has a live forecast, so a missing ovulation date means
-  // fertility estimates are off.
+  // Period days and the days around ovulation were named above, so this is
+  // follicular, luteal, or "between" with fertility estimates off.
   if (segment.date !== null) {
-    if (summary.ovulationDate === null) {
-      return "phase.between";
-    }
-    return differenceInDays(segment.date, summary.ovulationDate) > 0 ? "phase.luteal" : "phase.follicular";
+    return `phase.${getPhaseLabel(segment.date, [], summary.ovulationDate)}`;
   }
 
   return "";
