@@ -645,7 +645,10 @@ msgid "settings.importMerges"
 msgstr "Dagen die hier al gelogd zijn, blijven zoals ze zijn."
 
 msgid "settings.importSkipped"
-msgstr "Niet geïmporteerd: {kinds}."
+msgstr "{more, plural, =0 {Niet geïmporteerd: {kinds}.} one {Niet geïmporteerd: {kinds} en {more} ander soort.} other {Niet geïmporteerd: {kinds} en {more} andere soorten.}}"
+
+msgid "settings.importKindSymptoms"
+msgstr "symptomen"
 
 msgid "settings.importAmbiguous"
 msgstr "{n, plural, one {{n} menstruatiegegeven met een onduidelijke datum of lengte is weggelaten of ingekort.} other {{n} menstruatiegegevens met een onduidelijke datum of lengte zijn weggelaten of ingekort.}}"

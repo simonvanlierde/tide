@@ -26,6 +26,13 @@ const IMPORT_ERRORS = {
   unavailable: "settings.importUnavailable",
 } as const;
 
+// Skipped kinds named in the import dialog; the rest are counted, so a file
+// with hundreds of kinds still gives one short line.
+const SKIPPED_SHOWN = 5;
+// Kinds named in Flo's code; Clue's plain words ("pain", "mood") show as they are.
+// A Map, so a kind such as "constructor" from the file finds nothing.
+const KIND_LABELS = new Map([["point_events_manual_v2", "settings.importKindSymptoms"]]);
+
 /** What the last export, import or delete did, so none happens in silence. */
 type DataStatus =
   | { kind: "imported"; days: number }
@@ -278,7 +285,7 @@ export function DataSection({ today }: DataSectionProps) {
           <input
             ref={fileInput}
             type="file"
-            accept="application/json,.json,.cluedata,text/csv,.csv"
+            accept="application/json,.json,.cluedata"
             aria-label={t("settings.importFile")}
             className="visually-hidden"
             // The Import button opens it; a second, invisible tab stop only confuses.
@@ -327,7 +334,14 @@ export function DataSection({ today }: DataSectionProps) {
               {"source" in pendingImport && pendingImport.skipped.length > 0 ? (
                 <p>
                   {t("settings.importSkipped", {
-                    kinds: pendingImport.skipped.map(({ kind, rows }) => `${kind} (${rows})`).join(", "),
+                    kinds: pendingImport.skipped
+                      .slice(0, SKIPPED_SHOWN)
+                      .map(({ kind, rows }) => {
+                        const label = KIND_LABELS.get(kind);
+                        return `${label ? t(label) : kind.slice(0, 40)} (${rows})`;
+                      })
+                      .join(", "),
+                    more: Math.max(0, pendingImport.skipped.length - SKIPPED_SHOWN),
                   })}
                 </p>
               ) : null}

@@ -139,6 +139,8 @@ describe("parseOtherAppExport: legacy .cluedata", () => {
           { day: "2026-13-01", period: "light" },
           { day: "2026-03-05T08:00:00Z", period: "light" },
           { period: "light" },
+          // Empty fields and a zero reading hold nothing to leave out.
+          { day: "2026-03-06", period: "light", pain: [], mood: "", bbt: 0, notes: {}, tags: null },
         ],
       }),
     ).toEqual({
@@ -148,6 +150,7 @@ describe("parseOtherAppExport: legacy .cluedata", () => {
         "2026-03-02": "heavy",
         "2026-03-03": "spotting",
         "2026-03-05": "light",
+        "2026-03-06": "light",
       },
       skipped: [
         { kind: "mood", rows: 1 },
@@ -225,6 +228,15 @@ describe("parseOtherAppExport: Flo", () => {
       "2026-04-09",
       "2026-04-10",
     ]);
+    // An ongoing period whose end lies more than 15 days ahead is read up to today, not shortened.
+    const ongoing = parseOtherAppExport(
+      JSON.stringify({
+        operationalData: { cycles: [{ period_start_date: "2026-12-08", period_end_date: "2027-01-30" }] },
+      }),
+      "2026-12-11",
+    );
+    expect(Object.keys(ongoing?.days ?? {})).toHaveLength(4);
+    expect(ongoing?.ambiguous).toBe(0);
   });
 
   it("skips a cycle that starts after today, even in the year 9999", () => {

@@ -96,7 +96,10 @@ function readClueMeasurements(entries: unknown[], reading: Reading) {
 }
 
 // Legacy Clue backup (.cluedata): { data: [{ day, period, ... }] }.
-// Every other field of a day (pain, mood...) is a skipped record of that kind.
+// Every other field of a day with something in it (pain, mood...) is a skipped
+// record of that kind. Empty fields and a zero (a bbt of 0 is no reading) hold nothing.
+const hasContent = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : isObject(value) ? Object.keys(value).length > 0 : !!value;
 function readClueLegacy(entries: unknown[], reading: Reading) {
   for (const entry of entries) {
     if (!isObject(entry)) {
@@ -106,7 +109,7 @@ function readClueLegacy(entries: unknown[], reading: Reading) {
       addDay(reading, entry.day, clueFlow(entry.period));
     }
     for (const [kind, value] of Object.entries(entry)) {
-      if (kind !== "day" && kind !== "period" && value != null) skip(reading, kind);
+      if (kind !== "day" && kind !== "period" && hasContent(value)) skip(reading, kind);
     }
   }
 }
@@ -152,11 +155,12 @@ function readFloCycles(cycles: unknown[], reading: Reading) {
     }
     const cap = addDays(start, MAX_FLO_PERIOD_DAYS - 1);
     let end = date(cycle.period_end_date) ?? start;
+    // Clip to today first: an ongoing period's end date can lie weeks ahead.
+    end = end < start ? start : end > today ? today : end;
     if (end > cap) {
       reading.ambiguous++;
       end = cap;
     }
-    end = end < start ? start : end > today ? today : end;
     const intensity = floIntensity(cycle.period_intensity);
     for (let day = start, i = 0; day <= end; day = addDays(day, 1), i++) {
       addDay(reading, day, FLO_FLOW[String(intensity[i])] ?? null);

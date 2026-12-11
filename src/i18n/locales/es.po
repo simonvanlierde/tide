@@ -645,7 +645,10 @@ msgid "settings.importMerges"
 msgstr "Los días ya registrados aquí se quedan como están."
 
 msgid "settings.importSkipped"
-msgstr "No importado: {kinds}."
+msgstr "{more, plural, =0 {No importado: {kinds}.} one {No importado: {kinds} y {more} tipo más.} other {No importado: {kinds} y {more} tipos más.}}"
+
+msgid "settings.importKindSymptoms"
+msgstr "síntomas"
 
 msgid "settings.importAmbiguous"
 msgstr "{n, plural, one {Se omitió o acortó {n} registro de período con fecha o duración poco clara.} other {Se omitieron o acortaron {n} registros de período con fecha o duración poco clara.}}"

@@ -468,6 +468,34 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/imported 2 logged days\./i);
   });
 
+  it("names at most five skipped kinds, and Flo's symptom list in the app's language", async () => {
+    const user = userEvent.setup();
+    renderSettings(createAppState());
+    const kinds = ["a", "b", "c", "d", "e", "f", "g"];
+    const clue = [
+      { date: "2026-03-01", type: "period", value: {} },
+      ...kinds.map((type) => ({ date: "2026-03-01", type })),
+    ];
+    const pick = (data: unknown, name: string) =>
+      user.upload(
+        screen.getByLabelText(/import data file/i),
+        new File([JSON.stringify(data)], name, { type: "application/json" }),
+      );
+    await pick(clue, "measurements.json");
+    let dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("Not imported: a (1), b (1), c (1), d (1), e (1) and 2 other kinds."),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+
+    const flo = {
+      operationalData: { cycles: [{ period_start_date: "2026-03-01" }], point_events_manual_v2: [{}, {}, {}] },
+    };
+    await pick(flo, "flo.json");
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Not imported: symptoms (3).")).toBeInTheDocument();
+  });
+
   it("starts a new calendar id after a Clue merge renumbers the cycles", async () => {
     const user = userEvent.setup();
     renderSettings(
