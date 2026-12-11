@@ -11,12 +11,11 @@ import process from "node:process";
 const origin = process.argv[2] ?? "https://tide.duinlab.nl";
 
 // Added by Cloudflare or HTTP itself. report-to and nel are Cloudflare's Network Error Logging,
-// which docs/privacy.md describes. cache-control is Cloudflare's default where _headers sets none.
+// which docs/privacy.md describes.
 const transport = new Set([
   "accept-ranges",
   "age",
   "alt-svc",
-  "cache-control",
   "cf-cache-status",
   "cf-ray",
   "connection",
@@ -44,12 +43,14 @@ for (const line of readFileSync("public/_headers", "utf8").split("\n")) {
     rules.at(-1)?.headers.set(name.toLowerCase(), value);
   }
 }
+// Cloudflare's Cache-Control where public/_headers sets none: the unhashed files must revalidate.
 const expected = (path) =>
-  new Map(
-    rules
+  new Map([
+    ["cache-control", "public, max-age=0, must-revalidate"],
+    ...rules
       .filter(({ pattern }) => (pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : path === pattern))
       .flatMap(({ headers }) => [...headers]),
-  );
+  ]);
 
 const problems = [];
 const check = (path, response) => {
@@ -64,14 +65,22 @@ const check = (path, response) => {
   }
 };
 
-const home = await fetch(`${origin}/`);
+const get = (path) => fetch(origin + path, { signal: AbortSignal.timeout(30_000) });
+
+const home = await get("/");
 check("/", home);
 const script = (await home.text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
-if (script) check(script, await fetch(origin + script));
-else problems.push("/: no /assets/*.js script found in the page");
-check("/sw.js", await fetch(`${origin}/sw.js`));
+if (script) {
+  const asset = await get(script);
+  check(script, asset);
+  // The SPA fallback answers a missing asset with index.html, which would pass the header check.
+  if (!(asset.ok && /javascript/.test(asset.headers.get("content-type") ?? ""))) {
+    problems.push(`${script}: not a JavaScript response (${asset.status} ${asset.headers.get("content-type")})`);
+  }
+} else problems.push("/: no /assets/*.js script found in the page");
+check("/sw.js", await get("/sw.js"));
 
-const robots = await (await fetch(`${origin}/robots.txt`)).text();
+const robots = await (await get("/robots.txt")).text();
 if (robots !== readFileSync("public/robots.txt", "utf8")) {
   problems.push(`/robots.txt differs from public/robots.txt. Served:\n${robots}`);
 }

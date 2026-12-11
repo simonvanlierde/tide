@@ -116,6 +116,8 @@ One-time setup, for production and previews:
 2. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to both environments, not to the repository.
    The token is a custom token with Account > Workers Scripts: Edit.
 3. Give the Cloudflare account a workers.dev subdomain, if it has none yet.
+4. Turn off Speed Brain and the managed robots.txt (AI Crawl Control) for the zone. The live header
+   check fails on the header and the `robots.txt` they add.
 
 Without the token, the deploy jobs skip with a notice.
 

@@ -17,13 +17,17 @@ const block = (pattern: string): [string, string][] => {
 const robots = readFileSync("public/robots.txt", "utf8");
 
 // A stand-in for the live site that serves public/_headers as Cloudflare would, plus `extra`.
-async function live(extra: Record<string, string> = {}, robotsTxt = robots) {
+// `assetType` is the content type /assets/ answers with; the SPA fallback would send text/html.
+async function live({ extra = {} as Record<string, string>, robotsTxt = robots, assetType = "text/javascript" } = {}) {
   const server = createServer((request, response) => {
     const path = request.url ?? "/";
-    for (const [name, value] of [...block("/*"), ...(path.startsWith("/assets/") ? block("/assets/*") : [])]) {
+    const asset = path.startsWith("/assets/");
+    for (const [name, value] of [...block("/*"), ...(asset ? block("/assets/*") : [])]) {
       response.setHeader(name, value);
     }
     response.setHeader("server", "cloudflare");
+    if (!asset) response.setHeader("cache-control", "public, max-age=0, must-revalidate");
+    response.setHeader("content-type", asset ? assetType : "text/html");
     for (const [name, value] of Object.entries(extra)) response.setHeader(name, value);
     response.end(path === "/" ? '<script type="module" src="/assets/index-abc123.js"></script>' : robotsTxt);
   });
@@ -45,20 +49,32 @@ it("passes when the site serves exactly public/_headers and public/robots.txt", 
 });
 
 it("fails on a header the zone adds", async () => {
-  const result = await live({ "speculation-rules": '"/cdn-cgi/speculation"' });
+  const result = await live({ extra: { "speculation-rules": '"/cdn-cgi/speculation"' } });
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("/: unexpected header speculation-rules");
 });
 
 it("fails when a header from public/_headers changes", async () => {
-  const result = await live({ "cache-control": "public, max-age=0, must-revalidate" });
+  const result = await live({ extra: { "cache-control": "no-store" } });
   expect(result.code).toBe(1);
-  expect(result.stderr).toMatch(/^\/assets\/index-abc123\.js: cache-control is "public, max-age=0/m);
-  expect(result.stderr).not.toMatch(/^\/: cache-control/m);
+  expect(result.stderr).toMatch(/^\/assets\/index-abc123\.js: cache-control is "no-store"/m);
+});
+
+it("fails when an unhashed file loses the default revalidation", async () => {
+  const result = await live({ extra: { "cache-control": "public, max-age=31536000, immutable" } });
+  expect(result.code).toBe(1);
+  expect(result.stderr).toMatch(/^\/: cache-control is "public, max-age=31536000, immutable"/m);
+  expect(result.stderr).toMatch(/^\/sw\.js: cache-control is/m);
+});
+
+it("fails when the asset it picked is not JavaScript", async () => {
+  const result = await live({ assetType: "text/html" });
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain("/assets/index-abc123.js: not a JavaScript response");
 });
 
 it("fails when robots.txt is not the repo's", async () => {
-  const result = await live({}, `User-agent: *\nContent-Signal: search=yes\n\n${robots}`);
+  const result = await live({ robotsTxt: `User-agent: *\nContent-Signal: search=yes\n\n${robots}` });
   expect(result.code).toBe(1);
   expect(result.stderr).toContain("/robots.txt differs from public/robots.txt");
 });
