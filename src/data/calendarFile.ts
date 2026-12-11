@@ -1,7 +1,7 @@
 import type { ExpectedCycle } from "../domain/cycle";
 import type { IsoDate } from "../domain/types";
 import { addDays } from "../utils/date";
-import { downloadText } from "./transfer";
+import { saveFile } from "./transfer";
 
 // UIDs carry the cycle number and the device's calendar id, so importing a
 // newer file moves an event to its new date instead of adding a second one.
@@ -116,6 +116,6 @@ export function buildCalendar(
   return `${lines.map(foldLine).join("\r\n")}\r\n`;
 }
 
-export function downloadCalendar(cycles: ExpectedCycle[], options: CalendarOptions) {
-  downloadText(buildCalendar(cycles, options), `tide-expected-periods-${options.today}.ics`, "text/calendar");
+export function saveCalendar(cycles: ExpectedCycle[], options: CalendarOptions) {
+  return saveFile(buildCalendar(cycles, options), `tide-expected-periods-${options.today}.ics`, "text/calendar");
 }

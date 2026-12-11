@@ -3,11 +3,12 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import type { OtherAppImport } from "../../data/otherApps";
 import { loadRawAppState } from "../../data/storage";
 import {
-  downloadAppState,
-  downloadRawState,
+  exportAppState,
+  exportRawState,
   keepDeviceSettings,
   mergeImportedDays,
   readImportFile,
+  type SaveOutcome,
 } from "../../data/transfer";
 import { hasHistory } from "../../domain/flow";
 import type { AppState, IsoDate } from "../../domain/types";
@@ -28,8 +29,8 @@ const IMPORT_ERRORS = {
 /** What the last export, import or delete did, so none happens in silence. */
 type DataStatus =
   | { kind: "imported"; days: number }
-  | { kind: "exported" }
-  | { kind: "calendar"; periods: number; fertile: boolean }
+  | { kind: "exported"; shared: boolean }
+  | { kind: "calendar"; periods: number; fertile: boolean; shared: boolean }
   | { kind: "reset" };
 
 /** The Data card's jobs; feedback shows under the one that caused it. */
@@ -121,24 +122,30 @@ export function DataSection({ today }: DataSectionProps) {
     }
   }
 
-  function handleExport() {
+  async function handleExport() {
+    let outcome: SaveOutcome;
     try {
       if (readOnly) {
         // A newer build wrote the stored data: export it as saved, so the
         // fields this build doesn't know survive a restore into that build.
         const raw = loadRawAppState();
         if (raw === null) throw new Error("Stored data unreadable");
-        downloadRawState(raw);
+        outcome = await exportRawState(raw);
       } else {
-        downloadAppState(state);
-        actions.setSetting("lastBackupOn", today);
-        actions.setSetting("backupReminderDismissedOn", null);
+        outcome = await exportAppState(state);
       }
-      setError(null);
-      setStatus({ kind: "exported" });
     } catch {
       fail("history", t("backup.error"));
+      return;
     }
+    // A closed share sheet saved nothing, so it changes nothing.
+    if (outcome === "cancelled") return;
+    if (!readOnly) {
+      actions.setSetting("lastBackupOn", today);
+      actions.setSetting("backupReminderDismissedOn", null);
+    }
+    setError(null);
+    setStatus({ kind: "exported", shared: outcome === "shared" });
   }
 
   function feedback(group: DataGroup) {
@@ -160,8 +167,10 @@ export function DataSection({ today }: DataSectionProps) {
       case "imported":
         return t("settings.importSuccess", { n: done.days });
       case "exported":
-        return t("settings.exportSuccess");
+        return t(done.shared ? "settings.exportShared" : "settings.exportSuccess");
       case "calendar":
+        if (done.shared)
+          return t(done.fertile ? "settings.calendarSharedFertile" : "settings.calendarShared", { n: done.periods });
         return t(done.fertile ? "settings.calendarSuccessFertile" : "settings.calendarSuccess", { n: done.periods });
       case "reset":
         return t("settings.resetSuccess");
@@ -170,7 +179,7 @@ export function DataSection({ today }: DataSectionProps) {
 
   // Offered inside the dialogs that cannot be undone, so the safe path is
   // one tap away rather than a cancel and a scroll.
-  const saved = status?.kind === "exported";
+  const saved = status?.kind === "exported" ? status : null;
   const backupFirst = (
     <>
       {/* Button and chip share one grid cell, so the slot keeps the taller of the two and the
@@ -188,7 +197,7 @@ export function DataSection({ today }: DataSectionProps) {
         </button>
         {saved ? (
           <p className="status-row" role="status">
-            <span className="status-chip">{t("settings.exportSuccess")}</span>
+            <span className="status-chip">{statusText(saved)}</span>
           </p>
         ) : null}
       </div>

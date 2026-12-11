@@ -569,6 +569,9 @@ msgstr "Export"
 msgid "settings.exportSuccess"
 msgstr "Backup saved to your downloads."
 
+msgid "settings.exportShared"
+msgstr "Backup ready to save or send."
+
 msgid "settings.exportEmpty"
 msgstr "Nothing to export yet"
 
@@ -589,6 +592,12 @@ msgstr "Expected periods"
 
 msgid "settings.calendarSuccessFertile"
 msgstr "{n, plural, one {Calendar file with {n} expected period and its fertile window saved to your downloads.} other {Calendar file with {n} expected periods and their fertile windows saved to your downloads.}}"
+
+msgid "settings.calendarShared"
+msgstr "{n, plural, one {Calendar file with {n} expected period ready to save or send.} other {Calendar file with {n} expected periods ready to save or send.}}"
+
+msgid "settings.calendarSharedFertile"
+msgstr "{n, plural, one {Calendar file with {n} expected period and its fertile window ready to save or send.} other {Calendar file with {n} expected periods and their fertile windows ready to save or send.}}"
 
 msgid "settings.calendarError"
 msgstr "The calendar file couldn''t be made. Reload Tide and try again."

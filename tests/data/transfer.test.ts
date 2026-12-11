@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCHEMA_VERSION } from "../../src/data/schema";
-import { downloadAppState, keepDeviceSettings, parseImportedState } from "../../src/data/transfer";
+import { downloadRawState, exportAppState, keepDeviceSettings, parseImportedState } from "../../src/data/transfer";
 import { MOODS, SYMPTOMS } from "../../src/domain/diary";
 import { FLOW_INTENSITIES } from "../../src/domain/flow";
 import type { AppState, LoggedFlow, ThemePreference } from "../../src/domain/types";
@@ -60,7 +60,7 @@ describe("parseImportedState", () => {
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-    downloadAppState(state);
+    exportAppState(state);
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
 
     return blob.text().then((text) => {
@@ -121,14 +121,14 @@ describe("parseImportedState", () => {
   });
 });
 
-describe("downloadAppState", () => {
+describe("exportAppState", () => {
   it("downloads a formatted JSON backup and revokes its blob URL", async () => {
     const state = createAppState({ periodDays: ["2026-04-02"] });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
     const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-    downloadAppState(state);
+    exportAppState(state);
 
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
     expect(await blob.text()).toBe(
@@ -203,7 +203,7 @@ describe("backup round-trip property", () => {
 
     await fc.assert(
       fc.asyncProperty(appState, async (state) => {
-        downloadAppState(state);
+        exportAppState(state);
         const blob = createObjectURL.mock.calls.at(-1)?.[0] as Blob;
         expect(parseImportedState(await blob.text(), TODAY)).toEqual({
           ...state,
@@ -316,5 +316,60 @@ describe("readImportFile", () => {
     }
     const { readImportFile } = await import("../../src/data/transfer");
     expect(await readImportFile(file(), TODAY)).toMatchObject(expected);
+  });
+});
+
+describe("saving a file on a phone", () => {
+  // A touch-first browser that can share files, whose share sheet ends as `share` says.
+  function stubPhone(share: () => Promise<void>, coarse = true) {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: coarse && query === "(pointer: coarse)" }));
+    const spy = vi.fn((_data: ShareData) => share());
+    Object.assign(navigator, { canShare: () => true, share: spy });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    return { share: spy, click };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "canShare");
+    Reflect.deleteProperty(navigator, "share");
+  });
+
+  it("hands the backup to the share sheet instead of downloading it", async () => {
+    const { share, click } = stubPhone(async () => {});
+    expect(await exportAppState(createAppState({ periodDays: ["2026-04-02"] }))).toBe("shared");
+    const file = share.mock.calls[0]?.[0].files?.[0] as File;
+    expect(file.name).toBe(`tide-backup-${getTodayIsoDate()}.json`);
+    expect(file.type).toBe("application/json");
+    expect(JSON.parse(await file.text()).days).toEqual({ "2026-04-02": "medium" });
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when the share sheet is closed", async () => {
+    const { click } = stubPhone(() => Promise.reject(new DOMException("closed", "AbortError")));
+    expect(await exportAppState(createAppState())).toBe("cancelled");
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("downloads the file when sharing fails for another reason", async () => {
+    const { click } = stubPhone(() => Promise.reject(new DOMException("no gesture", "NotAllowedError")));
+    expect(await exportAppState(createAppState())).toBe("downloaded");
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("downloads on a mouse-first device even when it could share", async () => {
+    const { share, click } = stubPhone(async () => {}, false);
+    expect(await exportAppState(createAppState())).toBe("downloaded");
+    expect(share).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the crash screen's raw export a plain download", () => {
+    const { share, click } = stubPhone(async () => {});
+    downloadRawState("{}");
+    expect(share).not.toHaveBeenCalled();
+    expect(click).toHaveBeenCalledOnce();
   });
 });

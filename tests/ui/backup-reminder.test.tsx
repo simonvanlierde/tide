@@ -1,12 +1,12 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
-import { downloadAppState } from "../../src/data/transfer";
+import { exportAppState } from "../../src/data/transfer";
 import { BackupReminder } from "../../src/features/reminders/BackupReminder";
 import { useAppState } from "../../src/state/provider";
 import { createAppState, renderWithAppState } from "../support/app";
 
-vi.mock("../../src/data/transfer", () => ({ downloadAppState: vi.fn() }));
+vi.mock("../../src/data/transfer", () => ({ exportAppState: vi.fn() }));
 
 function StoredDates() {
   const { settings } = useAppState();
@@ -33,35 +33,41 @@ describe("backup reminder", () => {
     expect(screen.getByRole("button", { name: "Back up data" })).toBeInTheDocument();
   });
 
-  it("downloads before recording the date, then dismisses", () => {
-    vi.mocked(downloadAppState).mockReset();
+  it("saves before recording the date, then dismisses", async () => {
+    vi.mocked(exportAppState).mockReset().mockResolvedValue("downloaded");
     const onDone = renderReminder();
     fireEvent.click(screen.getByRole("button", { name: "Back up data" }));
-    expect(downloadAppState).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("2026-05-15/never")).toBeInTheDocument();
+    expect(exportAppState).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("2026-05-15/never")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back up data" })).toBeNull();
     expect(onDone).toHaveBeenCalledOnce();
   });
 
   it("snoozes without downloading", () => {
-    vi.mocked(downloadAppState).mockReset();
+    vi.mocked(exportAppState).mockReset();
     const onDone = renderReminder();
     fireEvent.click(screen.getByRole("button", { name: "Remind me in a week" }));
-    expect(downloadAppState).not.toHaveBeenCalled();
+    expect(exportAppState).not.toHaveBeenCalled();
     expect(screen.getByText("never/2026-05-15")).toBeInTheDocument();
     expect(onDone).toHaveBeenCalledOnce();
   });
 
-  it("keeps the reminder and its dates when downloading fails", () => {
-    vi.mocked(downloadAppState)
-      .mockReset()
-      .mockImplementation(() => {
-        throw new Error("download blocked");
-      });
+  it("keeps the reminder and its dates when downloading fails", async () => {
+    vi.mocked(exportAppState).mockReset().mockRejectedValue(new Error("download blocked"));
     const onDone = renderReminder();
     fireEvent.click(screen.getByRole("button", { name: "Back up data" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The backup couldn't be downloaded. Try again.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The backup couldn't be downloaded. Try again.");
     expect(screen.getByText("never/never")).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("keeps the reminder and its dates when the share sheet is closed", async () => {
+    vi.mocked(exportAppState).mockReset().mockResolvedValue("cancelled");
+    const onDone = renderReminder();
+    fireEvent.click(screen.getByRole("button", { name: "Back up data" }));
+    await waitFor(() => expect(exportAppState).toHaveBeenCalledOnce());
+    expect(screen.getByText("never/never")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
   });
 

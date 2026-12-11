@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultAppState, normalizeAppState } from "../../src/data/schema";
 import { BACKUP_KEY, clearAppState, loadStoredState, STORAGE_KEY, saveAppState } from "../../src/data/storage";
-import { downloadAppState, parseImportedState } from "../../src/data/transfer";
+import { exportAppState, parseImportedState } from "../../src/data/transfer";
 
 const days = { "2026-01-01": null, "2026-01-29": null, "2026-03-26": null };
 afterEach(() => vi.restoreAllMocks());
@@ -61,7 +61,7 @@ describe("incomplete cycle persistence", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    downloadAppState(state);
+    exportAppState(state);
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
     const text = await blob.text();
     expect(text).not.toContain("lastBackupOn");
