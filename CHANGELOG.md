@@ -15,7 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Incomplete box, in case a period log is missing. Tide never marks it for you, and the line goes
   away when you tick Incomplete.
 - Import reads Mensinator's JSON export: its period days come in as bleeding days with no flow
-  level. Symptoms, ovulations and settings are listed as left out.
+  level. Symptoms (flow among them), ovulations and settings are listed as left out.
 
 ### Changed
 

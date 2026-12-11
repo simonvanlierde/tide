@@ -178,7 +178,8 @@ function skipLists(data: Json, read: string, reading: Reading) {
 // Mensinator's JSON export: one array of row objects per database table
 // (periods, symptoms, symptom_date, ovulations, app_settings), every value a
 // string and a null column left out. A periods row's date (YYYY-MM-DD) is a
-// bleeding day; the file holds no flow level for it. Format read from
+// plain bleeding day. Flow is a symptom there (Heavy_Flow, Medium_Flow and
+// Light_Flow by default, renamable) and is not read. Format read from
 // MensinatorExportImport.kt and DatabaseUtils.kt at github.com/EmmaTellblom/Mensinator
 // commit f79504fb. The file carries no version: it is told apart by its tables.
 function readMensinatorPeriods(periods: unknown[], reading: Reading) {
