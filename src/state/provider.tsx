@@ -21,6 +21,7 @@ import {
   saveAppState,
 } from "../data/storage";
 import type { DailyDetails } from "../domain/diary";
+import { hasHistory } from "../domain/flow";
 import type { AppSettings, AppState, FlowIntensity, IsoDate, ThemePreference } from "../domain/types";
 import { isCatalogLoaded, loadCatalog, resolveLanguage, type SupportedLanguage, translators } from "../i18n";
 import { type AppStateAction, appStateReducer, selectForecast } from "./core";
@@ -72,7 +73,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // Ask the browser to keep this origin's storage through disk pressure (and,
   // in Safari, past a week without a visit): the logged days live nowhere
   // else. Asked once there is something to keep, never on a blank first run.
-  const hasLoggedDays = Object.keys(state.intensityByDay).length > 0 || Object.keys(state.detailsByDay).length > 0;
+  const hasLoggedDays = hasHistory(state);
   useEffect(() => {
     if (hasLoggedDays) {
       navigator.storage?.persist?.().catch(() => undefined);

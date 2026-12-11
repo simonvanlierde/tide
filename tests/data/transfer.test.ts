@@ -260,3 +260,61 @@ describe("keepDeviceSettings", () => {
     expect(keepDeviceSettings(current, next).settings.calendarId).toBe("file-id");
   });
 });
+
+describe("readImportFile", () => {
+  const TODAY = "2026-04-10";
+  const json = (data: unknown) => new File([JSON.stringify(data)], "import.json", { type: "application/json" });
+  // One-day entries from 1900 on, so every date is distinct and in the past.
+  const pastDays = (n: number) =>
+    Array.from({ length: n }, (_, i) => new Date(Date.UTC(1900, 0, 1 + i)).toISOString().slice(0, 10));
+  const clue = () => json([{ date: "2026-03-01", type: "period", value: { option: "heavy" } }]);
+  const sized = (size: number) => {
+    const file = json({ days: { "2026-03-01": null } });
+    Object.defineProperty(file, "size", { get: () => size });
+    return file;
+  };
+  const unreadable = () => {
+    const file = json({ days: {} });
+    vi.spyOn(file, "text").mockRejectedValue(new Error("unreadable"));
+    return file;
+  };
+
+  afterEach(() => {
+    vi.doUnmock("../../src/data/otherApps");
+    vi.resetModules();
+  });
+
+  it.each([
+    ["a Tide backup", () => json({ days: { "2026-03-01": "heavy" } }), { kind: "backup" }],
+    ["a Clue export", clue, { kind: "merge", source: "Clue" }],
+    [
+      "a Flo export",
+      () => json({ operationalData: { cycles: [{ period_start_date: "2026-03-01" }] } }),
+      { kind: "merge", source: "Flo" },
+    ],
+    ["an unknown JSON file", () => json({ hello: "world" }), { kind: "error", reason: "unknown" }],
+    ["a file that is not JSON", () => new File(["not json"], "x.json"), { kind: "error", reason: "unknown" }],
+    ["a file at the size cap", () => sized(5_000_000), { kind: "backup" }],
+    ["a file over 5 MB", () => sized(5_000_001), { kind: "error", reason: "tooBig" }],
+    [
+      "a backup with too many days",
+      () => json({ days: Object.fromEntries(pastDays(20_001).map((day) => [day, null])) }),
+      { kind: "error", reason: "tooBig" },
+    ],
+    [
+      "a Flo export with too many cycles for the day cap",
+      () => json({ operationalData: { cycles: pastDays(1_334).map((day) => ({ period_start_date: day })) } }),
+      { kind: "error", reason: "tooBig" },
+    ],
+    ["an unreadable file", unreadable, { kind: "error", reason: "unreadable" }],
+    ["another app's file when its reader cannot load", clue, { kind: "error", reason: "unavailable" }],
+  ])("reads %s", async (name, file, expected) => {
+    if (name.includes("cannot load")) {
+      vi.doMock("../../src/data/otherApps", () => {
+        throw new Error("chunk failed to load");
+      });
+    }
+    const { readImportFile } = await import("../../src/data/transfer");
+    expect(await readImportFile(file(), TODAY)).toMatchObject(expected);
+  });
+});

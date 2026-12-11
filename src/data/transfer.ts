@@ -3,6 +3,7 @@ import { normalizeDailyDetails } from "../domain/diary";
 import { getPredictionDays } from "../domain/flow";
 import type { AppState, IsoDate, LoggedFlow } from "../domain/types";
 import { getTodayIsoDate } from "../utils/date";
+import type { OtherAppImport } from "./otherApps";
 import {
   isIsoDate,
   isLoggedFlow,
@@ -68,6 +69,20 @@ export function downloadRawState(raw: string) {
   downloadText(raw, `tide-raw-${getTodayIsoDate()}.json`);
 }
 
+// A real backup is a few KB; anything bigger is the wrong file, and reading it
+// whole would hang the tab.
+const MAX_IMPORT_BYTES = 5_000_000;
+// More logged days than a lifetime of periods, even with every day logged for
+// 50 years. Checked before normalizing, which takes seconds on tens of
+// thousands of days.
+const MAX_IMPORT_DAYS = 20_000;
+
+class ImportTooLargeError extends Error {}
+
+export function assertImportDayCount(days: number) {
+  if (days > MAX_IMPORT_DAYS) throw new ImportTooLargeError("Too many days to import");
+}
+
 // Parse an exported backup back into a valid AppState. Throws on unparseable
 // JSON and on JSON with no logged-days map at all (some other app's file),
 // which would otherwise import as an empty history and replace the real one.
@@ -93,6 +108,7 @@ export function parseImportedState(text: string, today: IsoDate = getTodayIsoDat
       Object.values(days).some((flow) => !isLoggedFlow(flow))
     )
       throw new Error("Not a Tide backup");
+    assertImportDayCount(Object.keys(days).length);
   }
   const version = (parsed as { schemaVersion?: unknown }).schemaVersion;
   if (typeof version === "number" && version > SCHEMA_VERSION) {
@@ -121,6 +137,41 @@ export function parseImportedState(text: string, today: IsoDate = getTodayIsoDat
     },
     intensityByDay,
   );
+}
+
+export type ImportResult =
+  | { kind: "backup"; next: AppState }
+  | ({ kind: "merge" } & OtherAppImport)
+  | { kind: "error"; reason: "tooBig" | "unreadable" | "unknown" | "unavailable" };
+
+// Read a file the user picked for import: a Tide backup, or else another app's
+// export, whose reader loads only now so the main bundle never carries it.
+export async function readImportFile(file: File, today: IsoDate): Promise<ImportResult> {
+  if (file.size > MAX_IMPORT_BYTES) return { kind: "error", reason: "tooBig" };
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    return { kind: "error", reason: "unreadable" };
+  }
+  try {
+    return { kind: "backup", next: parseImportedState(text, today) };
+  } catch (error) {
+    if (error instanceof ImportTooLargeError) return { kind: "error", reason: "tooBig" };
+  }
+  let parseOtherAppExport: typeof import("./otherApps").parseOtherAppExport;
+  try {
+    ({ parseOtherAppExport } = await import("./otherApps"));
+  } catch {
+    return { kind: "error", reason: "unavailable" };
+  }
+  try {
+    const other = parseOtherAppExport(text, today);
+    return other ? { kind: "merge", ...other } : { kind: "error", reason: "unknown" };
+  } catch (error) {
+    if (error instanceof ImportTooLargeError) return { kind: "error", reason: "tooBig" };
+    throw error;
+  }
 }
 
 // An import replaces the history but not what describes this device: its backup

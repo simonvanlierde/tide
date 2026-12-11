@@ -54,7 +54,7 @@ Exporting records a backup date on the exporting device, outside the downloaded 
 
 [`src/data/transfer.ts`](../src/data/transfer.ts) defines the backup writer and restore boundary.
 [`src/data/schema.ts`](../src/data/schema.ts) defines normalization and migrations.
-The UI rejects files larger than 5,000,000 bytes before reading them.
+Import rejects a file larger than 5,000,000 bytes before reading it, and one with more than 20,000 logged days (or Flo cycles) before normalizing it.
 Invalid JSON, a missing or malformed logged-days field (not a map, or a flow value that is not `null` or a known level), a newer numeric schema version or malformed diary data fails before replacement.
 The current data stays unchanged when parsing fails or you cancel confirmation.
 
@@ -67,7 +67,7 @@ Unversioned data reads as schema 0. Before schema 2, an old `showFertility: true
 `false` remains a deliberate choice. Missing newer fields use their current defaults.
 Schema 3 added incomplete-cycle markers and local backup dates; schema 4 added independent diary entries.
 Schema 5 adds device-local introduction and Calendar guidance flags; existing installations skip both hints.
-Newer local-storage data opens read-only rather than being overwritten. A raw crash-recovery download preserves the stored blob without normalization.
+Newer local-storage data opens read-only rather than being overwritten, and Export there saves the stored data as it is, as `tide-raw-YYYY-MM-DD.json`. A raw crash-recovery download preserves the stored blob without normalization.
 
 ### Upgrading an existing installation
 
