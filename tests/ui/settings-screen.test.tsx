@@ -315,7 +315,7 @@ describe("SettingsScreen", () => {
       screen.getByLabelText(/import data file/i),
       new File(["not json"], "broken.json", { type: "application/json" }),
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(/isn.t a tide backup or a clue or flo export/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/isn.t a tide backup or a clue, flo or drip export/i);
 
     await user.upload(
       screen.getByLabelText(/import data file/i),

@@ -8,7 +8,7 @@ web
 
 Tide is for anyone who wants simple period tracking. It gets a few seconds at a time:
 log today, check when the next period is expected, and look back through the calendar.
-People moving from another tracker can bring their bleeding history from Flo or Clue.
+People moving from another tracker can bring their bleeding history from Flo, Clue or drip.
 
 Second: people who read Dutch, German, French or Spanish. The app ships in all five
 languages.

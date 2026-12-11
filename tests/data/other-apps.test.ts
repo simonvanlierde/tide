@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseOtherAppExport } from "../../src/data/otherApps";
@@ -283,6 +284,70 @@ describe("parseOtherAppExport: Flo", () => {
   });
 });
 
+describe("parseOtherAppExport: drip CSV", () => {
+  // Invented days written the way drip's exporter writes them (see drip-export.csv).
+  const fixture = readFileSync(new URL("./fixtures/drip-export.csv", import.meta.url), "utf8");
+  const csv = (...lines: string[]) => parseOtherAppExport(lines.join("\n"), TODAY);
+
+  it("reads bleeding.value as Tide's levels, excluded bleeding as spotting, and counts the rest", () => {
+    expect(parseOtherAppExport(fixture, TODAY)).toEqual({
+      source: "drip",
+      days: {
+        "2026-03-01": "spotting",
+        "2026-03-02": "light",
+        "2026-03-03": "medium",
+        "2026-03-04": "heavy",
+        "2026-03-05": "spotting",
+      },
+      // Contraception columns are not read: 2026-03-02 holds only sex.pill, so sex counts once.
+      skipped: [
+        { kind: "note", rows: 2 },
+        { kind: "temperature", rows: 2 },
+        { kind: "cervix", rows: 1 },
+        { kind: "desire", rows: 1 },
+        { kind: "mood", rows: 1 },
+        { kind: "mucus", rows: 1 },
+        { kind: "pain", rows: 1 },
+        { kind: "sex", rows: 1 },
+      ],
+      // A future day and an impossible one.
+      ambiguous: 2,
+    });
+  });
+
+  it.each([
+    ["a quoted comma", '"a, b"'],
+    ["doubled quotes", '"say ""hi"""'],
+    ["a newline", '"one\ntwo"'],
+    ["CRLF line ends", '"one\r\ntwo"'],
+  ])("keeps the columns in line past a note with %s", (_, note) => {
+    expect(
+      parseOtherAppExport(
+        `date,note.value,bleeding.value,bleeding.exclude\r\n2026-03-01,${note},3,false\r\n2026-03-02,,1,false\r\n`,
+        TODAY,
+      ),
+    ).toMatchObject({ days: { "2026-03-01": "heavy", "2026-03-02": "light" }, skipped: [{ kind: "note", rows: 1 }] });
+  });
+
+  it("finds the columns by name, in any order, and marks an unknown level as a plain log", () => {
+    expect(csv("bleeding.value,date", "7,2026-03-01", ",2026-03-02", "0,2026-03-03")).toEqual({
+      source: "drip",
+      days: { "2026-03-01": null, "2026-03-03": "spotting" },
+      skipped: [],
+      ambiguous: 0,
+    });
+  });
+
+  it.each([
+    ["a header only", ["date,bleeding.value"]],
+    ["no bleeding days", ["date,bleeding.value,note.value", "2026-03-01,,hi"]],
+    ["a CSV without bleeding.value", ["date,flow", "2026-03-01,3"]],
+    ["a CSV without date", ["day,bleeding.value", "2026-03-01,3"]],
+  ])("returns null for %s", (_, lines) => {
+    expect(csv(...lines)).toBeNull();
+  });
+});
+
 describe("parseOtherAppExport: unrecognised input", () => {
   it.each([
     ["not JSON", "{"],
@@ -369,8 +434,13 @@ describe("parseOtherAppExport properties", () => {
       ),
     }),
   });
+  // drip CSV: its two read columns with any cells, quotes and line breaks included.
+  const drip = fc
+    .array(fc.tuple(dateish, fc.oneof(fc.constantFrom("0", "1", "2", "3", ""), fc.string()), fc.string()))
+    .map((rows) => ["date,bleeding.value,bleeding.exclude", ...rows.map((row) => row.join(","))].join("\n"));
   const text = fc.oneof(
     fc.string(),
+    drip,
     fc.jsonValue().map((value) => JSON.stringify(value)),
     fc.oneof(clueMeasurements, clueLegacy, flo).map((value) => JSON.stringify(value)),
   );

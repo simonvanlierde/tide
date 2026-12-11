@@ -106,7 +106,7 @@ checks text enlargement; it does not emulate an operating-system magnifier.
 | 3.2.6 Consistent Help | A | Pass | Settings keeps About and the legal links in one place. Accessibility provides the same email and issue contact regardless of the route used to reach it. |
 | 3.3.1 Error Identification | A | Pass | Invalid import shows the named file-format problem in an alert. No data changes on that error. |
 | 3.3.2 Labels or Instructions | A | Pass | Settings select labels, flow legend, import format guidance and incomplete-cycle description identify inputs and their effect. |
-| 3.3.3 Error Suggestion | AA | Pass | Import errors name the accepted Tide, Clue and Flo formats. The input remains available to choose a different file. |
+| 3.3.3 Error Suggestion | AA | Pass | Import errors name the accepted Tide, Clue, Flo and drip formats. The input remains available to choose a different file. |
 | 3.3.4 Error Prevention (Legal, Financial, Data) | AA | Pass | Deleting all data and replacing existing history require confirmation. Escape cancels deletion and preserves five seeded days. Calendar logging provides undo; incomplete flags keep the underlying days. |
 | 3.3.7 Redundant Entry | A | N/A | No multi-step workflow asks for the same information again. |
 | 3.3.8 Accessible Authentication (Minimum) | AA | N/A | No account or authentication. |

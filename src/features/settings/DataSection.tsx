@@ -276,7 +276,7 @@ export function DataSection({ today }: DataSectionProps) {
                 <AppIcon icon={Upload} className="button-icon" />
                 <span>{t("settings.import")}</span>
               </span>
-              {/* Someone arriving from Clue or Flo sees that Import is their way in. */}
+              {/* Someone arriving from Clue, Flo or drip sees that Import is their way in. */}
               <span id="import-sources" className="button-hint" aria-hidden="true">
                 {t("settings.importSources")}
               </span>
@@ -285,7 +285,7 @@ export function DataSection({ today }: DataSectionProps) {
           <input
             ref={fileInput}
             type="file"
-            accept="application/json,.json,.cluedata"
+            accept="application/json,.json,.cluedata,text/csv,.csv"
             aria-label={t("settings.importFile")}
             className="visually-hidden"
             // The Import button opens it; a second, invisible tab stop only confuses.

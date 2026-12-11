@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Import reads drip's CSV export: its bleeding days come in as light, medium or heavy, and
+  spotting or bleeding drip excludes from its cycles comes in as spotting. Temperature, mucus,
+  cervix and the other entries are listed as left out, and contraception answers are not read.
+
 ### Changed
 
 - Every next-period estimate now has a range, shown on Today under the date ("Usually between

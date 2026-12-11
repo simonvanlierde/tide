@@ -292,6 +292,16 @@ describe("readImportFile", () => {
       () => json({ operationalData: { cycles: [{ period_start_date: "2026-03-01" }] } }),
       { kind: "merge", source: "Flo" },
     ],
+    [
+      "a drip CSV export",
+      () => new File(["date,bleeding.value\n2026-03-01,2"], "drip-export.csv", { type: "text/csv" }),
+      { kind: "merge", source: "drip" },
+    ],
+    [
+      "a drip CSV export with too many days",
+      () => new File([["date,bleeding.value", ...pastDays(20_001).map((day) => `${day},1`)].join("\n")], "drip.csv"),
+      { kind: "error", reason: "tooBig" },
+    ],
     ["an unknown JSON file", () => json({ hello: "world" }), { kind: "error", reason: "unknown" }],
     ["a file that is not JSON", () => new File(["not json"], "x.json"), { kind: "error", reason: "unknown" }],
     ["a file at the size cap", () => sized(5_000_000), { kind: "backup" }],

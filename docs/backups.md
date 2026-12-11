@@ -81,9 +81,10 @@ The JSON backup format stays at schema 5.
 ## Other imports and calendar files
 
 A Tide JSON restore replaces bleeding history, diary entries, incomplete markers and portable settings.
-Supported Clue and Flo exports instead merge bleeding days only: existing Tide values win on overlapping dates.
+Supported Clue, Flo and drip exports instead merge bleeding days only: existing Tide values win on overlapping dates.
 They do not import diary entries or replace preferences. The confirmation shows the detected source and day count.
-Tide reads Clue's `measurements.json` (from its export zip) or an older `.cluedata` backup, and Flo's export.
+Tide reads Clue's `measurements.json` (from its export zip) or an older `.cluedata` backup, Flo's export, and drip's CSV export.
+drip's excluded bleeding (bleeding it leaves out of its cycles) comes in as spotting.
 [`src/data/otherApps.ts`](../src/data/otherApps.ts) has the parsers.
 
 An ICS file shares calendar events; it is not a backup and cannot restore your Tide history.
