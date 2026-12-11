@@ -171,7 +171,7 @@ export function TodayScreen(props: TodayScreenProps) {
       )}
       {/* The range sits under the dial's date; while bleeding the dial shows no date, so neither does this. */}
       {explanation && forecast.phaseLabel !== "menstrual" ? (
-        <p className="today-screen__note">
+        <p className="today-screen__range">
           {t("today.range", {
             from: formatMonthDay(explanation.range.from, locale),
             to: formatMonthDay(explanation.range.to, locale),
