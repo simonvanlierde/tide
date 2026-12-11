@@ -51,7 +51,7 @@ test("the day editor names its groups after the date", async ({ page }) => {
           - radio "Medium"
           - radio "Heavy"
       - button "Remove bleeding log"
-      - group: More details
+      - group "More details"
   `;
   await expect(editor).toMatchAriaSnapshot(tree);
   // Without its name the group reads as a bare "grouping", and the snapshot must say so.

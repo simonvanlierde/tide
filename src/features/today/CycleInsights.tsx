@@ -1,5 +1,5 @@
 import { ChevronRight, X } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import {
   DEFAULT_CYCLE_LENGTH,
   DEFAULT_LUTEAL_LENGTH,
@@ -31,6 +31,7 @@ interface CycleInsightsProps {
 // native close (Esc, backdrop) unmounts it via onClose.
 export function CycleInsights({ summary, stats, showFertility, onClose, explainer, children }: CycleInsightsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const howId = useId();
   const t = useT();
 
   useEffect(() => {
@@ -70,25 +71,24 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
       </div>
 
       <div className="insights__stats">
-        {/* Before a full cycle the lengths are defaults, so they read as defaults. */}
+        {/* Until they are learned, the lengths are defaults and read as defaults. */}
         {stats.cyclesTracked === 0 ? (
-          <>
-            <Stat
-              value="—"
-              unit={t("insights.typicalDays", { n: DEFAULT_CYCLE_LENGTH })}
-              label={t("insights.cycleLength")}
-            />
-            <Stat
-              value="—"
-              unit={t("insights.typicalDays", { n: DEFAULT_PERIOD_LENGTH })}
-              label={t("insights.periodLength")}
-            />
-          </>
+          <Stat
+            value="—"
+            unit={t("insights.typicalDays", { n: DEFAULT_CYCLE_LENGTH })}
+            label={t("insights.cycleLength")}
+          />
         ) : (
-          <>
-            <Stat value={summary.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
-            <Stat value={summary.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
-          </>
+          <Stat value={summary.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
+        )}
+        {stats.periodsTracked === 0 ? (
+          <Stat
+            value="—"
+            unit={t("insights.typicalDays", { n: DEFAULT_PERIOD_LENGTH })}
+            label={t("insights.periodLength")}
+          />
+        ) : (
+          <Stat value={summary.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
         )}
         <Stat value={stats.cyclesTracked} label={t("insights.cyclesTracked")} />
       </div>
@@ -115,8 +115,8 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
 
       {/* One disclosure for the maths: the personal sums first, then only the
           rules they don't already show with real numbers. */}
-      <details className="insights__how">
-        <summary className="insights__how-summary">
+      <details className="insights__how" aria-labelledby={howId}>
+        <summary id={howId} className="insights__how-summary">
           <ChevronRight aria-hidden="true" className="insights__how-icon" strokeWidth={1.8} />
           {t(explained ? "today.howWorkedOut" : "insights.how")}
         </summary>

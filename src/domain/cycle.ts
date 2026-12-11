@@ -69,17 +69,20 @@ export function getCycleStarts(periodDays: IsoDate[]) {
   return getPeriodRuns(periodDays).map((run) => run.start);
 }
 
-// Average length of past periods, in days, clamped to [MIN, MAX]. The most
-// recent run is dropped only while it might still be bleeding — fewer than
-// MIN_DAYS_SINCE_BLEED days since its last logged day — so a genuinely finished
-// last period still counts. `periodDays` is expected spotting-filtered.
+// Average length of past periods, in days, clamped to [MIN, MAX], over the
+// finished runs. `periodDays` is expected spotting-filtered.
 export function getAveragePeriodLength(periodDays: IsoDate[], today: IsoDate): number {
-  return averagePeriodLength(getPeriodRuns(periodDays), today);
+  return averagePeriodLength(finishedRuns(getPeriodRuns(periodDays), today));
 }
 
-function averagePeriodLength(runs: { start: IsoDate; end: IsoDate }[], today: IsoDate): number {
+// The newest run is dropped only while it might still be bleeding: fewer than
+// MIN_DAYS_SINCE_BLEED days since its last logged day.
+function finishedRuns<Run extends { end: IsoDate }>(runs: Run[], today: IsoDate): Run[] {
   const last = runs.at(-1);
-  const finished = last && differenceInDays(today, last.end) < MIN_DAYS_SINCE_BLEED ? runs.slice(0, -1) : runs;
+  return last && differenceInDays(today, last.end) < MIN_DAYS_SINCE_BLEED ? runs.slice(0, -1) : runs;
+}
+
+function averagePeriodLength(finished: { start: IsoDate; end: IsoDate }[]): number {
   // The only period so far may still be bleeding: nothing learned yet.
   if (finished.length === 0) {
     return DEFAULT_PERIOD_LENGTH;
@@ -222,7 +225,8 @@ export function forecast(input: ForecastInput): Forecast {
   const completedCycleLengths = completed.map((cycle) => cycle.length);
   const recent = completedCycleLengths.slice(-RECENT_CYCLE_WINDOW);
   const deviation = recent.length >= 2 ? standardDeviation(recent) : null;
-  const stats = cycleStats(completedCycleLengths.length, recent, deviation);
+  const finished = finishedRuns(runs, input.today);
+  const stats = cycleStats(completedCycleLengths.length, finished.length, recent, deviation);
   const pastOvulationDates = input.fertility ? completed.map((cycle) => ovulationFor(cycle.start, cycle.end)) : [];
 
   if (!lastCycleStart) {
@@ -234,7 +238,7 @@ export function forecast(input: ForecastInput): Forecast {
   const cycleDay = Math.max(1, differenceInDays(input.today, lastCycleStart) + 1);
   const nextPeriodDate = addDays(lastCycleStart, cycleLength);
   const ovulationDate = input.fertility ? ovulationFor(lastCycleStart, nextPeriodDate) : null;
-  const periodLength = averagePeriodLength(runs, input.today);
+  const periodLength = averagePeriodLength(finished);
 
   // Long past the due date with nothing logged, the forecast is stale. The
   // learned lengths are kept so the insights view still has history, and past
@@ -333,9 +337,15 @@ function withTimeline(
 // Extra numbers behind the estimate, for the insights view: how many completed
 // cycles it's learned from, and how much recent cycles vary (standard
 // deviation, null until two cycles exist).
-function cycleStats(cyclesTracked: number, recent: number[], deviation: number | null): CycleStats {
+function cycleStats(
+  cyclesTracked: number,
+  periodsTracked: number,
+  recent: number[],
+  deviation: number | null,
+): CycleStats {
   return {
     cyclesTracked,
+    periodsTracked,
     recentCycleLengths: recent,
     variabilityDays: deviation === null ? null : Math.round(deviation * 10) / 10,
   };

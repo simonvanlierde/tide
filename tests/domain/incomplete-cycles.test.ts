@@ -20,7 +20,12 @@ describe("incomplete cycle history", () => {
       fertility: true,
       incompleteCycleStarts: ["2026-01-29"],
     });
-    expect(result.stats).toEqual({ cyclesTracked: 2, recentCycleLengths: [28, 28], variabilityDays: 0 });
+    expect(result.stats).toEqual({
+      cyclesTracked: 2,
+      periodsTracked: 3,
+      recentCycleLengths: [28, 28],
+      variabilityDays: 0,
+    });
     expect(result.cycleStart).toBe("2026-04-23");
     expect(result.nextPeriod.date).toBe("2026-05-21");
     expect(result.dayInfo("2026-03-12").estimate).toBeNull();

@@ -48,10 +48,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Before your first log, screen readers hear "Log your period to see a forecast." as Today's
   heading, the same as the screen shows, not "Cycle day unknown, Learning". The Cycle insights
   row appears once you have logged something.
-- Until Tide has seen a full cycle, Cycle insights shows "—" with "Typical: 28 days" and
-  "Typical: 4 days", not the defaults as if they were your own lengths.
-- Screen readers name the bleeding group in the day editor after its date, and each info button's
-  group after what it explains.
+- Until Tide has seen a full cycle, the cycle length shows "—" with "Typical: 28 days"; the period
+  length does the same until your first period has ended.
+- Screen readers name the bleeding group in the day editor after its date, and each info button
+  and expandable section after what it holds.
 - An unknown address, such as `/nope`, now changes to `/` and marks the Today tab as current.
 
 ## [0.6.0] - 2026-11-15

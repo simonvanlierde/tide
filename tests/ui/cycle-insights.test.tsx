@@ -16,12 +16,17 @@ const SUMMARY: CycleSummary = {
 };
 
 function renderInsights(
-  stats: Omit<CycleStats, "recentCycleLengths">,
+  stats: Omit<CycleStats, "recentCycleLengths" | "periodsTracked"> & { periodsTracked?: number },
   onClose = vi.fn(),
   summary: CycleSummary = SUMMARY,
 ) {
   render(
-    <CycleInsights summary={summary} stats={{ ...stats, recentCycleLengths: [] }} showFertility onClose={onClose} />,
+    <CycleInsights
+      summary={summary}
+      stats={{ periodsTracked: stats.cyclesTracked, ...stats, recentCycleLengths: [] }}
+      showFertility
+      onClose={onClose}
+    />,
   );
   return onClose;
 }
@@ -31,7 +36,7 @@ describe("CycleInsights", () => {
     render(
       <CycleInsights
         summary={SUMMARY}
-        stats={{ cyclesTracked: 1, variabilityDays: null, recentCycleLengths: [29] }}
+        stats={{ cyclesTracked: 1, periodsTracked: 1, variabilityDays: null, recentCycleLengths: [29] }}
         showFertility
         onClose={vi.fn()}
       >
@@ -69,6 +74,22 @@ describe("CycleInsights", () => {
     expect(tiles.map((tile) => tile.textContent)).toEqual([
       "—Typical: 28 daysCycle length",
       "—Typical: 4 daysPeriod length",
+      "0Cycles used",
+    ]);
+  });
+
+  it("shows the period length once a period has ended, before a full cycle", () => {
+    renderInsights({ cyclesTracked: 0, periodsTracked: 1, variabilityDays: null }, vi.fn(), {
+      ...SUMMARY,
+      cycleLength: 28,
+      periodLength: 5,
+      estimateMode: "fallback",
+    });
+
+    const tiles = [...document.querySelectorAll(".insights__stat")];
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      "—Typical: 28 daysCycle length",
+      "5daysPeriod length",
       "0Cycles used",
     ]);
   });

@@ -223,8 +223,8 @@ export function DayEditor({
             </button>
           </p>
         ) : null}
-        <details className="day-editor__details" open={initialSection === "details"}>
-          <summary>{t("dayEditor.moreDetails")}</summary>
+        <details className="day-editor__details" open={initialSection === "details"} aria-labelledby={`${id}-details`}>
+          <summary id={`${id}-details`}>{t("dayEditor.moreDetails")}</summary>
           <DiaryFields key={day} day={day} today={today} />
         </details>
       </div>
