@@ -80,6 +80,19 @@ if (script) {
 } else problems.push("/: no /assets/*.js script found in the page");
 check("/sw.js", await get("/sw.js"));
 
+// The legal pages are prerendered files. If the zone's HTML handling stops serving them, the SPA
+// fallback answers with the app shell, whose canonical points at /.
+for (const page of ["/privacy", "/accessibility"]) {
+  const html = await (await get(page)).text();
+  if (!new RegExp(`<link rel="canonical" href="[^"]*${page}"`).test(html)) {
+    problems.push(`${page}: not the prerendered page (no canonical for ${page})`);
+  }
+}
+const sitemap = await get("/sitemap.xml");
+if (!(sitemap.ok && /xml/.test(sitemap.headers.get("content-type") ?? ""))) {
+  problems.push(`/sitemap.xml: not an XML response (${sitemap.status} ${sitemap.headers.get("content-type")})`);
+}
+
 const robots = await (await get("/robots.txt")).text();
 if (robots !== readFileSync("public/robots.txt", "utf8")) {
   problems.push(`/robots.txt differs from public/robots.txt. Served:\n${robots}`);
