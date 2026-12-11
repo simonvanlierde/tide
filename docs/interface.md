@@ -7,7 +7,7 @@ parameters the page reads and the data it serves.
 
 None. The app reads no query parameters. A `#fragment` scrolls to the element with that
 id on first load (`src/app/App.tsx`), as a plain page would. The paths it answers are the
-screens and the legal pages in `src/app/`.
+screens in `src/app/` and the legal pages listed in `src/ui/legalPages.ts`.
 
 ## Data endpoints
 
