@@ -138,7 +138,9 @@ export default defineConfig({
       // must still reach the network, or a browser shows the app instead.
       // clientsClaim only makes the first install control the page that registered it, so
       // the first visit already works offline; an update still waits (see registerType).
-      workbox: { clientsClaim: true, navigateFallbackDenylist: [/^\/\.well-known\//] },
+      // The Workbox runtime goes inside sw.js: the CSP's Trusted Types block the importScripts
+      // call that would load it from a separate file, and the worker would then cache nothing.
+      workbox: { clientsClaim: true, navigateFallbackDenylist: [/^\/\.well-known\//], inlineWorkboxRuntime: true },
       manifest,
     }),
   ],

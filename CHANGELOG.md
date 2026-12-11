@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Tide now tells the browser to refuse any HTML or script address the app did not mark as its own
+  (Trusted Types), which blocks a common kind of script injection.
 - Browsers keep the app's script and style files for a year, so a visit without the offline
   copy loads them without asking the server again.
 - On a phone whose browser can share the file (Safari on iPhone and iPad), Export and "Add to

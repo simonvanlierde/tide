@@ -15,7 +15,8 @@ async function builtPolicy(page: Page) {
 }
 
 async function servePolicy(page: Page, policy: string) {
-  await page.route("**/*", async (route) => {
+  // The context's route also covers the service worker's own requests, not just the page's.
+  await page.context().route("**/*", async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,
@@ -38,6 +39,8 @@ test("the built app runs under its own Content-Security-Policy", async ({ page }
   const { headersFile, policy } = await builtPolicy(page);
   expect(policy).toContain("script-src 'self';");
   expect(policy).toContain("style-src 'self';");
+  expect(policy.split("; ")).toContain("require-trusted-types-for 'script'");
+  expect(policy.split("; ")).toContain("trusted-types tide-legal default");
   for (const name of [
     "X-Frame-Options",
     "X-Content-Type-Options",
@@ -75,13 +78,17 @@ test("the built app runs under its own Content-Security-Policy", async ({ page }
 
   expect(violations).toEqual([]);
 
-  // An injected inline <script> and <style> are both reported, so the listener
-  // works and the policy really blocks inline scripts and styles.
-  await page.evaluate(() => {
-    const script = document.createElement("script");
-    script.textContent = "void 0";
-    document.head.append(script);
-  });
+  // An inline <script> and an injected <style> are both reported, so the listener
+  // works and the policy really blocks inline scripts and styles. The script comes in served
+  // HTML: Trusted Types already stop one built in the DOM, and Chrome reports nothing then.
+  await page.route("**/inline-script", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: { "content-security-policy": policy },
+      body: "<!doctype html><title>Inline script</title><script>void 0</script>",
+    }),
+  );
+  await page.goto("/inline-script");
   await expect.poll(() => violations).toEqual([expect.stringMatching(/^script-src-elem inline/)]);
   await page.evaluate(() => {
     const style = document.createElement("style");
@@ -93,6 +100,40 @@ test("the built app runs under its own Content-Security-Policy", async ({ page }
     .toEqual([expect.stringMatching(/^script-src-elem inline/), expect.stringMatching(/^style-src-elem inline/)]);
 });
 
+test("Trusted Types let the legal pages render and block other HTML and script URLs", async ({ page }) => {
+  const { policy } = await builtPolicy(page);
+  const violations = await servePolicy(page, policy);
+  for (const [path, name] of [
+    ["/accessibility", "Accessibility statement"],
+    ["/privacy", "Privacy statement"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator("article").getByRole("heading", { level: 1 })).toHaveText(name);
+  }
+  expect(violations).toEqual([]);
+
+  // A plain string reaching an HTML or script URL sink throws, so enforcement is on and
+  // the default policy lets through only the service worker's URL.
+  const errors = await page.evaluate(() =>
+    [
+      () => {
+        document.createElement("div").innerHTML = "<b>x</b>";
+      },
+      () => {
+        document.createElement("script").src = "/theme.js";
+      },
+    ].map((sink) => {
+      try {
+        sink();
+        return "no error";
+      } catch (error) {
+        return (error as Error).name;
+      }
+    }),
+  );
+  expect(errors).toEqual(["TypeError", "TypeError"]);
+});
+
 test.describe("with the service worker", () => {
   test.use({ serviceWorkers: "allow" });
 
@@ -101,7 +142,13 @@ test.describe("with the service worker", () => {
     const { policy } = await builtPolicy(page);
     const violations = await servePolicy(page, policy);
     await page.goto("/");
-    await page.evaluate(() => navigator.serviceWorker.ready);
+    // The worker loads its Workbox code with importScripts, which Trusted Types also guard:
+    // if that fails it still activates, but caches nothing.
+    const caches = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      return window.caches.keys();
+    });
+    expect(caches).toEqual([expect.stringMatching(/^workbox-precache/)]);
     expect(violations).toEqual([]);
   });
 });

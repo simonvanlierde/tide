@@ -33,6 +33,10 @@ loadCatalog(storedLanguage(loadRawAppState()))
     ),
   );
 
+// Trusted Types: registerSW hands workbox-window "/sw.js" as a plain string, which the CSP
+// blocks unless a `default` policy lets it through. Every other script URL stays blocked.
+window.trustedTypes?.createPolicy("default", { createScriptURL: (url) => (url === "/sw.js" ? url : null) });
+
 // A new worker waits (registerType "prompt"); the notice offers the reload, never automatic.
 const updateServiceWorker = registerSW({
   onNeedRefresh: () => setUpdateAction(() => void updateServiceWorker(true)),
