@@ -43,10 +43,13 @@ export function LogAction({
       <div className="log-action log-action--logged log-action--line">
         <button ref={logButton} type="button" className="log-action__summary" onClick={onEdit}>
           <AppIcon icon={Droplets} className="log-action__status-icon" />
-          <span>{summary}</span>
-          <span className="log-action__hint">
-            {t(intensity ? "log.changeFlow" : "log.addFlow")}
-            <AppIcon icon={ChevronDown} className="text-action__icon" />
+          {/* One span, so the hint flows on after the words and wraps under their start. */}
+          <span>
+            {summary}{" "}
+            <span className="log-action__hint">
+              {t(intensity ? "log.changeFlow" : "log.addFlow")}
+              <AppIcon icon={ChevronDown} className="text-action__icon" />
+            </span>
           </span>
         </button>
         {aside}

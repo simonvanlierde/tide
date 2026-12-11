@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openApp, seedAppState } from "./seed";
+import { CYCLE_HISTORY, openApp, seedAppState } from "./seed";
 
 const LANGUAGES = ["en", "nl", "de", "fr", "es"] as const;
 
@@ -84,3 +84,45 @@ test("a French day names the cycle day with the number inside the phrase", async
   await page.goto("/calendar");
   await expect(page.getByRole("button", { name: /^15 avril 2026/ })).toHaveAccessibleName(/Jour 2 du cycle/);
 });
+
+// The corner count sits inside the estimate outline, never on it.
+for (const [language, width] of [
+  ["fr", 320],
+  ["en", 390],
+] as const) {
+  test(`cycle-day numbers clear the estimate outlines at ${width}px in ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await seedAppState(page, language, {}, CYCLE_HISTORY);
+    await openApp(page, "/calendar");
+    const cells = await page
+      .locator(".calendar-grid__cell:has(.is-fertile, .is-ovulation, .is-predicted-period)")
+      .evaluateAll((els) =>
+        els.flatMap((cell) => {
+          const day = cell.querySelector(".calendar-grid__day");
+          const count = cell.querySelector(".calendar-grid__period-day");
+          if (!day || !count) return [];
+          const box = day.getBoundingClientRect();
+          const num = count.getBoundingClientRect();
+          const style = getComputedStyle(day);
+          const edge = Number.parseFloat(style.borderTopWidth);
+          // The outline's inner edge is the box inset by its width, with the corner
+          // rounded at the radius minus that width: the count's top-right must sit inside it.
+          const radius = Number.parseFloat(style.borderTopRightRadius);
+          const dx = Math.max(0, num.right - (box.right - radius));
+          const dy = Math.max(0, box.top + radius - num.top);
+          const inCorner = dx > 0 && dy > 0;
+          return [
+            {
+              day: day.getAttribute("aria-label"),
+              clear:
+                num.top >= box.top + edge &&
+                num.right <= box.right - edge &&
+                (!inCorner || Math.hypot(dx, dy) <= radius - edge),
+            },
+          ];
+        }),
+      );
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.filter((c) => !c.clear)).toEqual([]);
+  });
+}

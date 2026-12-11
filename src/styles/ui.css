@@ -84,12 +84,14 @@
     inset: -10px 0;
   }
 
-  .colophon__link:hover,
-  .colophon__link:focus-visible {
-    border-color: var(--tide);
+  @media (hover: hover) {
+    .colophon__link:hover {
+      border-color: var(--tide);
+    }
   }
 
   .colophon__link:focus-visible {
+    border-color: var(--tide);
     outline: 2px solid var(--tide);
     outline-offset: 2px;
   }
@@ -145,8 +147,10 @@
     border-top: 0;
   }
 
-  .fact-list__more:hover {
-    color: var(--tide);
+  @media (hover: hover) {
+    .fact-list__more:hover {
+      color: var(--tide);
+    }
   }
 
   .fact-list__more:focus-visible {
@@ -261,13 +265,16 @@
     transform: translate(-50%, -50%);
   }
 
-  .info-popover__trigger:hover,
-  .info-popover__trigger:focus-visible {
-    border-color: var(--tide);
-    color: var(--tide-strong);
+  @media (hover: hover) {
+    .info-popover__trigger:hover {
+      border-color: var(--tide);
+      color: var(--tide-strong);
+    }
   }
 
   .info-popover__trigger:focus-visible {
+    border-color: var(--tide);
+    color: var(--tide-strong);
     outline: 2px solid var(--tide);
     outline-offset: 2px;
   }
@@ -345,9 +352,11 @@
       border-color 160ms ease;
   }
 
-  .commit-action:hover {
-    background: var(--tide);
-    border-color: var(--tide);
+  @media (hover: hover) {
+    .commit-action:hover {
+      background: var(--tide);
+      border-color: var(--tide);
+    }
   }
 
   .commit-action:focus-visible {
@@ -357,14 +366,17 @@
 
   /* The confirm for erasing data: raspberry, so it never looks like a harmless
      commit. Not coral, which means bleeding. */
-  .commit-action--danger,
-  .commit-action--danger:hover {
+  .commit-action--danger {
     border-color: var(--danger);
     background: var(--danger);
   }
 
-  .commit-action--danger:hover {
-    filter: brightness(1.08);
+  @media (hover: hover) {
+    .commit-action--danger:hover {
+      border-color: var(--danger);
+      background: var(--danger);
+      filter: brightness(1.08);
+    }
   }
 
   .confirm-dialog {
@@ -473,8 +485,10 @@
     box-shadow: var(--shadow-glow);
   }
 
-  .primary-action:hover {
-    background: var(--bleed-strong);
+  @media (hover: hover) {
+    .primary-action:hover {
+      background: var(--bleed-strong);
+    }
   }
 
   .secondary-action {
@@ -484,11 +498,13 @@
     font-weight: 500;
   }
 
-  .secondary-action:hover,
-  .chip-button:hover {
-    border-color: var(--tide);
-    color: var(--tide-strong);
-    background: var(--tide-tint);
+  @media (hover: hover) {
+    .secondary-action:hover,
+    .chip-button:hover {
+      border-color: var(--tide);
+      color: var(--tide-strong);
+      background: var(--tide-tint);
+    }
   }
 
   .text-action {
@@ -522,8 +538,10 @@
     flex-shrink: 0;
   }
 
-  .text-action:hover {
-    color: var(--tide);
+  @media (hover: hover) {
+    .text-action:hover {
+      color: var(--tide);
+    }
   }
 
   /* Delete all data: its own colour and a full touch target. */
@@ -532,10 +550,12 @@
     color: var(--danger-ink);
   }
 
-  .text-action--danger:hover {
-    color: var(--danger-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  @media (hover: hover) {
+    .text-action--danger:hover {
+      color: var(--danger-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   .primary-action:focus-visible,
@@ -600,14 +620,15 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-inline-start: auto;
     color: var(--tide-strong);
     font-size: var(--text-md);
     transition: color 160ms ease;
   }
 
-  .log-action__summary:hover .log-action__hint {
-    color: var(--tide);
+  @media (hover: hover) {
+    .log-action__summary:hover .log-action__hint {
+      color: var(--tide);
+    }
   }
 
   .log-action__summary:focus-visible {
@@ -658,8 +679,10 @@
     cursor: pointer;
   }
 
-  .flow-gauge__level:hover {
-    background: var(--surface-soft);
+  @media (hover: hover) {
+    .flow-gauge__level:hover {
+      background: var(--surface-soft);
+    }
   }
 
   .flow-gauge__level[data-selected="true"] {
@@ -747,13 +770,15 @@
     inset: -6px;
   }
 
-  .icon-close:hover {
-    background: var(--surface-soft);
-    color: var(--ink);
-  }
+  @media (hover: hover) {
+    .icon-close:hover {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
 
-  .inset-panel .icon-close:hover {
-    background: var(--surface);
+    .inset-panel .icon-close:hover {
+      background: var(--surface);
+    }
   }
 
   .icon-close:focus-visible {
@@ -972,7 +997,7 @@
     padding-top: 16px;
   }
 
-  /* Segmented control: one track, the active option raised out of it. Auto
+  /* Segmented control: one track, the active option ringed inside it. Auto
      columns size each option to its word and share out the rest, so a wide
      system font (DejaVu Sans) still fits "Système" where equal thirds can't;
      when space runs short they shrink and ellipsise rather than overflow. */
@@ -1015,14 +1040,26 @@
       color 160ms ease;
   }
 
-  .segmented__option:hover {
-    color: var(--tide-strong);
+  @media (hover: hover) {
+    .segmented__option:hover {
+      color: var(--tide-strong);
+    }
   }
 
+  /* A tide ring marks the choice at 3:1 or more against the track in both
+     themes; a card shadow alone vanishes on the dark card. */
   .segmented__option.is-active {
     background: var(--surface);
     color: var(--tide-strong);
-    box-shadow: var(--shadow-card);
+    box-shadow: inset 0 0 0 1.5px var(--tide);
+  }
+
+  /* Forced colours drop box-shadow: an outline takes the ring's place. */
+  @media (forced-colors: active) {
+    .segmented__option.is-active {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 
   .segmented__option:focus-visible {

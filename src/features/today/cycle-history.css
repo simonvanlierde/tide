@@ -125,9 +125,11 @@
     outline: 2px solid var(--tide);
     outline-offset: 4px;
   }
-  .cycle-history__check:has(input:enabled):hover {
-    background: var(--tide-tint);
-    border-radius: var(--radius-control);
+  @media (hover: hover) {
+    .cycle-history__check:has(input:enabled):hover {
+      background: var(--tide-tint);
+      border-radius: var(--radius-control);
+    }
   }
   .cycle-history__check:has(input:disabled),
   .cycle-history__check input:disabled {

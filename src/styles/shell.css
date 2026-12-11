@@ -79,9 +79,11 @@
     letter-spacing: 0.02em;
   }
 
-  .tab-item:hover {
-    color: var(--ink-soft);
-    background: var(--tide-tint);
+  @media (hover: hover) {
+    .tab-item:hover {
+      color: var(--ink-soft);
+      background: var(--tide-tint);
+    }
   }
 
   .tab-item.is-active {

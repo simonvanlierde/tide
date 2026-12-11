@@ -302,7 +302,7 @@ Every shadow is a token, tuned again for dark.
 
 - **Soft** (`--shadow-soft`): the dial ring, and the layers that float over a screen:
   dialogs and the info popover.
-- **Card** (`--shadow-card`): every card, and the active segmented option.
+- **Card** (`--shadow-card`): every card.
 - **Coral glow** (`--shadow-glow`): the primary log button.
 - **Knob** (`--shadow-knob`): the switch thumb, the dial marker, the ghost dot.
 - **Scrim** (`--scrim`): the backdrop behind a dialog. A flat tint, never a blur.
@@ -310,7 +310,7 @@ Every shadow is a token, tuned again for dark.
 ### Named Rules
 
 **The One Lift Rule.** A card lifts once. Elements inside it step down by colour instead of
-casting a second shadow. The active segmented option is the only exception.
+casting a second shadow, with no exceptions.
 
 ## Shapes
 
@@ -327,7 +327,7 @@ Everything is rounded, every radius is a token, and bigger blocks get bigger cor
 
 The dial is a circle. A calendar day with nothing on it is a bare number; only logged,
 estimated and selected days get a rounded square. A day that has happened shows its
-cycle-day number small and muted inside the top corner, with no bubble, so it never reads as
+cycle-day number small and muted inside the top corner, clear of any outline, with no bubble, so it never reads as
 an unread count. An estimated day gets a 1.5 px outline and, in light mode, a faint wash. Borders are 1 px hairlines at 9% ink.
 
 ## Components
@@ -412,8 +412,9 @@ label, under it only on the narrowest screens.
 
 - **Select and text input**: hairline on surface, teal focus outline, and the border
   doesn't move.
-- **Segmented control**: a soft-surface track, with the active option raised out of it as a
-  white card. When space runs out it moves under its label and then stacks its own options,
+- **Segmented control**: a soft-surface track, with the active option as a surface tile
+  ringed in 1.5 px tide teal, which keeps 3:1 against the track in both themes. In forced
+  colours, which drop the ring, a 2 px `Highlight` outline marks it instead. When space runs out it moves under its label and then stacks its own options,
   rather than swapping its words for icons.
 - **Switch**: muted-ink border and thumb on soft surface when off; deep-tide fill and
   white thumb when on.
@@ -504,7 +505,8 @@ The privacy and accessibility statements open from Settings > About, as drill-in
 say "In English" in the other languages. They render inside the shell: the header names the
 page, Settings stays the active tab, and a "‹ Settings" link at the top goes back without a
 reload. The Markdown sits on one card, in the type scale: `xl` and `lg` headings at 600,
-body at 1.5 line height. There is no footer on any screen.
+body at 1.5 line height, all in full ink: paragraphs and list items read as one text. There
+is no footer on any screen.
 
 ## Do's and Don'ts
 
@@ -513,6 +515,8 @@ body at 1.5 line height. There is no footer on any screen.
 - **Do** base responsive changes on the shell container, not the viewport.
 - **Do** take type sizes and radii from the tokens. A new value needs a new token.
 - **Do** respect `prefers-reduced-motion` through the `a11y` layer.
+- **Do** put every `:hover` style inside `@media (hover: hover)`. A tap leaves hover stuck
+  on a touch screen, where it would read as the selected state.
 
 ### Don't
 

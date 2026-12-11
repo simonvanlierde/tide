@@ -77,3 +77,81 @@ test("the About chevrons line up with the first line of their row", async ({ pag
   expect(new Set(rows.map((r) => r.right)).size).toBe(1);
   for (const r of rows) expect(r.mid).toBeLessThan(18);
 });
+
+// WCAG 2.1 relative luminance of an rgb()/rgba() string, alpha composited over `under`.
+function luminance(color: string, under = [255, 255, 255]): number {
+  const [r, g, b, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  const mixed = [r, g, b].map((c, i) => (c ?? 0) * a + (under[i] ?? 0) * (1 - a));
+  const [lr, lg, lb] = mixed.map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * (lr ?? 0) + 0.7152 * (lg ?? 0) + 0.0722 * (lb ?? 0);
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the chosen segmented option stands out from its track (${theme})`, async ({ page }) => {
+    await seedAppState(page, "en", { theme });
+    await openApp(page, "/settings");
+    const { track, indicator } = await page
+      .locator(".segmented")
+      .first()
+      .evaluate((el) => {
+        const active = el.querySelector(".segmented__option.is-active");
+        if (!active) throw new Error("no active option");
+        const style = getComputedStyle(active);
+        // An inset ring is the indicator when there is one; otherwise the option's own fill.
+        const ring = style.boxShadow.includes("inset") ? style.boxShadow.match(/rgba?\([^)]*\)/)?.[0] : undefined;
+        return { track: getComputedStyle(el).backgroundColor, indicator: ring ?? style.backgroundColor };
+      });
+    const trackRgb = (track.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const [hi, lo] = [luminance(indicator, trackRgb), luminance(track)].sort((x, y) => y - x);
+    expect(((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)).toBeGreaterThanOrEqual(3);
+  });
+}
+
+// Forced colours drop box-shadow, so the ring needs an outline in its place.
+test("the chosen segmented option keeps a mark in forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await seedAppState(page, "en");
+  await openApp(page, "/settings");
+  const outline = await page
+    .locator(".segmented .segmented__option.is-active")
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };
+    });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+});
+
+// A tap leaves :hover stuck on a touch screen, so a hover look there reads as a state.
+test("every hover style applies only on devices that hover", async ({ page }) => {
+  await seedAppState(page, "en");
+  const ungated = new Set<string>();
+  let hoverRules = 0;
+  for (const path of ["/", "/calendar", "/settings", "/privacy"]) {
+    await openApp(page, path);
+    const found = await page.evaluate(() => {
+      const out: { selector: string; gated: boolean }[] = [];
+      const walk = (rules: CSSRuleList, gated: boolean) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSStyleRule && rule.selectorText.includes(":hover")) {
+            out.push({ selector: rule.selectorText, gated });
+          }
+          if ("cssRules" in rule) {
+            const hover = rule instanceof CSSMediaRule && rule.conditionText.includes("(hover: hover)");
+            walk((rule as CSSGroupingRule).cssRules, gated || hover);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
+      return out;
+    });
+    hoverRules += found.length;
+    for (const rule of found) if (!rule.gated) ungated.add(rule.selector);
+  }
+  expect(hoverRules).toBeGreaterThan(0);
+  expect([...ungated]).toEqual([]);
+});

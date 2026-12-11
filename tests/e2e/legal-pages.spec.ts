@@ -45,3 +45,16 @@ for (const [href] of PAGES) {
     await expect(page.locator(`a[href="${BASE}"]`).first()).toBeVisible();
   });
 }
+
+// One reading surface, one body colour: grey paragraphs between ink bullets read as two kinds of text.
+for (const [href] of PAGES) {
+  test(`${href} sets paragraphs and list items in one colour`, async ({ page }) => {
+    await page.goto(href);
+    const article = page.locator("article");
+    await expect(article.locator("li").first()).toBeVisible();
+    const colours = await article
+      .locator("p, li")
+      .evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).color))]);
+    expect(colours).toHaveLength(1);
+  });
+}

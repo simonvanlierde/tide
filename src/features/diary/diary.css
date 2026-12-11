@@ -22,11 +22,17 @@
       border-color 160ms ease,
       color 160ms ease;
   }
-  .details-button:hover,
   .details-button[aria-expanded="true"] {
     border-color: var(--tide);
     color: var(--tide-strong);
     background: var(--tide-tint);
+  }
+  @media (hover: hover) {
+    .details-button:hover {
+      border-color: var(--tide);
+      color: var(--tide-strong);
+      background: var(--tide-tint);
+    }
   }
   .details-button:focus-visible {
     outline: 2px solid var(--tide);
@@ -92,9 +98,11 @@
       border-color 160ms ease,
       color 160ms ease;
   }
-  .diary-chip:hover:not(:disabled) {
-    border-color: var(--tide);
-    color: var(--tide-strong);
+  @media (hover: hover) {
+    .diary-chip:hover:not(:disabled) {
+      border-color: var(--tide);
+      color: var(--tide-strong);
+    }
   }
   .diary-chip[aria-pressed="true"] {
     border-color: var(--tide);

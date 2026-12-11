@@ -8,27 +8,27 @@ criterion, and link it from the status sentence.
 
 # Accessibility statement
 
-This page covers tide at [tide.duinlab.nl](https://tide.duinlab.nl). Simon van Lierde builds tide
+This page covers Tide at [tide.duinlab.nl](https://tide.duinlab.nl). Simon van Lierde builds Tide
 and is responsible for this page.
 
-## Using tide
+## Using Tide
 
 You can:
 
-- use tide on a screen 320 px wide without scrolling sideways;
-- choose a dark theme in Settings, or let tide follow your device;
-- use tide in English, German, Spanish, French or Dutch;
+- use Tide on a screen 320 px wide without scrolling sideways;
+- choose a dark theme in Settings, or let Tide follow your device;
+- use Tide in English, German, Spanish, French or Dutch;
 - turn off animations with your device's reduced-motion setting.
 
-## How accessible tide is
+## How accessible Tide is
 
-tide aims to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA, the usual standard for
+Tide aims to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA, the usual standard for
 accessible websites.
 
 Its conformance is **not assessed** beyond the tested browser sample. The
 [repository self-assessment](https://github.com/simonvanlierde/tide/blob/main/docs/accessibility-assessment.md)
 records all 55 level A and AA criteria: 42 pass in that sample and 13 do not apply.
-These results do not establish WCAG conformance. No outside expert has tested tide.
+These results do not establish WCAG conformance. No outside expert has tested Tide.
 
 ## Known problems
 
@@ -37,17 +37,17 @@ apps on physical devices still need testing. These gaps limit what we can say ab
 
 ## Tell us about a problem
 
-If any part of tide is hard or impossible for you to use, email
+If any part of Tide is hard or impossible for you to use, email
 [code@duinlab.nl](mailto:code@duinlab.nl). Tell us what you tried to do, what happened, and which
 browser and assistive technology you use, if any. If you have a GitHub account, you can also
 [open an issue](https://github.com/simonvanlierde/tide/issues/new).
 
-We'll reply within 10 working days. If you need something from tide in another format, ask and
+We'll reply within 10 working days. If you need something from Tide in another format, ask and
 we'll send it.
 
 ## How we check
 
-These automatic checks run on every proposed change to tide:
+These automatic checks run on every proposed change to Tide:
 
 - [axe-core](https://github.com/dequelabs/axe-core) scans every page, in the light and the dark
   theme, for WCAG 2.0, 2.1 and 2.2 level A and AA problems and axe's best practices.
@@ -72,7 +72,7 @@ are in [tests/e2e](https://github.com/simonvanlierde/tide/tree/main/tests/e2e).
   1280 CSS pixels. Responsive tests also cover all five languages at widths from 280 to 430 pixels.
 
 No physical device, screen reader, speech input or switch hardware was available for this review.
-Simulated keyboard input and browser semantics do not replace those checks. tide needs HTML, CSS
+Simulated keyboard input and browser semantics do not replace those checks. Tide needs HTML, CSS
 and JavaScript to work.
 
 ## About this statement

@@ -13,8 +13,8 @@ import { BASE } from "./base";
 // "Fully conformant" needs a full external audit: allow it only once one is done.
 const STATUS = /^Its conformance is (not assessed|partially conformant|non-conformant)\b/i;
 const SECTIONS = [
-  "Using tide",
-  "How accessible tide is",
+  "Using Tide",
+  "How accessible Tide is",
   "Known problems",
   "Tell us about a problem",
   "How we check",
