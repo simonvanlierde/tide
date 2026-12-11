@@ -282,8 +282,8 @@
     .day-editor[data-floating="true"] {
       position: fixed;
       z-index: 3;
-      inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-      bottom: var(--day-editor-bottom, calc(5rem + env(safe-area-inset-bottom)));
+      inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+      bottom: var(--day-editor-bottom, calc(5rem + env(safe-area-inset-bottom, 0px)));
       display: flex;
       flex-direction: column;
       gap: 0;
@@ -324,7 +324,7 @@
 @layer shell {
   @media (max-width: 600px) and (min-height: 480px) {
     .app-shell:has(.day-editor[data-floating="true"]) .app-main {
-      padding-bottom: calc(46px + 3rem + env(safe-area-inset-bottom) + var(--day-editor-height, 0px) + 16px);
+      padding-bottom: calc(46px + 3rem + env(safe-area-inset-bottom, 0px) + var(--day-editor-height, 0px) + 16px);
     }
   }
 }

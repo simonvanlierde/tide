@@ -2,7 +2,7 @@
   html {
     background-color: var(--bg-bottom);
     /* Keep keyboard-focused controls above the fixed navigation. */
-    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
   @media (min-width: 601px) {
     html {
