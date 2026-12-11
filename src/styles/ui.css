@@ -976,8 +976,8 @@
     padding-top: 0;
   }
 
-  /* As tall as the count buttons, so two switch rows in a row keep apart
-     each switch's 46px hit area. */
+  /* As tall as the count buttons, so each switch keeps at least a 44px-tall
+     hit area when two switch rows stack. */
   .settings-row--switch.calendar-export__row {
     align-items: center;
     min-height: 44px;

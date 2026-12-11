@@ -95,8 +95,9 @@ export function buildCalendar(
   { today, fertility, alarm: remind, rangeDays, words, now, calendarId }: CalendarOptions,
 ): string {
   const stamp = `${now.toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
-  // Rises with every export, so a calendar takes the newer copy of an event.
-  const sequence = Math.floor(now.getTime() / 60_000);
+  // Seconds since 2025, so it rises between exports in the same minute and stays
+  // above the minute count older files used (int32 lasts until about 2093).
+  const sequence = Math.floor((now.getTime() - Date.UTC(2025, 0, 1)) / 1000);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

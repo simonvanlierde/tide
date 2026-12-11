@@ -39,6 +39,16 @@ function build(fertility: boolean, alarm = false) {
   });
 }
 
+const OPTIONS = {
+  today: "2026-04-20",
+  fertility: false,
+  alarm: false,
+  rangeDays: 0,
+  words: WORDS,
+  now: NOW,
+  calendarId: CALENDAR_ID,
+} as const;
+
 const vevents = (ics: string) => ics.split("BEGIN:VEVENT").slice(1);
 
 describe("buildCalendar", () => {
@@ -59,7 +69,7 @@ describe("buildCalendar", () => {
         "BEGIN:VEVENT",
         `UID:period-4-${CALENDAR_ID}@tide.duinlab.nl`,
         "DTSTAMP:20260420T093015Z",
-        `SEQUENCE:${Math.floor(NOW.getTime() / 60_000)}`,
+        `SEQUENCE:${Math.floor((NOW.getTime() - Date.UTC(2025, 0, 1)) / 1000)}`,
         // 04-27 through 05-01: the most likely day ± 2, DTEND exclusive.
         "DTSTART;VALUE=DATE:20260427",
         "DTEND;VALUE=DATE:20260502",
@@ -98,6 +108,20 @@ describe("buildCalendar", () => {
     for (const e of fertile) {
       expect(e).not.toContain("VALARM");
     }
+  });
+
+  it("raises SEQUENCE between exports a second apart, above the old minute count", () => {
+    const sequence = (now: Date) =>
+      Number(
+        buildCalendar(CYCLES, { ...OPTIONS, now })
+          .match(/^SEQUENCE:(\d+)$/m)
+          ?.at(1),
+      );
+    const later = new Date(NOW.getTime() + 1000);
+
+    expect(sequence(later)).toBeGreaterThan(sequence(NOW));
+    // Files already exported counted minutes; a newer file must still win.
+    expect(sequence(NOW)).toBeGreaterThan(Math.floor(NOW.getTime() / 60_000));
   });
 
   it("keeps the same UIDs whatever the range or reminder", () => {
@@ -146,7 +170,7 @@ describe("buildCalendar", () => {
       [
         `UID:fertile-5-${CALENDAR_ID}@tide.duinlab.nl`,
         "DTSTAMP:20260420T093015Z",
-        `SEQUENCE:${Math.floor(NOW.getTime() / 60_000)}`,
+        `SEQUENCE:${Math.floor((NOW.getTime() - Date.UTC(2025, 0, 1)) / 1000)}`,
         "DTSTART;VALUE=DATE:20260508",
         "DTEND;VALUE=DATE:20260515",
         "SUMMARY:Fertile window",
