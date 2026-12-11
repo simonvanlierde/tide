@@ -95,7 +95,7 @@ in the same file.
 
 Cloudflare hosts `dist/` with the headers in `public/_headers`.
 [Deploy](../DEVELOPMENT.md#deploy) describes the Worker.
-The Content-Security-Policy limits app requests to this origin. Cloudflare can also instruct the browser
+The Content-Security-Policy limits app requests to this origin. It also enforces Trusted Types, so a plain string never reaches `innerHTML` or a script URL. Cloudflare can also instruct the browser
 to send network error reports, as the [privacy statement](privacy.md#what-our-host-sees) explains.
 
 ## Tests

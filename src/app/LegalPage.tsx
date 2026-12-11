@@ -7,7 +7,14 @@ import { AppIcon } from "../ui/icons";
 import { type LegalPageEntry, SITE_TITLE } from "./LegalPages";
 import { followAppLink } from "./links";
 
-const HTML: Record<string, string> = { "/accessibility": accessibility, "/privacy": privacy };
+// Under the CSP's Trusted Types, innerHTML takes only a policy's output. This module-private
+// policy wraps the two build-time pages above and nothing else.
+const legal = window.trustedTypes?.createPolicy("tide-legal", { createHTML: (html) => html });
+const trusted = (html: string) => legal?.createHTML(html) ?? html;
+const HTML: Record<string, string | TrustedHTML> = {
+  "/accessibility": trusted(accessibility),
+  "/privacy": trusted(privacy),
+};
 
 // Its own chunk: the pages' text is not needed to run the app, and would take the
 // main chunk over the bundle budget.
