@@ -15,7 +15,7 @@ import {
 } from "../../state/provider";
 import { useToday } from "../../state/useToday";
 import { AppIcon } from "../../ui/icons";
-import { differenceInDays, formatShortDate } from "../../utils/date";
+import { differenceInDays, formatMonthDay, formatShortDate } from "../../utils/date";
 import { DetailsButton } from "../diary/DailyDetails";
 import { DayEditor } from "../log/DayEditor";
 import { LogAction } from "../log/LogAction";
@@ -169,6 +169,15 @@ export function TodayScreen(props: TodayScreenProps) {
           today={today}
         />
       )}
+      {/* The range sits under the dial's date; while bleeding the dial shows no date, so neither does this. */}
+      {explanation && forecast.phaseLabel !== "menstrual" ? (
+        <p className="today-screen__note">
+          {t("today.range", {
+            from: formatMonthDay(explanation.range.from, locale),
+            to: formatMonthDay(explanation.range.to, locale),
+          })}
+        </p>
+      ) : null}
       {forecast.estimateMode !== "insufficient" && learningNote ? (
         <p className="today-screen__note">{learningNote}</p>
       ) : null}

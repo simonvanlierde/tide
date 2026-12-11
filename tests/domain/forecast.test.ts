@@ -1,6 +1,12 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FERTILE_WINDOW_END, forecast, getExpectedCycles, getPastOvulationDates } from "../../src/domain/cycle";
+import {
+  explainForecast,
+  FERTILE_WINDOW_END,
+  forecast,
+  getExpectedCycles,
+  getPastOvulationDates,
+} from "../../src/domain/cycle";
 import type { IsoDate } from "../../src/domain/types";
 import { addDays, differenceInDays, formatIsoDate } from "../../src/utils/date";
 import { startsEndingOn } from "../support/cycles";
@@ -363,6 +369,13 @@ describe("forecast properties", () => {
         if (f.cycleStart !== null && f.nextPeriod.date !== null) {
           expect(f.nextPeriod.date > f.cycleStart).toBe(true);
           expect(f.cycleStart <= today).toBe(true);
+          // Every estimate gets a range around the unchanged date, at least the table's width.
+          const range = explainForecast(f)?.range;
+          expect(range).toMatchObject({
+            from: addDays(f.nextPeriod.date, -(range?.days ?? 0)),
+            to: addDays(f.nextPeriod.date, range?.days ?? 0),
+          });
+          expect(range?.days).toBeGreaterThanOrEqual(Math.max(range?.tableDays ?? 0, 3));
         }
         if (f.cycleDay !== null) {
           expect(f.cycleDay).toBeGreaterThanOrEqual(1);

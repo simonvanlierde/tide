@@ -1,4 +1,5 @@
 import { addDays, differenceInDays } from "../utils/date";
+import { RANGE_HALF_WIDTH_DAYS } from "./rangeTable";
 import type { CycleStats, CycleSummary, DayEstimate, Forecast, IsoDate } from "./types";
 
 export const DEFAULT_CYCLE_LENGTH = 28;
@@ -362,8 +363,11 @@ export interface ForecastExplanation {
   nextPeriod: IsoDate;
   /** Standard deviation of those lengths; null below two cycles. */
   spreadDays: number | null;
-  /** Next period ± the spread rounded up to whole days; null without a spread. */
-  range: { from: IsoDate; to: IsoDate } | null;
+  /**
+   * The 80% range: next period ± `days`, the larger of the unrounded spread rounded up and
+   * `tableDays`, the RANGE_HALF_WIDTH_DAYS row for the completed cycles behind the estimate.
+   */
+  range: { from: IsoDate; to: IsoDate; days: number; tableDays: number };
   /** Only with fertility estimates on. */
   fertility: {
     ovulation: IsoDate;
@@ -384,7 +388,9 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
   }
   const lengths = f.stats.recentCycleLengths;
   const spread = f.stats.variabilityDays;
-  const halfRange = spread === null ? null : Math.ceil(spread);
+  const tableDays = RANGE_HALF_WIDTH_DAYS.findLast((row) => row.minCycles <= f.stats.cyclesTracked)?.days ?? 0;
+  // The 1e-9 keeps float noise in an exact spread (4.0000000001) from adding a day.
+  const days = Math.max(lengths.length >= 2 ? Math.ceil(standardDeviation(lengths) - 1e-9) : 0, tableDays);
   const ovulation = f.ovulationDate;
   return {
     cycleLengths: lengths,
@@ -393,13 +399,7 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
     lastStart: f.cycleStart,
     nextPeriod: f.nextPeriod.date,
     spreadDays: spread,
-    range:
-      halfRange === null || halfRange === 0
-        ? null
-        : {
-            from: addDays(f.nextPeriod.date, -halfRange),
-            to: addDays(f.nextPeriod.date, halfRange),
-          },
+    range: { from: addDays(f.nextPeriod.date, -days), to: addDays(f.nextPeriod.date, days), days, tableDays },
     fertility:
       ovulation === null
         ? null

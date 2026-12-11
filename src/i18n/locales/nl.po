@@ -200,6 +200,9 @@ msgstr "{n, plural, one {Eisprong over {n} dag} other {Eisprong over {n} dagen}}
 msgid "today.learningFallback"
 msgstr "Tide rekent met een standaardcyclus van 28 dagen tot het een paar van je cycli heeft gezien."
 
+msgid "today.range"
+msgstr "Meestal tussen {from} en {to}."
+
 msgid "today.learningInsufficient"
 msgstr "Log je menstruatie om een voorspelling te zien."
 

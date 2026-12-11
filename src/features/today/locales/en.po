@@ -21,13 +21,16 @@ msgid "explain.next"
 msgstr "Your last period started {start}. Adding {cycle} days gives {date}."
 
 msgid "explain.range"
-msgstr "{count, plural, one {Past variation: about {spread} day. Estimated range: {from} to {to}. Your period may start outside it.} other {Past variation: about {spread} days. Estimated range: {from} to {to}. Your period may start outside it.}}"
+msgstr "Usual range: {from} to {to}, {days} days either side. Your period can still start outside it."
 
-msgid "explain.noRange"
-msgstr "A range needs at least two full cycles that are not marked incomplete."
+msgid "explain.rangeFit"
+msgstr "In a backtest on real cycle records, about 8 in 10 periods started within {table} days of the estimate for people with a similar number of logged cycles."
 
-msgid "explain.sameLength"
-msgstr "Your recent cycles were all the same length, so there is no range."
+msgid "explain.rangeSpread"
+msgstr "Your own cycles vary more than that (about {spread} days), so the range follows your variation."
+
+msgid "explain.rangeLink"
+msgstr "How the range was tested"
 
 msgid "explain.ovulation"
 msgstr "Ovulation is estimated {luteal} days before that: {date}."

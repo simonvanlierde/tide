@@ -59,6 +59,19 @@ describe("TodayScreen", () => {
     expect(screen.getByLabelText(/how fertility is estimated/i)).toBeInTheDocument();
   });
 
+  it("shows the 80% range under the estimate", () => {
+    // One full cycle: Apr 30 ± 5 days.
+    renderToday("2026-04-18");
+
+    expect(screen.getByText("Usually between Apr 25 and May 5.")).toBeInTheDocument();
+  });
+
+  it("drops the range while bleeding, when the dial shows no date", () => {
+    renderToday("2026-04-03");
+
+    expect(screen.queryByText(/usually between/i)).not.toBeInTheDocument();
+  });
+
   it("shows the ovulation estimate in the fertility fact", () => {
     renderToday("2026-04-18");
 
@@ -337,6 +350,8 @@ describe("TodayScreen", () => {
     renderToday("2026-04-21", createLearningCycleState());
 
     expect(screen.getByText(/using a typical 28-day cycle until tide has seen/i)).toBeInTheDocument();
+    // Cold start still gets a range: May 17 ± 6 days.
+    expect(screen.getByText("Usually between May 11 and May 23.")).toBeInTheDocument();
   });
 
   it("prompts to log inside the reminder window", () => {

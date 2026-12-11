@@ -173,7 +173,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         evaluationSha256,
         sampleSha256: hash(JSON.stringify(cases)),
         limitations:
-          "Synthetic stress cases, not population accuracy or clinical validation. Follow-up has no new logs. Ranges describe variation, not calibrated probability. No estimator tuning. Paired cases are correlated, not independent participants.",
+          "Synthetic stress cases, not population accuracy or clinical validation. Follow-up has no new logs. Ranges are the app's 80% ranges, fitted on real cycles; this sample does not test their calibration. No estimator tuning. Paired cases are correlated, not independent participants.",
         cutoffDays: CUTOFFS,
         ...metrics,
       },

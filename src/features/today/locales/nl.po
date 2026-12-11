@@ -21,13 +21,16 @@ msgid "explain.next"
 msgstr "Je laatste menstruatie begon op {start}. Plus {cycle} dagen geeft {date}."
 
 msgid "explain.range"
-msgstr "{count, plural, one {Eerdere variatie: ongeveer {spread} dag. Geschatte marge: {from} tot {to}. Je menstruatie kan ook daarbuiten beginnen.} other {Eerdere variatie: ongeveer {spread} dagen. Geschatte marge: {from} tot {to}. Je menstruatie kan ook daarbuiten beginnen.}}"
+msgstr "Gebruikelijke marge: {from} tot {to}, {days} dagen aan elke kant. Je menstruatie kan ook daarbuiten beginnen."
 
-msgid "explain.noRange"
-msgstr "Voor een marge zijn minstens twee volledige cycli nodig die niet als onvolledig zijn gemarkeerd."
+msgid "explain.rangeFit"
+msgstr "In een test met echte cyclusgegevens begonnen ongeveer 8 op de 10 menstruaties binnen {table} dagen van de schatting, bij mensen met ongeveer evenveel gelogde cycli."
 
-msgid "explain.sameLength"
-msgstr "Je laatste cycli waren allemaal even lang, dus er is geen marge."
+msgid "explain.rangeSpread"
+msgstr "Je eigen cycli variëren meer (ongeveer {spread} dagen), dus de marge volgt jouw variatie."
+
+msgid "explain.rangeLink"
+msgstr "Hoe de marge is getest"
 
 msgid "explain.ovulation"
 msgstr "De eisprong wordt {luteal} dagen daarvoor geschat: {date}."

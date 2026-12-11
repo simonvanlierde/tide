@@ -128,25 +128,22 @@ seven days; that is an evaluation threshold, not a clinical definition.
 
 | Earlier completed cycles | Predictions | 90th-percentile error | Error >7 days | Displayed ranges | Target inside range | Mean range width |
 |---|---|---|---|---|---|---|
-| All | 3,144 | 7 d | 9.4% | 1,780 | 69.0% | 6.9 d |
-| None | 732 | 9 d | 14.6% | None | — | — |
-| 1+ | 2,412 | 6 d | 7.8% | 1,780 | 69.0% | 6.9 d |
-| 6+ | 580 | 4 d | 3.3% | 579 | 78.4% | 6.8 d |
-| Recent standard deviation ≥5 days | 173 | 17 d | 30.6% | 173 | 76.3% | 21.3 d |
+| All | 3,144 | 7 d | 9.4% | 3,144 | 84.2% | 10.7 d |
+| None | 732 | 9 d | 14.6% | 732 | 83.1% | 13.0 d |
+| 1+ | 2,412 | 6 d | 7.8% | 2,412 | 84.5% | 10.0 d |
+| 6+ | 580 | 4 d | 3.3% | 580 | 87.1% | 8.4 d |
+| Recent standard deviation ≥5 days | 173 | 17 d | 30.6% | 173 | 76.3% | 21.4 d |
 
 The last row describes earlier recorded variation, not a diagnosed condition or a distinct population.
-Range coverage uses only predictions for which the app displays a range. No range is displayed with
-fewer than two completed cycles or with zero recent variation. Width counts both end dates.
-
-**These are not calibrated confidence intervals.** The app's range uses recent standard deviation;
-it does not promise an 80%, 90% or 95% chance of containing the next start. Even in this selected
-cohort, a wider band can remain wrong and become too broad to help with planning. Do not use this
-coverage figure as a guarantee for an individual or another population.
+Every prediction now gets a range, from [Calibrated ranges](#calibrated-ranges) below. Width counts
+both end dates. This table mixes the development group, which the range was fitted on, with the
+holdout group, so its coverage runs a little high. The holdout figures below are the fair test.
+Before the calibrated range, 1,780 of the 3,144 predictions got a range of ± the recent standard
+deviation, and 69.0% of those contained the next start.
 
 ## Calibrated ranges
 
-The script also fits a range that aims to contain the next start 80% of the time. The app does not
-show this range yet. The fitted table is `RANGE_HALF_WIDTH_DAYS` in `src/domain/rangeTable.ts`,
+The app shows a range that aims to contain the next start 80% of the time. The fitted table is `RANGE_HALF_WIDTH_DAYS` in `src/domain/rangeTable.ts`,
 and the script stops if a fresh fit on the development group disagrees with it.
 
 The method is split conformal prediction. For each history length, sort the development group's
@@ -164,17 +161,19 @@ part in the fit and is scored once, after the table is fixed.
 
 The table only holds on average. In the development group, people whose recent standard deviation
 is 5 days or more get **46.6%** coverage (n = 131). A second rule widens the range for them:
-half-width = the larger of the stratum's q and the recent standard deviation rounded up. On
-development that lifts the group to 76.3%, at a mean width of 20.6 days. The holdout then checks it.
+half-width = the larger of the stratum's q and the recent standard deviation rounded up. This is
+the rule the app uses (`explainForecast` in `src/domain/cycle.ts`), and the script scores the app's
+own ranges. On development it lifts the group to 76.3%, at a mean width of 20.8 days. The holdout
+then checks it.
 
-| Holdout, larger of q and recent SD | n | Coverage | Mean width |
+| Holdout, the app's range | n | Coverage | Mean width |
 |---|---|---|---|
 | None | 160 | 81.9% | 13.0 d |
 | 1 | 109 | 80.7% | 11.0 d |
 | 2–5 | 287 | 83.6% | 10.3 d |
 | 6+ | 138 | 84.1% | 9.3 d |
 | All | 694 | 82.9% | 10.8 d |
-| Recent standard deviation ≥5 days | 42 | 76.2% | 23.3 d |
+| Recent standard deviation ≥5 days | 42 | 76.2% | 23.4 d |
 
 On holdout, the larger-of rule keeps every history length within 4.1 points of 80%. It lifts the
 irregular group from 52.4% with the table alone to 76.2%, at the cost of width. These figures are fitted on one study's cycles from

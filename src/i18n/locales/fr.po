@@ -200,6 +200,9 @@ msgstr "{n, plural, one {Ovulation dans {n} jour} other {Ovulation dans {n} jour
 msgid "today.learningFallback"
 msgstr "Tide utilise un cycle type de 28 jours jusqu’à ce qu’il connaisse quelques-uns de tes cycles."
 
+msgid "today.range"
+msgstr "En général entre le {from} et le {to}."
+
 msgid "today.learningInsufficient"
 msgstr "Enregistre tes règles pour voir une prévision."
 

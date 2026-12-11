@@ -21,13 +21,16 @@ msgid "explain.next"
 msgstr "Tes dernières règles ont commencé le {start}. Plus {cycle} jours donne le {date}."
 
 msgid "explain.range"
-msgstr "{count, plural, one {Variation passée : environ {spread} jour. Plage estimée : du {from} au {to}. Tes règles peuvent commencer en dehors de cette plage.} other {Variation passée : environ {spread} jours. Plage estimée : du {from} au {to}. Tes règles peuvent commencer en dehors de cette plage.}}"
+msgstr "Plage habituelle : du {from} au {to}, {days} jours de chaque côté. Tes règles peuvent commencer en dehors de cette plage."
 
-msgid "explain.noRange"
-msgstr "Une plage demande au moins deux cycles complets qui ne sont pas marqués comme incomplets."
+msgid "explain.rangeFit"
+msgstr "Dans un test sur de vrais relevés de cycles, environ 8 règles sur 10 ont commencé à {table} jours près de l’estimation, chez les personnes ayant enregistré un nombre de cycles similaire."
 
-msgid "explain.sameLength"
-msgstr "Tes derniers cycles avaient tous la même durée, il n’y a donc pas de plage."
+msgid "explain.rangeSpread"
+msgstr "Tes propres cycles varient davantage (environ {spread} jours), donc la plage suit ta variation."
+
+msgid "explain.rangeLink"
+msgstr "Comment la plage a été testée"
 
 msgid "explain.ovulation"
 msgstr "L’ovulation est estimée {luteal} jours avant : le {date}."

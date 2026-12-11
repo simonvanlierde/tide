@@ -49,12 +49,12 @@ it("scores a known forecast error and its inclusive displayed range", () => {
     check(`
     const starts = ['2020-01-01', '2020-01-29', '2020-02-28', '2020-03-31'];
     const periodDays = starts.flatMap(start => Array.from({ length: 5 }, (_, day) => new Date(Date.parse(start) + day * 86400000).toISOString().slice(0, 10)));
-    // Completed lengths 28, 30, 32 predict April 30, with an April 28–May 2 range.
+    // Completed lengths 28, 30, 32 predict April 30, with the 2–5 cycle range of ±4: April 26–May 4.
     const result = await evaluate([{ today: '2020-04-04', target: '2020-05-01', periodDays }]);
     assert.deepEqual(result.overall, {
       n: 1, estimates: 1, declines: 0, declineRate: 0, overdueEstimates: 0,
       maeDays: 1, p90AbsoluteErrorDays: 1, errorsOver7Days: 0, errorsOver7Rate: 0,
-      ranges: 1, coveredTargets: 1, coverage: 1, meanInclusiveWidthDays: 5,
+      ranges: 1, coveredTargets: 1, coverage: 1, meanInclusiveWidthDays: 9,
     });
   `),
   ).toBe("");
@@ -92,7 +92,7 @@ it("calls the production forecast and captures sparse declines at rolling cutoff
     assert.equal(result.strata.length, 288);
     const cold = result.strata.find(row => row.scenario === 'stable' && row.priorCycles === 0 && row.mask === 'clean' && row.cutoff === 'early');
     assert.equal(cold.estimates, 1);
-    assert.equal(cold.ranges, 0);
+    assert.equal(cold.ranges, 1);
     assert(result.strata.some(row => row.cutoff === 'overdue' && row.declines === 1));
     await assert.rejects(evaluate([{ ...generateCases({ count: 1 })[0], target: '1900-01-01' }]), /invalid cutoff/);
   `),

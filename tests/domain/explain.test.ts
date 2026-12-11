@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explainForecast, forecast, getExpectedCycles } from "../../src/domain/cycle";
+import type { IsoDate } from "../../src/domain/types";
+import { addDays } from "../../src/utils/date";
 import { startsEndingOn } from "../support/cycles";
 
 const TODAY = "2026-04-09";
@@ -19,8 +21,8 @@ describe("explainForecast", () => {
       lastStart: "2026-04-01",
       nextPeriod: "2026-04-30",
       spreadDays: 1.7,
-      // ± ceil(1.7) = 2 days
-      range: { from: "2026-04-28", to: "2026-05-02" },
+      // 6+ cycles: ± max(ceil(1.7), 3) = 3 days
+      range: { from: "2026-04-27", to: "2026-05-03", days: 3, tableDays: 3 },
       fertility: null,
     });
   });
@@ -41,7 +43,7 @@ describe("explainForecast", () => {
     });
   });
 
-  it("names the 28-day default and gives no range before a full cycle", () => {
+  it("names the 28-day default and gives the cold-start range before a full cycle", () => {
     const f = forecast({
       today: TODAY,
       periodDays: ["2026-04-01"],
@@ -54,15 +56,39 @@ describe("explainForecast", () => {
       cycleLength: 28,
       nextPeriod: "2026-04-29",
       spreadDays: null,
-      range: null,
+      range: { from: "2026-04-23", to: "2026-05-05", days: 6, tableDays: 6 },
     });
   });
 
-  it("gives no range when every recent cycle was the same length", () => {
-    const periodDays = startsEndingOn("2026-04-01", [28, 28]);
+  // One case per row of RANGE_HALF_WIDTH_DAYS; the point estimate stays the median's.
+  it.each([
+    { lengths: [], next: "2026-04-29", days: 6 },
+    { lengths: [30], next: "2026-05-01", days: 5 },
+    { lengths: [28, 28], next: "2026-04-29", days: 4 },
+    { lengths: [29, 28, 27, 29, 28], next: "2026-04-29", days: 4 },
+    { lengths: [28, 29, 28, 27, 28, 28], next: "2026-04-29", days: 3 },
+  ])("gives ±$days days after $lengths.length full cycles", ({ lengths, next, days }) => {
+    const f = forecast({ today: TODAY, periodDays: startsEndingOn("2026-04-01", lengths), fertility: false });
+
+    expect(f.nextPeriod.date).toBe(next);
+    expect(explainForecast(f)?.range).toEqual({
+      from: addDays(next as IsoDate, -days),
+      to: addDays(next as IsoDate, days),
+      days,
+      tableDays: days,
+    });
+  });
+
+  it("widens to the unrounded spread, rounded up, when it beats the table", () => {
+    // Standard deviation 8.014: shown as 8.0, the range is ±9, wider than the table's ±4.
+    const periodDays = startsEndingOn("2026-04-01", [20, 20, 37]);
     const f = forecast({ today: TODAY, periodDays, fertility: false });
 
-    expect(explainForecast(f)).toMatchObject({ spreadDays: 0, range: null });
+    expect(explainForecast(f)).toMatchObject({
+      nextPeriod: "2026-04-21",
+      spreadDays: 8,
+      range: { from: "2026-04-12", to: "2026-04-30", days: 9, tableDays: 4 },
+    });
   });
 
   it("has nothing to explain without a forecast", () => {
