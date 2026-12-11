@@ -13,14 +13,14 @@ import { assertImportDayCount } from "./transfer";
 // unknown fields and types are skipped, invalid dates are dropped, and odd
 // input yields nothing rather than throwing.
 
-type OtherAppSource = "Clue" | "Flo";
+type OtherAppSource = "Clue" | "Flo" | "drip";
 
 export interface OtherAppImport {
   source: OtherAppSource;
   days: Record<IsoDate, LoggedFlow>;
   /** Records of other kinds (pain, mood, notes...), named as the file names them. Most first. */
   skipped: { kind: string; rows: number }[];
-  /** Bleeding records left out or shortened: no usable date, a future date, or a Flo period over the cap. */
+  /** Records left out or shortened: no usable date, a future date, a Flo period over the cap, or a drip row whose cells do not match its header. */
   ambiguous: number;
 }
 
@@ -195,9 +195,89 @@ function readJson(parsed: unknown, reading: Reading): OtherAppSource | null {
   return null;
 }
 
+// RFC 4180 rows: quoted fields may hold commas, line breaks and doubled quotes.
+// Rows end at a newline outside quotes, less one \r before it: drip leaves a
+// bare \r in a cell unquoted. Null when a quote is still open at the end, as a
+// cut-off file would read its remaining rows as one cell.
+function csvRows(text: string): string[][] | null {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') field += text[++i];
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n") {
+      rows.push([...row, field.endsWith("\r") ? field.slice(0, -1) : field]);
+      row = [];
+      field = "";
+    } else field += c;
+  }
+  if (quoted) return null;
+  if (field || row.length > 0) rows.push([...row, field.endsWith("\r") ? field.slice(0, -1) : field]);
+  return rows;
+}
+
+// A byte-order mark that a spreadsheet app may add on saving.
+const BOM = /^\uFEFF/;
+
+// drip's bleeding.value: 0 spotting, 1 light, 2 medium, 3 heavy.
+const DRIP_FLOW: Record<string, LoggedFlow> = { 0: "spotting", 1: "light", 2: "medium", 3: "heavy" };
+
+// drip's contraception answers (every sex.* column but solo and partner) are never read.
+const isDripContraception = (column: string) =>
+  column.startsWith("sex.") && column !== "sex.solo" && column !== "sex.partner";
+
+// drip CSV export: one row per day, a column per dotted field of drip's day
+// record (temperature.value, bleeding.exclude, mood.happy...), null as an empty
+// cell. Format read from drip's export-to-csv.js and schemas/4.js at
+// gitlab.com/bloodyhealth/drip commit 47f16569 (release 1.2611.27a).
+// Excluded bleeding (bleeding.exclude true) is bleeding drip keeps out of its
+// cycle maths: spotting is its Tide counterpart. Every other field group with
+// something in it (false is drip's unticked box) is a skipped record of that kind.
+function readDripCsv(text: string, reading: Reading): OtherAppSource | null {
+  const [header = [], ...rows] = csvRows(text.replace(BOM, "")) ?? [];
+  const date = header.indexOf("date");
+  const value = header.indexOf("bleeding.value");
+  if (date < 0 || value < 0) {
+    return null;
+  }
+  const exclude = header.indexOf("bleeding.exclude");
+  const others = header.flatMap((column, i) =>
+    column.startsWith("bleeding.") || i === date || isDripContraception(column)
+      ? []
+      : [{ kind: column.split(".")[0] ?? column, i }],
+  );
+  for (const row of rows) {
+    // A blank line holds nothing; a row whose cells do not line up with the header is unreadable.
+    if (row.length === 1 && row[0] === "") continue;
+    if (row.length !== header.length) {
+      reading.ambiguous++;
+      continue;
+    }
+    const flow = row[value] ?? "";
+    if (flow) {
+      addDay(reading, row[date], row[exclude]?.toLowerCase() === "true" ? "spotting" : (DRIP_FLOW[flow] ?? null));
+    }
+    for (const kind of new Set(
+      others.filter(({ i }) => row[i] && row[i].toLowerCase() !== "false").map((other) => other.kind),
+    )) {
+      skip(reading, kind);
+    }
+  }
+  return "drip";
+}
+
 // Readers for exports that are not JSON (CSV). Each returns its source, having
 // filled the reading, or null for a file it does not recognise.
-const TEXT_READERS: ((text: string, reading: Reading) => OtherAppSource | null)[] = [];
+const TEXT_READERS: ((text: string, reading: Reading) => OtherAppSource | null)[] = [readDripCsv];
 
 // Recognise the file by its shape and read its bleeding days. Returns null for
 // anything that is not an export Tide reads, or one with no days in it, and

@@ -159,7 +159,7 @@ test("Today's import link lands on the Import button", async ({ page }) => {
     exact: true,
   });
   await expect(importButton).toBeFocused();
-  // Someone coming from Clue or Flo can see this is their way in.
+  // Someone coming from Clue, Flo or drip can see this is their way in.
   await expect(importButton).toHaveAccessibleDescription(translate("en", "settings.importSources"));
   // Fertility estimates stay off until asked for.
   await expect(page.getByRole("switch", { name: translate("en", "settings.showFertility") })).not.toBeChecked();

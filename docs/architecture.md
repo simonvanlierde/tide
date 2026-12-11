@@ -59,7 +59,7 @@ and the forecast explainer's lazy chunk, so every language works offline.
    the next period and, if the user turned it on, the fertile window.
    [How predictions work](predictions.md) has the rules and numbers.
 4. Settings → Data uses `src/data/transfer.ts` to save a JSON backup and to read one back, and
-   `src/data/otherApps.ts` to read Clue and Flo exports. A Tide backup replaces the state, and
+   `src/data/otherApps.ts` to read Clue, Flo and drip exports. A Tide backup replaces the state, and
    includes daily symptoms, mood and notes. Bleeding days from another app are merged under
    the ones already logged; these imports leave daily details unchanged.
 5. When another tab or the installed app saves, or the page comes back to the foreground, the
