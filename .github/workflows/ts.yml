@@ -225,13 +225,14 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # The one e2e check name, which production waits on. A docs-only pull request skips the
-  # shards and this job alike, as before; any other shard result but success fails it.
+  # The one e2e check name, which production waits on. A docs-only or draft pull request
+  # skips the shards and this job alike, as before; any other shard result but success fails it.
   e2e:
     name: e2e (chromium)
     needs: [playwright, e2e-shard]
-    if: ${{ !cancelled() && needs.playwright.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.playwright.result == 'success' && needs.playwright.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
+    permissions: {}
     timeout-minutes: 5
     steps:
       - env:
