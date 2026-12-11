@@ -70,6 +70,8 @@ export interface Forecast extends CycleSummary {
 export interface CycleStats {
   /** Completed cycles included in the estimate; incomplete logs are excluded. */
   cyclesTracked: number;
+  /** Periods that have ended, which the period length is learned from. */
+  periodsTracked: number;
   /** The recent completed cycle lengths the estimate uses, oldest first. */
   recentCycleLengths: number[];
   /**

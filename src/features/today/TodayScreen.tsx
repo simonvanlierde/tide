@@ -77,6 +77,7 @@ export function TodayScreen(props: TodayScreenProps) {
     setEditorSection("bleeding");
   };
   const isTodayLogged = today in state.intensityByDay;
+  const hasHistory = Object.keys(state.intensityByDay).length > 0;
   const reminderState = getReminderState({
     today,
     nextPeriodDate: forecast.nextPeriod.date,
@@ -140,25 +141,28 @@ export function TodayScreen(props: TodayScreenProps) {
         }
       }}
     >
+      {/* With no cycle yet, the heading is the prompt the dial shows. */}
       <h1 className="visually-hidden">
-        {t("today.srCycleDay", {
-          day: forecast.cycleDay ?? t("common.unknown"),
-          phase: getPhaseWord(t, forecast.phaseLabel),
-        })}
+        {forecast.phaseLabel === "unknown"
+          ? learningNote
+          : t("today.srCycleDay", {
+              day: forecast.cycleDay ?? t("common.unknown"),
+              phase: t(`phase.${forecast.phaseLabel}`),
+            })}
       </h1>
       {/* The dial shows the estimate, but a slider's content is not read out. */}
-      <p className="visually-hidden">
-        {estimate
-          ? `${estimate.value}, ${estimate.date}`
-          : forecast.estimateMode === "insufficient"
-            ? learningNote
-            : null}
-      </p>
+      <p className="visually-hidden">{estimate ? `${estimate.value}, ${estimate.date}` : null}</p>
 
       {showOnboarding && forecast.estimateMode === "insufficient" ? null : (
         <CycleDial
           forecast={forecast}
-          phaseLabel={isOverdue ? t("phaseLine.late") : getPhaseLine(t, forecast.phaseLabel)}
+          phaseLabel={
+            isOverdue
+              ? t("phaseLine.late")
+              : forecast.phaseLabel === "unknown"
+                ? (learningNote ?? "")
+                : t(`phaseLine.${forecast.phaseLabel}`)
+          }
           estimate={estimate}
           prompt={forecast.estimateMode === "insufficient" ? learningNote : null}
           intensityByDay={state.intensityByDay}
@@ -202,7 +206,7 @@ export function TodayScreen(props: TodayScreenProps) {
                 aside={details}
               />
             )}
-            {!readOnly && Object.keys(state.intensityByDay).length === 0 ? (
+            {!readOnly && !hasHistory ? (
               <a className="text-action today-screen__past-period" href="/calendar" onClick={followAppLink}>
                 <AppIcon icon={CalendarRange} className="text-action__icon" />
                 {t("calendar.logRange")}
@@ -246,10 +250,12 @@ export function TodayScreen(props: TodayScreenProps) {
           </dl>
         )}
 
-        <button ref={insightsButton} type="button" className="fact-list__more" onClick={openInsights}>
-          {t("today.cycleInsights")}
-          <AppIcon icon={ChevronRight} className="fact-list__more-icon" />
-        </button>
+        {hasHistory ? (
+          <button ref={insightsButton} type="button" className="fact-list__more" onClick={openInsights}>
+            {t("today.cycleInsights")}
+            <AppIcon icon={ChevronRight} className="fact-list__more-icon" />
+          </button>
+        ) : null}
       </div>
 
       {insightsOpen ? (
@@ -293,14 +299,6 @@ function getNextPeriodPhrase(t: Translate, daysUntil: CycleSummary["nextPeriod"]
   }
 
   return t("today.periodInDays", { n: daysUntil });
-}
-
-function getPhaseWord(t: Translate, phaseLabel: CyclePhase) {
-  return t(phaseLabel === "unknown" ? "phase.learning" : `phase.${phaseLabel}`);
-}
-
-function getPhaseLine(t: Translate, phaseLabel: CyclePhase) {
-  return t(phaseLabel === "unknown" ? "phaseLine.learning" : `phaseLine.${phaseLabel}`);
 }
 
 function getOvulationPhrase(t: Translate, daysUntil: number) {

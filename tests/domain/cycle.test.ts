@@ -302,6 +302,17 @@ describe("forecast stats", () => {
     expect(many.variabilityDays).toBeGreaterThan(0);
   });
 
+  it("counts a period once it has ended, before any full cycle", () => {
+    const periodDays: IsoDate[] = ["2026-04-01", "2026-04-02", "2026-04-03"];
+    // Still bleeding two days on: nothing learned yet.
+    expect(forecast({ fertility: true, today: "2026-04-05", periodDays }).stats.periodsTracked).toBe(0);
+    expect(forecast({ fertility: true, today: "2026-04-10", periodDays }).stats).toMatchObject({
+      cyclesTracked: 0,
+      periodsTracked: 1,
+    });
+    expect(forecast({ fertility: true, today: "2026-12-31", periodDays: [] }).stats.periodsTracked).toBe(0);
+  });
+
   it("reports no tracked cycles with no completed cycles", () => {
     expect(forecast({ fertility: true, today: "2026-12-31", periodDays: [] }).stats.cyclesTracked).toBe(0);
     expect(forecast({ fertility: true, today: "2026-12-31", periodDays: [] }).stats.variabilityDays).toBeNull();

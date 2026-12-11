@@ -57,8 +57,10 @@
       gap: 6px;
     }
 
+    /* wrap: a long "Typical: 4 days" line pushes the label to its own line. */
     .insights__stat {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 6px;
       padding: 10px 14px;

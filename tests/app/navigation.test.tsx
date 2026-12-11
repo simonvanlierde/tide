@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../../src/app/App";
 import { followAppLink } from "../../src/app/links";
 import { getAppScreen } from "../../src/app/navigation";
+import { renderWithAppState } from "../support/app";
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
@@ -69,6 +71,21 @@ describe("app navigation", () => {
 
     expect(resolved.path).toBe("/");
     expect(resolved.labelKey).toBe("nav.today");
+  });
+
+  it.each(["/nope", "/does/not/exist"])("sends the unknown path %s home", (path) => {
+    window.history.replaceState(null, "", path);
+    renderWithAppState(<App />);
+
+    expect(window.location.pathname).toBe("/");
+    expect(screen.getByRole("link", { name: /^today$/i })).toHaveAttribute("aria-current", "page");
+  });
+
+  it.each(["/calendar", "/privacy"])("keeps the known path %s", (path) => {
+    window.history.replaceState(null, "", path);
+    renderWithAppState(<App />);
+
+    expect(window.location.pathname).toBe(path);
   });
 
   it("builds an element for each screen's render()", () => {

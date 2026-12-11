@@ -15,6 +15,11 @@ function renderPopover() {
 }
 
 describe("InfoPopover", () => {
+  it("names its group after the trigger", () => {
+    renderPopover();
+    expect(screen.getByRole("group", { name: "More info" })).toBeInTheDocument();
+  });
+
   it("closes when a pointer lands outside the popover", async () => {
     const user = userEvent.setup();
     const details = renderPopover();

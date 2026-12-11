@@ -6,6 +6,7 @@ import { FertilityQuestion } from "./FertilityQuestion";
 
 export function OnboardingCard({ onDismiss }: { onDismiss: () => void }) {
   const titleId = useId();
+  const fertilityId = useId();
   const t = useT();
   const state = useAppState();
   const actions = useAppStateActions();
@@ -23,8 +24,8 @@ export function OnboardingCard({ onDismiss }: { onDismiss: () => void }) {
       <a className="onboarding__import" href="/settings#import" onClick={followAppLink}>
         {t("onboarding.import")}
       </a>
-      <details className="onboarding__fertility">
-        <summary>{t("onboarding.fertilitySummary")}</summary>
+      <details className="onboarding__fertility" aria-labelledby={fertilityId}>
+        <summary id={fertilityId}>{t("onboarding.fertilitySummary")}</summary>
         <FertilityQuestion
           value={state.settings.showFertility}
           onAnswer={(show) => actions.setSetting("showFertility", show)}

@@ -215,9 +215,6 @@ msgstr "Eisprung"
 msgid "phase.luteal"
 msgstr "Luteal"
 
-msgid "phase.learning"
-msgstr "Lernen"
-
 msgid "phase.between"
 msgstr "Zwischen den Perioden"
 
@@ -232,9 +229,6 @@ msgstr "Ovulationsphase"
 
 msgid "phaseLine.luteal"
 msgstr "Lutealphase"
-
-msgid "phaseLine.learning"
-msgstr "Lernen"
 
 msgid "phaseLine.between"
 msgstr "Zwischen den Perioden"
@@ -280,6 +274,9 @@ msgstr "Zyklus\u00adlänge"
 
 msgid "insights.periodLength"
 msgstr "Perioden\u00addauer"
+
+msgid "insights.typicalDays"
+msgstr "Üblich: {n} Tage"
 
 msgid "insights.cyclesTracked"
 msgstr "Verwendete Zyklen"

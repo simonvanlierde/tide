@@ -35,6 +35,33 @@ test("Calendar selection keeps bleeding and details on the same day", async ({ p
   await expect(note).not.toBeVisible();
 });
 
+test("the day editor names its groups after the date", async ({ page }) => {
+  await seedAppState(page, "en", {}, { "2026-04-11": "light" });
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: /^April 11, 2026/ }).click();
+  const editor = page.getByRole("region", { name: "April 11, 2026", exact: true });
+  const tree = `
+    - region "April 11, 2026":
+      - heading "April 11, 2026" [level=2]
+      - button "Close"
+      - group "April 11, 2026":
+        - group "Flow":
+          - radio "Spotting"
+          - radio "Light" [checked]
+          - radio "Medium"
+          - radio "Heavy"
+      - button "Remove bleeding log"
+      - group "More details"
+  `;
+  await expect(editor).toMatchAriaSnapshot(tree);
+  // Without its name the group reads as a bare "grouping", and the snapshot must say so.
+  await editor
+    .locator("fieldset")
+    .first()
+    .evaluate((fieldset) => fieldset.removeAttribute("aria-labelledby"));
+  await expect(editor).not.toMatchAriaSnapshot(tree);
+});
+
 test("Calendar opens saved note icons and logs bleeding only through the dated editor", async ({ page }) => {
   await seedAppState(page, "en", {}, {});
   await page.goto("/calendar");

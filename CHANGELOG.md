@@ -47,6 +47,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Scrubbing the cycle ring onto today shows the same word as the ring at rest. Before, today
   could change its name under your finger, for example from "Ovulation phase" to "Fertile window"
   the day before ovulation.
+- Before your first log, screen readers hear "Log your period to see a forecast." as Today's
+  heading, the same as the screen shows, not "Cycle day unknown, Learning". The Cycle insights
+  row appears once you have logged something.
+- Until Tide has seen a full cycle, the cycle length shows "—" with "Typical: 28 days"; the period
+  length does the same until your first period has ended.
+- Screen readers name the bleeding group in the day editor after its date, and each info button
+  and expandable section after what it holds.
+- An unknown address, such as `/nope`, now changes to `/` and marks the Today tab as current.
 
 ## [0.6.0] - 2026-11-15
 

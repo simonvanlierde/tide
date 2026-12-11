@@ -62,10 +62,11 @@ describe("ForecastExplainer", () => {
     expect(dialog.queryByText(/median/i)).not.toBeInTheDocument();
   });
 
-  it("is not offered before anything is logged", async () => {
+  it("is not offered while there is no estimate", async () => {
     const user = userEvent.setup();
+    // One period long past its due date: history, but no forecast to explain.
     renderWithAppState(<TodayScreen today="2026-04-21" />, {
-      state: createAppState(),
+      state: createAppState({ periodDays: ["2026-01-05"] }),
     });
 
     await user.click(screen.getByRole("button", { name: /cycle insights/i }));
