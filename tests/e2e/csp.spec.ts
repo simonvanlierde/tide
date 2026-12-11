@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { BASE } from "./base";
 import { ROUTES } from "./routes";
 import { seedAppState } from "./seed";
@@ -9,9 +9,33 @@ import { seedAppState } from "./seed";
 // route that adds the header.
 test.use({ serviceWorkers: "block" });
 
-test("the built app runs under its own Content-Security-Policy", async ({ page }) => {
+async function builtPolicy(page: Page) {
   const headersFile = await (await page.request.get(`${BASE}_headers`)).text();
-  const policy = headersFile.match(/Content-Security-Policy:\s*(.+)/)?.[1];
+  return { headersFile, policy: headersFile.match(/Content-Security-Policy:\s*(.+)/)?.[1] as string };
+}
+
+async function servePolicy(page: Page, policy: string) {
+  await page.route("**/*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), "content-security-policy": policy },
+    });
+  });
+  const violations: string[] = [];
+  await page.exposeFunction("reportViolation", (text: string) => violations.push(text));
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      (window as unknown as { reportViolation: (t: string) => void }).reportViolation(
+        `${event.violatedDirective} ${event.blockedURI}`,
+      );
+    });
+  });
+  return violations;
+}
+
+test("the built app runs under its own Content-Security-Policy", async ({ page }) => {
+  const { headersFile, policy } = await builtPolicy(page);
   expect(policy).toContain("script-src 'self';");
   expect(policy).toContain("style-src 'self';");
   for (const name of [
@@ -25,22 +49,7 @@ test("the built app runs under its own Content-Security-Policy", async ({ page }
   ]) {
     expect(headersFile, name).toMatch(new RegExp(`^\\s+${name}:`, "m"));
   }
-  await page.route("**/*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      headers: { ...response.headers(), "content-security-policy": policy as string },
-    });
-  });
-  const violations: string[] = [];
-  await page.exposeFunction("reportViolation", (text: string) => violations.push(text));
-  await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      (window as unknown as { reportViolation: (t: string) => void }).reportViolation(
-        `${event.violatedDirective} ${event.blockedURI}`,
-      );
-    });
-  });
+  const violations = await servePolicy(page, policy);
   await seedAppState(page);
 
   for (const path of ROUTES) {
@@ -84,7 +93,34 @@ test("the built app runs under its own Content-Security-Policy", async ({ page }
     .toEqual([expect.stringMatching(/^script-src-elem inline/), expect.stringMatching(/^style-src-elem inline/)]);
 });
 
+test.describe("with the service worker", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  // The test above blocks the worker, so this one checks that the policy lets it register.
+  test("the service worker registers under the policy", async ({ page }) => {
+    const { policy } = await builtPolicy(page);
+    const violations = await servePolicy(page, policy);
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    expect(violations).toEqual([]);
+  });
+});
+
 test("the built headers pin HTTPS for this host only", async ({ page }) => {
   const headersFile = await (await page.request.get("/_headers")).text();
   expect(headersFile).toMatch(/^\s*Strict-Transport-Security: max-age=31536000$/m);
+});
+
+test("the built headers cache hashed assets for a year and nothing else", async ({ page }) => {
+  const headersFile = await (await page.request.get("/_headers")).text();
+  expect(headersFile).toMatch(/^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m);
+  expect(headersFile.match(/Cache-Control/g)).toHaveLength(1);
+});
+
+test("the built headers turn off the browser features the app does not use", async ({ page }) => {
+  const headersFile = await (await page.request.get("/_headers")).text();
+  const features = headersFile.match(/Permissions-Policy:\s*(.+)/)?.[1]?.split(", ");
+  expect(features).toEqual(
+    expect.arrayContaining(["usb=()", "browsing-topics=()", "clipboard-read=()", "camera=()", "geolocation=()"]),
+  );
 });
