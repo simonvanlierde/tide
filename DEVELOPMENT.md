@@ -106,6 +106,9 @@ it as is. A fork needs nothing else.
 static assets, configured in [`wrangler.jsonc`](wrangler.jsonc). Every push to `main` deploys the
 build the checks ran on. [`public/_headers`](public/_headers) sets the response headers, including
 the Content-Security-Policy the e2e tests run under.
+The weekly `live headers` workflow fetches the live site and fails on any header that file
+doesn't set, or a `robots.txt` that isn't `public/robots.txt`. Cloudflare zone settings can add
+either without a commit.
 
 One-time setup, for production and previews:
 
@@ -113,6 +116,8 @@ One-time setup, for production and previews:
 2. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to both environments, not to the repository.
    The token is a custom token with Account > Workers Scripts: Edit.
 3. Give the Cloudflare account a workers.dev subdomain, if it has none yet.
+4. Turn off Speed Brain and the managed robots.txt (AI Crawl Control) for the zone. The live header
+   check fails on the header and the `robots.txt` they add.
 
 Without the token, the deploy jobs skip with a notice.
 

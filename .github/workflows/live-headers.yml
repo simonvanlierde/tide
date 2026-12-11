@@ -1,0 +1,39 @@
+name: live headers
+
+# The e2e tests check the build's headers, not what the site serves. A Cloudflare zone setting
+# can add response headers or rewrite robots.txt with no commit here, so this fetches the live
+# site every Monday and fails on any header that public/_headers does not set, or a robots.txt
+# that is not public/robots.txt. A failed scheduled run opens one issue, or comments on the
+# open one.
+on:
+  schedule:
+    - cron: "47 5 * * 1" # Mondays, 05:47 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: "live headers: check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+      - run: node .github/scripts/check-live-headers.mjs
+
+  notify:
+    # Scheduled runs only. The only job that may write issues.
+    name: "live headers: report failure"
+    needs: ['check']
+    # A job that runs past timeout-minutes ends cancelled, not failed.
+    if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    permissions:
+      issues: write # opens or comments on the failure issue
+    uses: $/.github/workflows/report-failure.yml
+    with:
+      title: Weekly live header check failed

@@ -9,6 +9,9 @@
 # worker-src covers the service worker that makes the app work offline.
 # HSTS leaves out includeSubDomains: the other duinlab.nl subdomains are not
 # served from this repo.
+# The CSP has no Trusted Types (require-trusted-types-for): vite-plugin-pwa registers /sw.js
+# with a plain string, which Chrome then blocks, and only a `default` policy would let it through.
+# .github/workflows/live-headers.yml checks weekly that the live site sends these headers and no others.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
   X-Frame-Options: DENY
@@ -16,5 +19,12 @@
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), clipboard-read=()
   Strict-Transport-Security: max-age=31536000
+
+# Vite puts a content hash in every file name under assets/, so a name never gets new content.
+# Unhashed files (index.html, sw.js, theme.js, the manifest) keep Cloudflare's revalidation.
+# NOTE: the SPA fallback answers a missing /assets/ path with index.html, which also gets this
+# header; acceptable while a rollback is rare.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
