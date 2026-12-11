@@ -36,6 +36,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Adding Clue or Flo days before your first logged period, or restoring a backup of a different
   history, now starts a new set of calendar events, as the docs say. Before, the next calendar file
   could move your existing events to the wrong dates.
+- Scrubbing the cycle ring onto today shows the same word as the ring at rest. Before, the day
+  next to ovulation said "Ovulation phase" at rest and "Fertile window" under your finger.
 
 ## [0.6.0] - 2026-11-15
 
