@@ -210,10 +210,14 @@ describe("SettingsScreen", () => {
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
     const ics = await blob.text();
     expect(blob.type).toBe("text/calendar");
-    expect(ics.match(/^DTSTART;VALUE=DATE:\d+/gm)).toEqual([
-      "DTSTART;VALUE=DATE:20260430",
-      "DTSTART;VALUE=DATE:20260528",
-      "DTSTART;VALUE=DATE:20260625",
+    // Each event spans the range around its most likely day: 04-30 ± 5 with one cycle logged.
+    expect(ics.match(/^DT(START|END);VALUE=DATE:\d+/gm)).toEqual([
+      "DTSTART;VALUE=DATE:20260425",
+      "DTEND;VALUE=DATE:20260506",
+      "DTSTART;VALUE=DATE:20260523",
+      "DTEND;VALUE=DATE:20260603",
+      "DTSTART;VALUE=DATE:20260620",
+      "DTEND;VALUE=DATE:20260701",
     ]);
     expect(ics).not.toMatch(/fertile/i);
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -265,6 +269,32 @@ describe("SettingsScreen", () => {
     // The window before the 04-30 period ended on 04-17, before today.
     expect(ics.match(/^UID:fertile-\d+-/gm)).toEqual(["UID:fertile-4-", "UID:fertile-5-"]);
     expect(screen.getByRole("status")).toHaveTextContent(/expected periods and their fertile windows/);
+  });
+
+  it("adds a reminder to the calendar file only when switched on", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-calendar");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    renderWithAppState(<SettingsScreen today="2026-04-18" />, {
+      state: createAppState({ periodDays: ["2026-03-05", "2026-04-02"] }),
+    });
+    const exportIcs = async () => {
+      const calls = createObjectURL.mock.calls.length;
+      await user.click(screen.getByRole("button", { name: /add to calendar/i }));
+      await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(calls + 1));
+      const blob = createObjectURL.mock.calls[calls]?.[0] as Blob;
+      return blob.text();
+    };
+
+    const reminder = screen.getByRole("switch", { name: "Remind me 2 days before" });
+    expect(reminder).not.toBeChecked();
+    const plain = await exportIcs();
+    expect(plain).not.toContain("VALARM");
+    expect(plain.replaceAll("\r\n ", "")).toContain("DESCRIPTION:Estimate. Most likely April 30\\, 2026.");
+
+    await user.click(reminder);
+    expect((await exportIcs()).match(/^TRIGGER:-P1DT15H$/gm)).toHaveLength(3);
   });
 
   it("keeps one calendar id across exports, and makes a new one once cleared", async () => {

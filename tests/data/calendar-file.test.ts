@@ -19,6 +19,7 @@ const CYCLES: ExpectedCycle[] = [
 
 const WORDS = {
   period: "Expected period",
+  estimate: (day: string) => `Estimate. Most likely ${day}.`,
   fertile: "Fertile window",
   disclaimer: "For information only; not birth control.",
 };
@@ -26,18 +27,22 @@ const WORDS = {
 const NOW = new Date("2026-04-20T09:30:15.123Z");
 const CALENDAR_ID = "3f2b8c1e-9a4d-4e7b-b6f0-2c5d8a1e7f93";
 
-function build(fertility: boolean, today = "2026-04-20" as const) {
+function build(fertility: boolean, alarm = false) {
   return buildCalendar(CYCLES, {
-    today,
+    today: "2026-04-20",
     fertility,
+    alarm,
+    rangeDays: 2,
     words: WORDS,
     now: NOW,
     calendarId: CALENDAR_ID,
   });
 }
 
+const vevents = (ics: string) => ics.split("BEGIN:VEVENT").slice(1);
+
 describe("buildCalendar", () => {
-  it("writes one all-day event per expected period start, CRLF throughout", () => {
+  it("writes one all-day event per expected period, spanning its range, CRLF throughout", () => {
     const ics = build(false);
 
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
@@ -55,9 +60,11 @@ describe("buildCalendar", () => {
         `UID:period-4-${CALENDAR_ID}@tide.duinlab.nl`,
         "DTSTAMP:20260420T093015Z",
         `SEQUENCE:${Math.floor(NOW.getTime() / 60_000)}`,
-        "DTSTART;VALUE=DATE:20260429",
-        "DTEND;VALUE=DATE:20260430",
+        // 04-27 through 05-01: the most likely day ± 2, DTEND exclusive.
+        "DTSTART;VALUE=DATE:20260427",
+        "DTEND;VALUE=DATE:20260502",
         "SUMMARY:Expected period",
+        "DESCRIPTION:Estimate. Most likely 2026-04-29.",
         "CLASS:PRIVATE",
         "TRANSP:TRANSPARENT",
         "END:VEVENT",
@@ -65,6 +72,71 @@ describe("buildCalendar", () => {
     );
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(ics).not.toContain("fertile");
+    expect(ics).not.toContain("VALARM");
+  });
+
+  it("adds a reminder 2 days before, at 09:00, to period events only", () => {
+    const events = vevents(build(true, true));
+    const periods = events.filter((e) => e.includes("UID:period-"));
+    const fertile = events.filter((e) => e.includes("UID:fertile-"));
+
+    expect(periods).toHaveLength(2);
+    expect(fertile).toHaveLength(1);
+    for (const e of periods) {
+      // TRIGGER counts from the all-day DTSTART at 00:00, so -P1DT15H is 09:00 two days before.
+      expect(e).toContain(
+        [
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          "TRIGGER:-P1DT15H",
+          "DESCRIPTION:Expected period",
+          "END:VALARM",
+          "END:VEVENT",
+        ].join("\r\n"),
+      );
+    }
+    for (const e of fertile) {
+      expect(e).not.toContain("VALARM");
+    }
+  });
+
+  it("keeps the same UIDs whatever the range or reminder", () => {
+    const uids = (ics: string) => ics.match(/^UID:.*$/gm);
+    const plain = buildCalendar(CYCLES, {
+      today: "2026-04-20",
+      fertility: true,
+      alarm: false,
+      rangeDays: 0,
+      words: WORDS,
+      now: NOW,
+      calendarId: CALENDAR_ID,
+    });
+
+    expect(uids(build(true, true))).toEqual(uids(plain));
+  });
+
+  it("folds a long localised description within 75 octets", () => {
+    const ics = buildCalendar(CYCLES.slice(0, 1), {
+      today: "2026-04-20",
+      fertility: false,
+      alarm: true,
+      rangeDays: 3,
+      words: {
+        ...WORDS,
+        estimate: (day) =>
+          `Estimation, pas une certitude. Le plus probable : le ${day} ; quelques jours plus tôt, c’est normal.`,
+      },
+      now: NOW,
+      calendarId: CALENDAR_ID,
+    });
+    const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+    for (const line of ics.split("\r\n")) {
+      expect(bytes(line)).toBeLessThanOrEqual(75);
+    }
+    expect(ics.replaceAll("\r\n ", "")).toContain(
+      "DESCRIPTION:Estimation\\, pas une certitude. Le plus probable : le 2026-04-29 \\; quelques jours plus tôt\\, c’est normal.",
+    );
   });
 
   it("adds fertile windows only when asked, skipping one that is over", () => {
@@ -89,6 +161,8 @@ describe("buildCalendar", () => {
     const ics = buildCalendar(CYCLES.slice(0, 1), {
       today: "2026-04-20",
       fertility: false,
+      alarm: false,
+      rangeDays: 0,
       words: { ...WORDS, period: "Période, prévue \\ estimée" },
       now: NOW,
       calendarId: CALENDAR_ID,

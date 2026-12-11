@@ -9,6 +9,8 @@ const UID_DOMAIN = "tide.duinlab.nl";
 
 interface CalendarWords {
   period: string;
+  /** Description on period events, given the most likely start. */
+  estimate: (mostLikely: IsoDate) => string;
   fertile: string;
   /** Description on fertile-window events. */
   disclaimer: string;
@@ -17,6 +19,10 @@ interface CalendarWords {
 interface CalendarOptions {
   today: IsoDate;
   fertility: boolean;
+  /** Adds a reminder to each period event. */
+  alarm: boolean;
+  /** Days each side of the most likely start that a period event spans. */
+  rangeDays: number;
   words: CalendarWords;
   now: Date;
   calendarId: string;
@@ -45,6 +51,16 @@ export function foldLine(line: string): string {
   return folded;
 }
 
+// A TRIGGER counts from the all-day DTSTART at 00:00, so this fires at 09:00
+// two days before: a bare -P2D would fire at midnight.
+const alarm = (text: string) => [
+  "BEGIN:VALARM",
+  "ACTION:DISPLAY",
+  "TRIGGER:-P1DT15H",
+  `DESCRIPTION:${escapeText(text)}`,
+  "END:VALARM",
+];
+
 // An all-day event from `first` through `last`; DTEND is exclusive.
 function event(
   uid: string,
@@ -53,7 +69,8 @@ function event(
   summary: string,
   stamp: string,
   sequence: number,
-  description?: string,
+  description: string,
+  alarms: string[] = [],
 ) {
   return [
     "BEGIN:VEVENT",
@@ -63,18 +80,19 @@ function event(
     `DTSTART;VALUE=DATE:${icsDate(first)}`,
     `DTEND;VALUE=DATE:${icsDate(addDays(last, 1))}`,
     `SUMMARY:${escapeText(summary)}`,
-    ...(description ? [`DESCRIPTION:${escapeText(description)}`] : []),
+    `DESCRIPTION:${escapeText(description)}`,
     // Shared calendars show only "busy" or nothing, and an estimate
     // shouldn't mark the day as busy at all.
     "CLASS:PRIVATE",
     "TRANSP:TRANSPARENT",
+    ...alarms,
     "END:VEVENT",
   ];
 }
 
 export function buildCalendar(
   cycles: ExpectedCycle[],
-  { today, fertility, words, now, calendarId }: CalendarOptions,
+  { today, fertility, alarm: remind, rangeDays, words, now, calendarId }: CalendarOptions,
 ): string {
   const stamp = `${now.toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
   // Rises with every export, so a calendar takes the newer copy of an event.
@@ -90,11 +108,13 @@ export function buildCalendar(
     lines.push(
       ...event(
         `period-${cycle.number}-${calendarId}`,
-        cycle.periodStart,
-        cycle.periodStart,
+        addDays(cycle.periodStart, -rangeDays),
+        addDays(cycle.periodStart, rangeDays),
         words.period,
         stamp,
         sequence,
+        words.estimate(cycle.periodStart),
+        remind ? alarm(words.period) : [],
       ),
     );
     // A window already over has nothing left to plan around.

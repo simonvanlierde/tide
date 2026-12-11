@@ -50,10 +50,22 @@ end clears the mark, so it can't move to a different cycle. Backups keep the mar
 
 ## Calendar file
 
-**Settings → Data → Add to calendar** saves your next 3, 6 or 12 expected period starts (3 by default) as all-day
-events in an `.ics` file, made on your device. The events are marked private and don't show you
+**Settings → Data → Add to calendar** saves your next 3, 6 or 12 expected periods (3 by default) as all-day
+events in an `.ics` file, made on your device. Each event covers the same range Today shows for the
+next period, and its note gives the most likely day. The events are marked private and don't show you
 as busy. The private flag doesn't encrypt them: who sees them depends on your calendar's sharing
 settings.
+
+Switch on **Remind me 2 days before** and each period event gets a reminder at 9:00, two days
+before its range starts. Fertile windows never get one. The switch is off each time you open
+Settings, since Tide stores nothing beyond your data and settings. Some calendars drop reminders
+from an imported file: Google Calendar is reported to, so check one event after the import.
+
+Tide sends no notifications of its own. A web app can only schedule one through a server (Web
+Push), which would mean your dates leave the device, or through periodic background sync, which
+only Chromium browsers have and which runs when the browser chooses. A reminder in your own
+calendar works on every platform with neither. Inside the app, Today shows a note from two days
+before the expected start.
 
 Each event has an id built from its cycle number and a random value made on the first export.
 Import a newer file and the events move rather than duplicate. Logging a newer period, undoing it,

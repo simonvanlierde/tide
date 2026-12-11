@@ -976,8 +976,11 @@
     padding-top: 0;
   }
 
+  /* As tall as the count buttons, so two switch rows in a row keep apart
+     each switch's 46px hit area. */
   .settings-row--switch.calendar-export__row {
     align-items: center;
+    min-height: 44px;
   }
 
   /* Three short numbers: each option a 44px target, not stretched across the row. */

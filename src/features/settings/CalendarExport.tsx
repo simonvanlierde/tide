@@ -1,10 +1,11 @@
-import { CalendarPlus } from "lucide-react";
+import { Bell, CalendarPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { SaveOutcome } from "../../data/transfer";
-import { getExpectedCycles } from "../../domain/cycle";
+import { explainForecast, getExpectedCycles } from "../../domain/cycle";
 import type { IsoDate } from "../../domain/types";
-import { useAppState, useAppStateActions, useForecast, useT } from "../../state/provider";
+import { useAppState, useAppStateActions, useForecast, useLocale, useT } from "../../state/provider";
 import { AppIcon } from "../../ui/icons";
+import { formatLongDate } from "../../utils/date";
 
 /** How many expected periods a calendar file can hold; the first is the default. */
 const CALENDAR_COUNTS = [3, 6, 12] as const;
@@ -21,11 +22,14 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
   const state = useAppState();
   const actions = useAppStateActions();
   const t = useT();
+  const locale = useLocale();
   const [fertile, setFertile] = useState(false);
   // In memory only: Tide stores nothing beyond your data and settings.
   const [count, setCount] = useState<number>(CALENDAR_COUNTS[0]);
+  const [reminder, setReminder] = useState(false);
   const showFertility = state.settings.showFertility === true;
-  const expectedCycles = getExpectedCycles(useForecast(today), today, count);
+  const forecast = useForecast(today);
+  const expectedCycles = getExpectedCycles(forecast, today, count);
   // Loaded on mount, not on the tap: Safari lets share() use the tap only if
   // nothing slow is awaited first. A failed load is reported on the tap, which retries it.
   const [calendarFile] = useState(() => {
@@ -45,8 +49,11 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
       outcome = await saveCalendar(expectedCycles, {
         today,
         fertility: showFertility && fertile,
+        alarm: reminder,
+        rangeDays: explainForecast(forecast)?.range.days ?? 0,
         words: {
           period: t("legend.expected"),
+          estimate: (day) => t("settings.calendarEstimate", { date: formatLongDate(day, locale) }),
           fertile: t("legend.fertileWindow"),
           disclaimer: t("settings.fertilityDisclaimer"),
         },
@@ -102,6 +109,20 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
               </button>
             ))}
           </div>
+        </div>
+        <div className="settings-row settings-row--switch calendar-export__row">
+          <span className="settings-label calendar-export__label">
+            <AppIcon icon={Bell} className="calendar-legend__swatch" />
+            <span id="calendar-reminder">{t("settings.calendarReminder")}</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={reminder}
+            aria-labelledby="calendar-reminder"
+            className="switch"
+            onClick={() => setReminder(!reminder)}
+          />
         </div>
         {showFertility ? (
           <div className="settings-row settings-row--switch calendar-export__row">

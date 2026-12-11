@@ -587,6 +587,12 @@ msgstr "Naar agenda"
 msgid "settings.calendarHelp"
 msgstr "Verwachte dagen voor je agenda-app. Die kan ze online synchroniseren."
 
+msgid "settings.calendarEstimate"
+msgstr "Schatting. Waarschijnlijk op {date}."
+
+msgid "settings.calendarReminder"
+msgstr "Herinner me 2 dagen ervoor"
+
 msgid "settings.calendarFertility"
 msgstr "Vruchtbare periodes"
 
