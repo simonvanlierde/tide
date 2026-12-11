@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import {
   DEFAULT_CYCLE_LENGTH,
   DEFAULT_LUTEAL_LENGTH,
+  DEFAULT_PERIOD_LENGTH,
   FERTILE_WINDOW_END,
   FERTILE_WINDOW_START,
   MAX_PERIOD_LENGTH,
@@ -69,8 +70,26 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
       </div>
 
       <div className="insights__stats">
-        <Stat value={summary.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
-        <Stat value={summary.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
+        {/* Before a full cycle the lengths are defaults, so they read as defaults. */}
+        {stats.cyclesTracked === 0 ? (
+          <>
+            <Stat
+              value="—"
+              unit={t("insights.typicalDays", { n: DEFAULT_CYCLE_LENGTH })}
+              label={t("insights.cycleLength")}
+            />
+            <Stat
+              value="—"
+              unit={t("insights.typicalDays", { n: DEFAULT_PERIOD_LENGTH })}
+              label={t("insights.periodLength")}
+            />
+          </>
+        ) : (
+          <>
+            <Stat value={summary.cycleLength} unit={t("common.days")} label={t("insights.cycleLength")} />
+            <Stat value={summary.periodLength} unit={t("common.days")} label={t("insights.periodLength")} />
+          </>
+        )}
         <Stat value={stats.cyclesTracked} label={t("insights.cyclesTracked")} />
       </div>
 
@@ -138,7 +157,7 @@ export function CycleInsights({ summary, stats, showFertility, onClose, explaine
 }
 
 interface StatProps {
-  value: number;
+  value: number | string;
   label: string;
   unit?: string;
 }

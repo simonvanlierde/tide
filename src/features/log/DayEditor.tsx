@@ -165,7 +165,7 @@ export function DayEditor({
       <div className="day-editor__body">
         {logged ? (
           <>
-            <fieldset className="day-editor__bleeding" disabled={!editable}>
+            <fieldset className="day-editor__bleeding" disabled={!editable} aria-labelledby={`${id}-title`}>
               <FlowGauge
                 selected={state.intensityByDay[day]}
                 name={`day-flow-${id}`}

@@ -57,6 +57,22 @@ describe("CycleInsights", () => {
     expect(screen.getByText(/until you have a complete one/i)).toBeInTheDocument();
   });
 
+  it("shows no defaults as personal lengths before a full cycle", () => {
+    renderInsights({ cyclesTracked: 0, variabilityDays: null }, vi.fn(), {
+      ...SUMMARY,
+      cycleLength: 28,
+      periodLength: 4,
+      estimateMode: "fallback",
+    });
+
+    const tiles = [...document.querySelectorAll(".insights__stat")];
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      "—Typical: 28 daysCycle length",
+      "—Typical: 4 daysPeriod length",
+      "0Cycles used",
+    ]);
+  });
+
   it.each([
     [null, "Not enough data yet"],
     [0.5, "Very regular"],

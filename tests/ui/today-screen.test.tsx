@@ -294,7 +294,12 @@ describe("TodayScreen", () => {
   it("prompts for a first log when there is no cycle history at all", () => {
     renderToday("2026-04-18", createAppState({ periodDays: [] }));
 
-    expect(screen.getByRole("heading", { name: /cycle day unknown, learning/i })).toBeInTheDocument();
+    // The heading says what the dial shows, not a phase there is none of yet.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent(/^log your period to see a forecast\.$/i);
+    expect(heading).not.toHaveTextContent(/learning|cycle day/i);
+    // Nothing to show in insights before the first log.
+    expect(screen.queryByRole("button", { name: /cycle insights/i })).not.toBeInTheDocument();
     // One line in the dial says there is no forecast yet: no "--" numeral, and
     // no next-period or fertility rows that each repeat it.
     expect(document.querySelector(".cycle-dial__prompt")).toHaveTextContent(/^log your period to see a forecast\.$/i);

@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef } from "react";
 import { AppIcon } from "../../ui/icons";
 
 interface InfoPopoverProps {
@@ -19,6 +19,7 @@ const VIEWPORT_MARGIN = 8;
 export function InfoPopover({ label, align = "end", children }: InfoPopoverProps) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const summaryId = useId();
 
   const reposition = useCallback(() => {
     const details = detailsRef.current;
@@ -71,6 +72,7 @@ export function InfoPopover({ label, align = "end", children }: InfoPopoverProps
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape dismisses; the summary stays the operable toggle.
     <details
       ref={detailsRef}
+      aria-labelledby={summaryId}
       className={align === "start" ? "info-popover info-popover--start" : "info-popover"}
       onToggle={reposition}
       onBlur={(event) => {
@@ -86,7 +88,7 @@ export function InfoPopover({ label, align = "end", children }: InfoPopoverProps
         }
       }}
     >
-      <summary className="info-popover__trigger" aria-label={label}>
+      <summary id={summaryId} className="info-popover__trigger" aria-label={label}>
         <AppIcon icon={Info} className="info-popover__icon" />
       </summary>
       <div ref={contentRef} className="info-popover__content" role="note">

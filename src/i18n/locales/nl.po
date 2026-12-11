@@ -215,9 +215,6 @@ msgstr "Eisprong"
 msgid "phase.luteal"
 msgstr "Luteaal"
 
-msgid "phase.learning"
-msgstr "Leren"
-
 msgid "phase.between"
 msgstr "Tussen menstruaties"
 
@@ -232,9 +229,6 @@ msgstr "Ovulatiefase"
 
 msgid "phaseLine.luteal"
 msgstr "Luteale fase"
-
-msgid "phaseLine.learning"
-msgstr "Leren"
 
 msgid "phaseLine.between"
 msgstr "Tussen menstruaties"
@@ -280,6 +274,9 @@ msgstr "Cyclus\u00adlengte"
 
 msgid "insights.periodLength"
 msgstr "Menstruatie\u00adduur"
+
+msgid "insights.typicalDays"
+msgstr "Gebruikelijk: {n} dagen"
 
 msgid "insights.cyclesTracked"
 msgstr "Gebruikte cycli"

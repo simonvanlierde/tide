@@ -7,7 +7,7 @@ export const DEFAULT_LUTEAL_LENGTH = 14;
 // normal-menstruation band (2–7 days) so a single stray log can't stretch or
 // shrink the prediction outside what's clinically typical. Default 4 (~median
 // tracked bleed length) applies only before any period is logged.
-const DEFAULT_PERIOD_LENGTH = 4;
+export const DEFAULT_PERIOD_LENGTH = 4;
 export const MIN_PERIOD_LENGTH = 2;
 export const MAX_PERIOD_LENGTH = 7;
 // Days without a logged (non-spotting) bleed after which the most recent period

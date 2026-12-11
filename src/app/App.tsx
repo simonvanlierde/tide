@@ -10,7 +10,13 @@ import { appScreens, getAppScreen } from "./navigation";
 import { UpdateNotice } from "./UpdateNotice";
 
 function usePathname() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [pathname, setPathname] = useState(() => {
+    const path = window.location.pathname;
+    if (legalPage(path) || appScreens.some((screen) => screen.path === path)) return path;
+    // Today answers any other path, so the address and the active tab say so too.
+    window.history.replaceState(null, "", "/");
+    return "/";
+  });
 
   useEffect(() => {
     function handlePopState() {
