@@ -160,116 +160,123 @@ export function TodayScreen(props: TodayScreenProps) {
       {/* The dial shows the estimate, but a slider's content is not read out. */}
       <p className="visually-hidden">{estimate ? `${estimate.value}, ${estimate.date}` : null}</p>
 
-      {showOnboarding && forecast.estimateMode === "insufficient" ? null : (
-        <CycleDial
-          forecast={forecast}
-          phaseLabel={
-            isOverdue
-              ? t("phaseLine.late")
-              : forecast.phaseLabel === "unknown"
-                ? (learningNote ?? "")
-                : t(`phaseLine.${forecast.phaseLabel}`)
-          }
-          estimate={estimate}
-          prompt={forecast.estimateMode === "insufficient" ? learningNote : null}
-          intensityByDay={state.intensityByDay}
-          today={today}
-        />
-      )}
-      {/* The range is a caption to the dial's date, so it goes when the date does (bleeding) and
+      {/* Two columns on a wide shell: the dial and logging, then what supports them. */}
+      <div className="today-screen__main">
+        {showOnboarding && forecast.estimateMode === "insufficient" ? null : (
+          <CycleDial
+            forecast={forecast}
+            phaseLabel={
+              isOverdue
+                ? t("phaseLine.late")
+                : forecast.phaseLabel === "unknown"
+                  ? (learningNote ?? "")
+                  : t(`phaseLine.${forecast.phaseLabel}`)
+            }
+            estimate={estimate}
+            prompt={forecast.estimateMode === "insufficient" ? learningNote : null}
+            intensityByDay={state.intensityByDay}
+            today={today}
+          />
+        )}
+        {/* The range is a caption to the dial's date, so it goes when the date does (bleeding) and
           once the period is late, when the window is spent. On the 28-day default it also carries
           the learning note, so the two take one line rather than three on a short phone. */}
-      {range ? (
-        <p className="today-screen__range">
-          {t(forecast.estimateMode === "fallback" ? "today.rangeFallback" : "today.range", range)}
-        </p>
-      ) : forecast.estimateMode !== "insufficient" && learningNote ? (
-        <p className="today-screen__note">{learningNote}</p>
-      ) : null}
+        {range ? (
+          <p className="today-screen__range">
+            {t(forecast.estimateMode === "fallback" ? "today.rangeFallback" : "today.range", range)}
+          </p>
+        ) : forecast.estimateMode !== "insufficient" && learningNote ? (
+          <p className="today-screen__note">{learningNote}</p>
+        ) : null}
 
-      {showOnboarding ? (
-        <OnboardingCard
-          onDismiss={() => {
-            setFocusPending(true);
-            actions.setSetting("onboardingDismissed", true);
-          }}
-        />
-      ) : null}
+        {showOnboarding ? (
+          <OnboardingCard
+            onDismiss={() => {
+              setFocusPending(true);
+              actions.setSetting("onboardingDismissed", true);
+            }}
+          />
+        ) : null}
 
-      <div className="today-screen__lead">
-        {editorSection === null ? (
-          <div className="today-screen__logging">
-            {reminderState.shouldPrompt ? (
-              <ReminderPrompt
-                onLog={toggleToday}
-                onDismiss={() => {
-                  setFocusPending(true);
-                  actions.dismissReminder(today);
-                }}
-                autoFocus={focusPending}
-                aside={details}
-              />
-            ) : (
-              <LogAction
-                isLogged={isTodayLogged}
-                intensity={state.intensityByDay[today]}
-                variant={logVariant}
-                onToggle={toggleToday}
-                onEdit={() => setEditorSection("bleeding")}
-                autoFocus={focusPending}
-                aside={details}
-              />
-            )}
-            {!readOnly && !hasHistory ? (
-              <a className="text-action today-screen__past-period" href="/calendar" onClick={followAppLink}>
-                <AppIcon icon={CalendarRange} className="text-action__icon" />
-                {t("calendar.logRange")}
-              </a>
+        <div className="today-screen__lead">
+          {editorSection === null ? (
+            <div className="today-screen__logging">
+              {reminderState.shouldPrompt ? (
+                <ReminderPrompt
+                  onLog={toggleToday}
+                  onDismiss={() => {
+                    setFocusPending(true);
+                    actions.dismissReminder(today);
+                  }}
+                  autoFocus={focusPending}
+                  aside={details}
+                />
+              ) : (
+                <LogAction
+                  isLogged={isTodayLogged}
+                  intensity={state.intensityByDay[today]}
+                  variant={logVariant}
+                  onToggle={toggleToday}
+                  onEdit={() => setEditorSection("bleeding")}
+                  autoFocus={focusPending}
+                  aside={details}
+                />
+              )}
+              {!readOnly && !hasHistory ? (
+                <a className="text-action today-screen__past-period" href="/calendar" onClick={followAppLink}>
+                  <AppIcon icon={CalendarRange} className="text-action__icon" />
+                  {t("calendar.logRange")}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+          <div id={detailsId}>
+            {editorSection !== null ? (
+              <DayEditor key={today} day={today} today={today} initialSection={editorSection} onClose={closeEditor} />
             ) : null}
           </div>
-        ) : null}
-        <div id={detailsId}>
-          {editorSection !== null ? (
-            <DayEditor key={today} day={today} today={today} initialSection={editorSection} onClose={closeEditor} />
-          ) : null}
         </div>
       </div>
 
-      <div className="fact-list">
-        {forecast.estimateMode === "insufficient" || !showFertility ? null : (
-          <dl className="fact-list__rows">
-            <div className="fact">
-              <dt className="fact__label fact__label--with-info">
-                {t("today.fertility")}
-                <InfoPopover label={t("today.fertilityInfoLabel")} align="start">
-                  <p>{t("settings.fertilityMethod")}</p>
-                  <p>{t("today.notBirthControl")}</p>
-                </InfoPopover>
-              </dt>
-              <dd className="fact__value">
-                {isOverdue ? (
-                  // The cycle ran past its forecast, so this cycle's ovulation
-                  // estimate is spent and the next one isn't known yet.
-                  <span>{t("today.fertilityUnclear")}</span>
-                ) : forecast.ovulationDate ? (
-                  <>
-                    <span>{getFertilityEstimate(t, forecast.phaseLabel, forecast.fertile)}</span>
-                    <span className="fact__meta">
-                      {getOvulationPhrase(t, differenceInDays(forecast.ovulationDate, today))}
-                    </span>
-                  </>
-                ) : null}
-              </dd>
-            </div>
-          </dl>
-        )}
+      <div className="today-screen__side">
+        <div className="fact-list">
+          {forecast.estimateMode === "insufficient" || !showFertility ? null : (
+            <dl className="fact-list__rows">
+              <div className="fact">
+                <dt className="fact__label fact__label--with-info">
+                  {t("today.fertility")}
+                  <InfoPopover label={t("today.fertilityInfoLabel")} align="start">
+                    <p>{t("settings.fertilityMethod")}</p>
+                    <p>{t("today.notBirthControl")}</p>
+                  </InfoPopover>
+                </dt>
+                <dd className="fact__value">
+                  {isOverdue ? (
+                    // The cycle ran past its forecast, so this cycle's ovulation
+                    // estimate is spent and the next one isn't known yet.
+                    <span>{t("today.fertilityUnclear")}</span>
+                  ) : forecast.ovulationDate ? (
+                    <>
+                      <span>{getFertilityEstimate(t, forecast.phaseLabel, forecast.fertile)}</span>
+                      <span className="fact__meta">
+                        {getOvulationPhrase(t, differenceInDays(forecast.ovulationDate, today))}
+                      </span>
+                    </>
+                  ) : null}
+                </dd>
+              </div>
+            </dl>
+          )}
 
-        {hasHistory ? (
-          <button ref={insightsButton} type="button" className="fact-list__more" onClick={openInsights}>
-            {t("today.cycleInsights")}
-            <AppIcon icon={ChevronRight} className="fact-list__more-icon" />
-          </button>
-        ) : null}
+          {hasHistory ? (
+            <button ref={insightsButton} type="button" className="fact-list__more" onClick={openInsights}>
+              {t("today.cycleInsights")}
+              <AppIcon icon={ChevronRight} className="fact-list__more-icon" />
+            </button>
+          ) : null}
+        </div>
+
+        <BackupReminder today={today} onDone={() => insightsButton.current?.focus()} />
       </div>
 
       {insightsOpen ? (
@@ -292,8 +299,6 @@ export function TodayScreen(props: TodayScreenProps) {
           <CycleHistory today={today} />
         </CycleInsights>
       ) : null}
-
-      <BackupReminder today={today} onDone={() => insightsButton.current?.focus()} />
     </section>
   );
 }

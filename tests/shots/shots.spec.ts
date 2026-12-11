@@ -8,7 +8,7 @@ import { CYCLE_HISTORY, seedAppState } from "../e2e/seed";
 // and desktop width, in light and dark, saved as shots/<name>-<width>-<scheme>.png. The same
 // seeded history and fixed clock on every run, and no motion, so two runs on one host
 // give byte-identical files to compare a change against.
-const WIDTHS = [390, 1280];
+const WIDTHS = [390, 1280, 1440];
 const SCHEMES = ["light", "dark"] as const;
 
 const STATES: [name: string, path: string, open?: (page: Page) => Promise<unknown>][] = [

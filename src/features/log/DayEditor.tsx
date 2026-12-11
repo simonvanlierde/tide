@@ -75,7 +75,11 @@ export function DayEditor({
         0,
         window.innerHeight - (viewport?.height ?? window.innerHeight) - (viewport?.offsetTop ?? 0),
       );
-      panel.current?.style.setProperty("--day-editor-bottom", `${Math.max(tabHeight, keyboardInset) + 8}px`);
+      // On the tab bar's top edge, or 8 px clear of an open keyboard.
+      panel.current?.style.setProperty(
+        "--day-editor-bottom",
+        `${keyboardInset > tabHeight ? keyboardInset + 8 : tabHeight}px`,
+      );
       panel.current?.style.setProperty(
         "--day-editor-available-height",
         `${(viewport?.height ?? window.innerHeight) - (keyboardInset > tabHeight ? 0 : tabHeight) - 24}px`,

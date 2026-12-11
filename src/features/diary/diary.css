@@ -283,7 +283,7 @@
       position: fixed;
       z-index: 3;
       inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-      bottom: var(--day-editor-bottom, calc(5rem + env(safe-area-inset-bottom) + 8px));
+      bottom: var(--day-editor-bottom, calc(5rem + env(safe-area-inset-bottom)));
       display: flex;
       flex-direction: column;
       gap: 0;
@@ -292,8 +292,11 @@
       margin: 0 auto;
       padding: 0;
       border: 0;
+      /* Seated on the tab bar's hairline: one surface, square where they meet. */
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
       background: var(--surface-soft);
-      box-shadow: 0 -6px 28px rgb(0 0 0 / 0.16);
+      box-shadow: var(--shadow-sheet);
     }
     .day-editor__head {
       flex: 0 0 auto;

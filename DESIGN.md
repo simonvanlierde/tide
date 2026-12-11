@@ -247,7 +247,7 @@ the text scales with the disc when the text size setting goes up.
   message. Buttons use `base` at 600.
 - **Body**: supporting text. Notes and legends drop to `md`.
 - **Label**: section titles, fact labels, weekday headers. The screen title spaces wider,
-  at 0.16em. Tab labels use `xs`. Nothing visible goes below `xs`.
+  at 0.16em, or 0.1em on a shell narrower than 22em. Tab labels use `xs`. Nothing visible goes below `xs`.
 
 ### Named Rules
 
@@ -267,7 +267,8 @@ so every destination remains visible and usable on a narrow screen.
 ## Layout
 
 One centred column, 460 px at most, with 20 px gutters, over the full dynamic viewport
-height. The header lines up the wordmark's baseline with the screen title. Blocks stack on
+height. The header lines up the wordmark's baseline with the screen title, with at least 12 px
+between them when a long title wraps. Blocks stack on
 a 16 px grid, and the main area adds bottom padding of 46 px plus 3 rem plus the safe-area inset (94 px at the default text size), so
 nothing hides behind the fixed tab bar.
 Scroll padding also leaves room above the tab bar when a control receives keyboard focus.
@@ -289,12 +290,23 @@ never fits one row on a phone, so it is two even rows of two. The dial is
 a short phone, and is a container itself. So are the fact rows: below 22em each label sits above its value. A
 switch row keeps its switch beside the label's first line and lets the label wrap.
 
+From 56em of viewport, the one media query, the shell widens to 65rem: a 7.5rem navigation rail
+on the left, the header and the screen beside it. Inside, screens key on the shell container
+at 56em, so enlarged text falls back to one column. Today takes two equal columns, the dial and
+log block on the left, the fertility and insights card and the backup reminder on the right;
+with nothing for the right column it stays one centred 29rem column. Calendar's card holds the
+month on the left and a 22rem column on the right for the day editor or, with none open, the
+calendar's help and actions. That column sticks to the top while the page scrolls, so a picked
+day never puts the editor below the fold. Settings and the documents stay one centred column of
+40rem. Focus order and reading order run down the left column, then the right.
+
 ## Elevation & Depth
 
 Floating on water. Cards lift off the ground on wide, faint shadows: the shadow and the
 hairline border together are what make a card. Inside a card, depth steps down by colour to
-`surface-soft`, with no second shadow. The tab bar is the one exception: nearly opaque, with
-a hairline top edge, no blur and no lift.
+`surface-soft`, with no second shadow. The tab bar is the one exception: opaque (`tab-bg`),
+with a hairline top edge, no blur and no lift, and it paints over popovers and the phone day
+editor. The wide rail has no surface at all: its tabs sit on the ground.
 
 ### Shadow Vocabulary
 
@@ -305,6 +317,7 @@ Every shadow is a token, tuned again for dark.
 - **Card** (`--shadow-card`): every card.
 - **Coral glow** (`--shadow-glow`): the primary log button.
 - **Knob** (`--shadow-knob`): the switch thumb, the dial marker, the ghost dot.
+- **Sheet** (`--shadow-sheet`): the phone day editor, cast upwards from the tab bar it sits on.
 - **Scrim** (`--scrim`): the backdrop behind a dialog. A flat tint, never a blur.
 
 ### Named Rules
@@ -365,7 +378,7 @@ Both actions remain above the tabs on a short phone during first use.
 narrower than 23em it keeps only its icon. A tide dot marks a day that has details.
 It opens the same editor with **More details** expanded, without logging bleeding.
 
-On larger screens the editor replaces Today's log line and opens below Calendar's legend. One heading
+On larger screens the editor replaces Today's log line and opens below Calendar's legend, or beside the month on a wide shell. One heading
 names the date; flow comes first, with "Remove bleeding log" to remove a log, which offers Undo.
 Symptoms, mood and notes sit under a native **More details** disclosure. Chips save on
 tap and notes save when you leave the field. Clearing details offers Undo. The top-right × and Escape
@@ -378,7 +391,8 @@ Logging is explicit inside the panel. A notebook icon marks a day with saved det
 diary-only days open with their details expanded. The note counter and save status share
 one compact footer row; no empty action rows reserve space.
 Both screens use the same controls. On phone viewports up to 600 px wide and at least 480 px
-high, the editor floats above the tab bar as a nonmodal sheet. Its dated header and × stay
+high, the editor floats as a nonmodal sheet seated on the tab bar's hairline, its bottom
+corners square where the two meet. Its dated header and × stay
 visible while expanded details scroll inside the body. Calendar days remain tappable, with
 the selected week revealed above the sheet. The sheet accounts for the tab bar's actual
 height, safe areas and the visual viewport when the keyboard opens. Larger screens and very
@@ -424,7 +438,9 @@ label, under it only on the narrowest screens.
 ### Navigation
 
 Three equal tabs, icon over label: muted ink when inactive, deep tide on tide-tint when
-active. The header has the wordmark on the left and the screen name on the right as a
+active. On a phone they are a bar along the bottom; from 56em they stack in a rail on the left,
+the same tabs in the same order. Either way the `nav` landmark comes before `main`, so the skip
+link has something to skip, and the current screen's tab carries `aria-current="page"`. The header has the wordmark on the left and the screen name on the right as a
 tracked eyebrow; on Today it adds the date ("Today · Thu, Nov 12"). A teal skip link appears top-left on keyboard focus.
 
 ### Cycle Dial (signature)

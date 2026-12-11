@@ -130,6 +130,8 @@ export function App() {
           ) : null}
         </span>
       </header>
+      {/* Before main: on wide screens the tabs are a rail left of the content, so they come first in focus order too. */}
+      <TabBar pathname={pathname} activePath={activeScreen.path} onNavigate={navigate} />
       <main id="main" ref={mainRef} className="app-main" tabIndex={-1}>
         {/* Mounted empty from the start: screen readers announce text added to
             a live region, but often not a region that arrives already filled. */}
@@ -163,7 +165,6 @@ export function App() {
           activeScreen.render()
         )}
       </main>
-      <TabBar pathname={pathname} activePath={activeScreen.path} onNavigate={navigate} />
     </div>
   );
 }

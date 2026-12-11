@@ -35,8 +35,8 @@ ts-e2e *args:
 ts-pwa-assets:
     PWA_ASSETS=1 SHOTS=1 pnpm exec playwright test --project=shots pwa-assets
 
-# Screenshot every route, a selected calendar day and open Cycle insights at 390 and
-# 1280 px, light and dark, seeded and without motion, into the gitignored
+# Screenshot every route, a selected calendar day and open Cycle insights at 390, 1280
+# and 1440 px, light and dark, seeded and without motion, into the gitignored
 # shots/ (`<name>-<width>-<scheme>.png`). Builds and serves the app like ts-e2e.
 ts-shots:
     rm -rf ./shots

@@ -30,6 +30,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   periods started inside it. "How was this worked out?" says where the width comes from.
 - Tide now tells the browser to refuse any HTML or script address the app did not mark as its own
   (Trusted Types), which blocks a common kind of script injection.
+- On a laptop or desktop screen, Tide uses the width: the tabs move to a rail on the left,
+  Today puts the dial and logging beside the fertility and insights card, and Calendar shows
+  the day you pick beside the month, so the editor never opens below the fold.
+- On a phone, the Calendar day editor sits on the tab bar instead of floating just above it.
 - Browsers keep the app's script and style files for a year, so a visit without the offline
   copy loads them without asking the server again.
 - On a phone whose browser can share the file (Safari on iPhone and iPad), Export and "Add to
@@ -48,6 +52,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- After you move between screens with the keyboard, the screen no longer gets a black frame.
+- Content no longer shows through the tab bar, and an info popover no longer covers it.
+- In French, the screen title no longer runs into the "tide" wordmark on a narrow phone.
 - The chosen option in Theme and the calendar count now has a teal ring, so you can tell which
   one is on, in dark mode too.
 - On a touch screen, a button you tapped no longer keeps its hover colour, which could look like
