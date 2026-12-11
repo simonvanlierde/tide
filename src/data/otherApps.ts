@@ -20,7 +20,7 @@ export interface OtherAppImport {
   days: Record<IsoDate, LoggedFlow>;
   /** Records of other kinds (pain, mood, notes...), named as the file names them. Most first. */
   skipped: { kind: string; rows: number }[];
-  /** Bleeding records left out or shortened: no usable date, a future date, or a Flo period over the cap. */
+  /** Records left out or shortened: no usable date, a future date, a Flo period over the cap, or a drip row whose cells do not match its header. */
   ambiguous: number;
 }
 
@@ -196,7 +196,10 @@ function readJson(parsed: unknown, reading: Reading): OtherAppSource | null {
 }
 
 // RFC 4180 rows: quoted fields may hold commas, line breaks and doubled quotes.
-function csvRows(text: string): string[][] {
+// Rows end at a newline outside quotes, less one \r before it: drip leaves a
+// bare \r in a cell unquoted. Null when a quote is still open at the end, as a
+// cut-off file would read its remaining rows as one cell.
+function csvRows(text: string): string[][] | null {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -211,14 +214,14 @@ function csvRows(text: string): string[][] {
     else if (c === ",") {
       row.push(field);
       field = "";
-    } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      rows.push([...row, field]);
+    } else if (c === "\n") {
+      rows.push([...row, field.endsWith("\r") ? field.slice(0, -1) : field]);
       row = [];
       field = "";
     } else field += c;
   }
-  if (field || row.length > 0) rows.push([...row, field]);
+  if (quoted) return null;
+  if (field || row.length > 0) rows.push([...row, field.endsWith("\r") ? field.slice(0, -1) : field]);
   return rows;
 }
 
@@ -240,7 +243,7 @@ const isDripContraception = (column: string) =>
 // cycle maths: spotting is its Tide counterpart. Every other field group with
 // something in it (false is drip's unticked box) is a skipped record of that kind.
 function readDripCsv(text: string, reading: Reading): OtherAppSource | null {
-  const [header = [], ...rows] = csvRows(text.replace(BOM, ""));
+  const [header = [], ...rows] = csvRows(text.replace(BOM, "")) ?? [];
   const date = header.indexOf("date");
   const value = header.indexOf("bleeding.value");
   if (date < 0 || value < 0) {
@@ -253,11 +256,19 @@ function readDripCsv(text: string, reading: Reading): OtherAppSource | null {
       : [{ kind: column.split(".")[0] ?? column, i }],
   );
   for (const row of rows) {
+    // A blank line holds nothing; a row whose cells do not line up with the header is unreadable.
+    if (row.length === 1 && row[0] === "") continue;
+    if (row.length !== header.length) {
+      reading.ambiguous++;
+      continue;
+    }
     const flow = row[value] ?? "";
     if (flow) {
-      addDay(reading, row[date], row[exclude] === "true" ? "spotting" : (DRIP_FLOW[flow] ?? null));
+      addDay(reading, row[date], row[exclude]?.toLowerCase() === "true" ? "spotting" : (DRIP_FLOW[flow] ?? null));
     }
-    for (const kind of new Set(others.filter(({ i }) => row[i] && row[i] !== "false").map((other) => other.kind))) {
+    for (const kind of new Set(
+      others.filter(({ i }) => row[i] && row[i].toLowerCase() !== "false").map((other) => other.kind),
+    )) {
       skip(reading, kind);
     }
   }

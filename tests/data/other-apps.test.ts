@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseOtherAppExport } from "../../src/data/otherApps";
 import { isIsoDate } from "../../src/data/schema";
 import { mergeImportedDays } from "../../src/data/transfer";
 import { createAppState } from "../support/app";
+import fixture from "./fixtures/drip-export.csv?raw";
 
 const TODAY = "2026-04-10";
 const parse = (data: unknown) => parseOtherAppExport(JSON.stringify(data), TODAY);
@@ -286,7 +286,6 @@ describe("parseOtherAppExport: Flo", () => {
 
 describe("parseOtherAppExport: drip CSV", () => {
   // Invented days written the way drip's exporter writes them (see drip-export.csv).
-  const fixture = readFileSync(new URL("./fixtures/drip-export.csv", import.meta.url), "utf8");
   const csv = (...lines: string[]) => parseOtherAppExport(lines.join("\n"), TODAY);
 
   it("reads bleeding.value as Tide's levels, excluded bleeding as spotting, and counts the rest", () => {
@@ -338,7 +337,29 @@ describe("parseOtherAppExport: drip CSV", () => {
     });
   });
 
+  it("keeps a bare carriage return inside a cell, as drip writes it unquoted", () => {
+    expect(
+      csv("date,temperature.note,bleeding.value", "2026-03-01,woke early\rslept again,2", "2026-03-02,,1\r"),
+    ).toMatchObject({ days: { "2026-03-01": "medium", "2026-03-02": "light" }, ambiguous: 0 });
+  });
+
+  it("reads true and false in any case, as a spreadsheet re-save writes TRUE", () => {
+    expect(csv("date,bleeding.value,bleeding.exclude", "2026-03-01,3,TRUE", "2026-03-02,2,False")).toMatchObject({
+      days: { "2026-03-01": "spotting", "2026-03-02": "medium" },
+    });
+  });
+
+  it("counts a row with more or fewer cells than the header as unclear, and reads none of it", () => {
+    expect(csv("date,note.value,bleeding.value", "2026-03-01,a,b,2", "2026-03-02,1", "", "2026-03-03,,3")).toEqual({
+      source: "drip",
+      days: { "2026-03-03": "heavy" },
+      skipped: [],
+      ambiguous: 2,
+    });
+  });
+
   it.each([
+    ["a quote left open at the end", ["date,bleeding.value", '2026-03-02,"unterminated', "2026-03-03,3"]],
     ["a header only", ["date,bleeding.value"]],
     ["no bleeding days", ["date,bleeding.value,note.value", "2026-03-01,,hi"]],
     ["a CSV without bleeding.value", ["date,flow", "2026-03-01,3"]],
