@@ -227,8 +227,9 @@
        when the cap wins the type still fits. */
     container-type: inline-size;
     /* Capped by height too, so the log block under it stays above the tab
-       bar on a short phone. */
-    width: min(17rem, 70vw, 34dvh, 100%);
+       bar on a short phone. The 9.5rem floor holds the centre's floored lines
+       at 400% zoom (256px tall); there the page scrolls anyway. */
+    width: min(17rem, 70vw, max(34dvh, 9.5rem), 100%);
     aspect-ratio: 1;
     border-radius: 50%;
     /* On the frame, not the ring: the ring's sweep mask would clip a shadow
