@@ -364,7 +364,7 @@ export interface ForecastExplanation {
   /** Standard deviation of those lengths; null below two cycles. */
   spreadDays: number | null;
   /**
-   * The 80% range: next period ± `days`, the larger of the unrounded spread rounded up and
+   * The 80% range: next period ± `days`, the larger of the shown spread rounded up and
    * `tableDays`, the RANGE_HALF_WIDTH_DAYS row for the completed cycles behind the estimate.
    */
   range: { from: IsoDate; to: IsoDate; days: number; tableDays: number };
@@ -389,8 +389,8 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
   const lengths = f.stats.recentCycleLengths;
   const spread = f.stats.variabilityDays;
   const tableDays = RANGE_HALF_WIDTH_DAYS.findLast((row) => row.minCycles <= f.stats.cyclesTracked)?.days ?? 0;
-  // The 1e-9 keeps float noise in an exact spread (4.0000000001) from adding a day.
-  const days = Math.max(lengths.length >= 2 ? Math.ceil(standardDeviation(lengths) - 1e-9) : 0, tableDays);
+  // The shown spread (to 0.1 day) rounded up, so the explainer's numbers agree with each other.
+  const days = Math.max(Math.ceil(spread ?? 0), tableDays);
   const ovulation = f.ovulationDate;
   return {
     cycleLengths: lengths,

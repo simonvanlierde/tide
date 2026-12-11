@@ -92,7 +92,7 @@ Reproduction hashes:
 
 ```text
 sample:  d00c2ceb5f284236b613bf7780d037e90734006e94d72815220433335deda00e
-metrics: a631a09bc367c338111a0ac67402e0ea199e903a573ae613f416871999f3ba17
+metrics: 892d82380f03f9a8a29b4407becf9936f100ef0e5b53921b0b02c68b275f5a8b
 ```
 
 The output also hashes the predictor, date helpers and evaluator. Tests check pairing,

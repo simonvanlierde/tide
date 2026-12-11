@@ -16,6 +16,7 @@ for (const language of SUPPORTED_LANGUAGES) {
     ["upcoming", ["2026-02-09", "2026-03-09", "2026-04-06"]],
     ["expected soon", ["2026-02-20", "2026-03-20"]],
     ["overdue", ["2026-02-16", "2026-03-16"]],
+    ["fallback soon", ["2026-03-20"]],
   ] as const) {
     test(`${language}: ${name} keeps logging under the dial and above the tabs`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });

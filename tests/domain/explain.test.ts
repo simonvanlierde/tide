@@ -79,16 +79,20 @@ describe("explainForecast", () => {
     });
   });
 
-  it("widens to the unrounded spread, rounded up, when it beats the table", () => {
-    // Standard deviation 8.014: shown as 8.0, the range is ±9, wider than the table's ±4.
+  it("widens to the shown spread, rounded up, when it beats the table", () => {
+    // Standard deviation 8.014: shown as 8.0, the range is ±8, wider than the table's ±4.
     const periodDays = startsEndingOn("2026-04-01", [20, 20, 37]);
     const f = forecast({ today: TODAY, periodDays, fertility: false });
 
     expect(explainForecast(f)).toMatchObject({
       nextPeriod: "2026-04-21",
       spreadDays: 8,
-      range: { from: "2026-04-12", to: "2026-04-30", days: 9, tableDays: 4 },
+      range: { from: "2026-04-13", to: "2026-04-29", days: 8, tableDays: 4 },
     });
+
+    // A spread of 4.5 rounds up to ±5.
+    const uneven = forecast({ today: TODAY, periodDays: startsEndingOn("2026-04-01", [24, 33]), fertility: false });
+    expect(explainForecast(uneven)).toMatchObject({ spreadDays: 4.5, range: { days: 5, tableDays: 4 } });
   });
 
   it("has nothing to explain without a forecast", () => {

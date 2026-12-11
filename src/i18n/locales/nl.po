@@ -201,7 +201,10 @@ msgid "today.learningFallback"
 msgstr "Tide rekent met een standaardcyclus van 28 dagen tot het een paar van je cycli heeft gezien."
 
 msgid "today.range"
-msgstr "Meestal tussen {from} en {to}."
+msgstr "Meestal tussen {from} en {to}"
+
+msgid "today.rangeFallback"
+msgstr "Meestal tussen {from} en {to}, uitgaande van een cyclus van 28 dagen"
 
 msgid "today.learningInsufficient"
 msgstr "Log je menstruatie om een voorspelling te zien."

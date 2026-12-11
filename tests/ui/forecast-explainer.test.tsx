@@ -38,7 +38,7 @@ describe("ForecastExplainer", () => {
   });
 
   it("says when the range follows the person's own spread", async () => {
-    // Cycles of 20, 20 and 37 days: the spread rounds up to 9 days, wider than the table's 4.
+    // Cycles of 20, 20 and 37 days: the shown spread of 8.0 days is wider than the table's 4.
     const dialog = await openExplainer(
       createAppState({
         periodDays: ["2026-01-23", "2026-02-12", "2026-03-04", "2026-04-10"],
@@ -46,7 +46,7 @@ describe("ForecastExplainer", () => {
       }),
     );
 
-    expect(dialog.getByText(/9 days either side/i)).toHaveTextContent(
+    expect(dialog.getByText(/8 days either side/i)).toHaveTextContent(
       /your own cycles vary more than that \(about 8 days\)/i,
     );
   });

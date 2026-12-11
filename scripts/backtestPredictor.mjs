@@ -338,7 +338,7 @@ const tableOnly = (rows) =>
       })),
     ),
   );
-// The app's own range: ± max(recent SD rounded up, stratum half-width), from explainForecast.
+// The app's own range: ± max(shown recent SD rounded up, stratum half-width), from explainForecast.
 const app = (rows) => percent(rangeCoverage(rows));
 
 const holdout = records.filter((r) => r.holdout);

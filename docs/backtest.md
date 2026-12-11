@@ -131,8 +131,8 @@ seven days; that is an evaluation threshold, not a clinical definition.
 | All | 3,144 | 7 d | 9.4% | 3,144 | 84.2% | 10.7 d |
 | None | 732 | 9 d | 14.6% | 732 | 83.1% | 13.0 d |
 | 1+ | 2,412 | 6 d | 7.8% | 2,412 | 84.5% | 10.0 d |
-| 6+ | 580 | 4 d | 3.3% | 580 | 87.1% | 8.4 d |
-| Recent standard deviation ≥5 days | 173 | 17 d | 30.6% | 173 | 76.3% | 21.4 d |
+| 6+ | 580 | 4 d | 3.3% | 580 | 87.1% | 8.3 d |
+| Recent standard deviation ≥5 days | 173 | 17 d | 30.6% | 173 | 76.3% | 21.3 d |
 
 The last row describes earlier recorded variation, not a diagnosed condition or a distinct population.
 Every prediction now gets a range, from [Calibrated ranges](#calibrated-ranges) below. Width counts
@@ -161,9 +161,10 @@ part in the fit and is scored once, after the table is fixed.
 
 The table only holds on average. In the development group, people whose recent standard deviation
 is 5 days or more get **46.6%** coverage (n = 131). A second rule widens the range for them:
-half-width = the larger of the stratum's q and the recent standard deviation rounded up. This is
+half-width = the larger of the stratum's q and the recent standard deviation (to 0.1 day, as the
+explainer shows it) rounded up. This is
 the rule the app uses (`explainForecast` in `src/domain/cycle.ts`), and the script scores the app's
-own ranges. On development it lifts the group to 76.3%, at a mean width of 20.8 days. The holdout
+own ranges. On development it lifts the group to 76.3%, at a mean width of 20.6 days. The holdout
 then checks it.
 
 | Holdout, the app's range | n | Coverage | Mean width |
@@ -173,7 +174,7 @@ then checks it.
 | 2–5 | 287 | 83.6% | 10.3 d |
 | 6+ | 138 | 84.1% | 9.3 d |
 | All | 694 | 82.9% | 10.8 d |
-| Recent standard deviation ≥5 days | 42 | 76.2% | 23.4 d |
+| Recent standard deviation ≥5 days | 42 | 76.2% | 23.3 d |
 
 On holdout, the larger-of rule keeps every history length within 4.1 points of 80%. It lifts the
 irregular group from 52.4% with the table alone to 76.2%, at the cost of width. These figures are fitted on one study's cycles from
