@@ -1,4 +1,32 @@
 @layer shell {
+  /* The text in index.html and the legal pages' files, shown until the app's first render.
+     An installed app keeps the blank frame it had before: that text is for visitors. */
+  .intro {
+    display: block;
+    max-width: 460px;
+    margin-inline: auto;
+    padding: 20px 20px 40px;
+    line-height: 1.5;
+  }
+
+  .intro h1 {
+    margin: 0 0 16px;
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--tide-strong);
+  }
+
+  .intro__links {
+    font-size: var(--text-md);
+  }
+
+  /* biome-ignore lint/suspicious/useBaseline: where it is unsupported, the text shows, as on the web */
+  @media (display-mode: standalone) {
+    .intro {
+      visibility: hidden;
+    }
+  }
+
   .app-shell {
     position: relative;
     min-height: 100dvh;

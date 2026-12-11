@@ -15,22 +15,47 @@
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Tide" />
-    <meta property="og:description" content="A private period tracker that keeps cycle data on this device." />
+    <meta property="og:title" content="Tide: private period tracker" />
+    <meta property="og:description" content="Tide is a private period tracker that runs in your browser and installs on your phone. Nothing you log is uploaded: it stays on your device." />
     <meta property="og:url" content="https://tide.duinlab.nl/" />
     <meta property="og:image" content="https://tide.duinlab.nl/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Tide: a private period tracker that keeps cycle data on this device, at tide.duinlab.nl, beside the app's cycle ring on day 17 of a sample cycle, with the next period in 12 days." />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>Tide</title>
-    <meta name="description" content="A private period tracker that keeps cycle data on this device." />
+    <title>Tide: private period tracker</title>
+    <meta name="description" content="Tide is a private period tracker that runs in your browser and installs on your phone. Nothing you log is uploaded: it stays on your device." />
     <link rel="canonical" href="https://tide.duinlab.nl/" />
     <!-- biome-ignore lint/performance/noSyncScripts: it must set the theme before first paint -->
     <script src="/theme.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- What search engines and browsers without JavaScript read. The app's first render
+         replaces it; vite.config.ts swaps in each legal page's text for its own file. -->
+    <div id="root">
+      <main class="intro">
+        <h1>Tide: a private period tracker</h1>
+        <p>
+          Tide helps you log your period in a few taps and shows when the next one is likely to
+          start. You can add symptoms, a mood or a note to any day, and look back over your
+          cycles in a calendar.
+        </p>
+        <p>
+          What you log stays in this browser, on your device. There's no account, and nothing
+          you log is uploaded. To keep a copy, you save a backup file yourself.
+        </p>
+        <p>
+          Tide is free and open source, and it works in English, Dutch, German, French and
+          Spanish. To install it on an iPhone, open this page in Safari, tap Share, then Add to
+          Home Screen. On Android, open the Chrome menu and choose Install app. Once installed,
+          Tide works offline.
+        </p>
+        <p class="intro__links">
+          <a href="/privacy">Privacy statement</a> · <a href="/accessibility">Accessibility statement</a> ·
+          <a href="https://github.com/simonvanlierde/tide">Source code on GitHub</a>
+        </p>
+      </main>
+    </div>
     <noscript>This app needs JavaScript. To report a problem, email <a href="mailto:code@duinlab.nl">code@duinlab.nl</a>.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

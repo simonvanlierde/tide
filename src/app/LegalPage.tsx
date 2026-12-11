@@ -4,7 +4,7 @@ import accessibility from "../../docs/accessibility.md";
 import privacy from "../../docs/privacy.md";
 import { useT } from "../state/provider";
 import { AppIcon } from "../ui/icons";
-import { type LegalPageEntry, SITE_TITLE } from "../ui/legalPages";
+import { APP_TITLE, type LegalPageEntry, legalPageTitle } from "../ui/legalPages";
 import { followAppLink } from "../ui/links";
 
 // Under the CSP's Trusted Types, innerHTML takes only a policy's output. This module-private
@@ -22,10 +22,10 @@ export default function LegalPage({ page: { path, title } }: { page: LegalPageEn
   const t = useT();
 
   useEffect(() => {
-    const appTitle = document.title;
-    document.title = `${title} · ${SITE_TITLE}`;
+    document.title = legalPageTitle(title);
+    // Not the title at mount: a legal page opened by URL starts with its own.
     return () => {
-      document.title = appTitle;
+      document.title = APP_TITLE;
     };
   }, [title]);
 

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { BASE } from "./base";
 import { LEGAL_LINKED_FROM } from "./routes";
@@ -58,3 +59,70 @@ for (const [href] of PAGES) {
     expect(colours).toHaveLength(1);
   });
 }
+// What a search engine or a browser without JavaScript reads: the built HTML, before the app runs.
+// Each URL names itself as canonical, so the legal pages are not duplicates of the home page.
+const ORIGIN = "https://tide.duinlab.nl";
+const SERVED: [string, string][] = [
+  [BASE, "Tide: private period tracker"],
+  ...PAGES.map(([href, name]): [string, string] => [href, `${name} · Tide`]),
+];
+
+test("every built page has its own title, description and canonical", async ({ request }) => {
+  const descriptions = new Set<string>();
+  for (const [path, title] of SERVED) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toContain(`<title>${title}</title>`);
+    expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}" />`);
+    expect(html, path).toContain(`<meta property="og:url" content="${ORIGIN}${path}" />`);
+    descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "");
+  }
+  expect([...descriptions].filter(Boolean)).toHaveLength(SERVED.length);
+});
+
+test("the sitemap lists every page", async ({ request }) => {
+  const sitemap = await request.get(`${BASE}sitemap.xml`);
+  expect(sitemap.headers()["content-type"]).toMatch(/^(application|text)\/xml/);
+  const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(locs).toEqual(SERVED.map(([path]) => `${ORIGIN}${path}`));
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [path, title] of SERVED) {
+    test(`${path} shows its text`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    });
+  }
+
+  test(`${BASE} links the legal pages and the source code`, async ({ page }) => {
+    await page.goto(BASE);
+    for (const [href, name] of PAGES) await expect(page.getByRole("link", { name })).toHaveAttribute("href", href);
+    await expect(page.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+      "href",
+      "https://github.com/simonvanlierde/tide",
+    );
+  });
+});
+
+// axe needs JavaScript, so these keep it on and stop the app's scripts instead.
+for (const [path] of SERVED) {
+  test(`${path} passes axe before the app runs`, async ({ page }) => {
+    await page.route("**/assets/*.js", (route) => route.abort());
+    await page.goto(path);
+    await expect(page.locator(".intro h1")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  });
+}
+
+test("the app replaces the static text and restores its title after a legal page", async ({ page }) => {
+  await page.goto(PAGES[1][0]);
+  await expect(page.locator(".intro")).toHaveCount(0);
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  await expect(page).toHaveTitle("Tide: private period tracker");
+});
