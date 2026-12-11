@@ -570,7 +570,7 @@ msgid "settings.data"
 msgstr "Gegevens"
 
 msgid "settings.importSources"
-msgstr "Tide, Clue, Flo of drip"
+msgstr "Tide, Clue, Flo, drip of Mensinator"
 
 msgid "settings.export"
 msgstr "Exporteren"
@@ -624,7 +624,7 @@ msgid "settings.importFile"
 msgstr "Gegevensbestand importeren"
 
 msgid "settings.importError"
-msgstr "Dit bestand is geen Tide-back-up of export uit Clue, Flo of drip (.json, .cluedata of .csv). Kies een ander bestand."
+msgstr "Dit bestand is geen Tide-back-up of export uit Clue, Flo, drip of Mensinator (.json, .cluedata of .csv). Kies een ander bestand."
 
 msgid "settings.importTooBig"
 msgstr "Dit bestand is te groot om te importeren. Kies een back-up of export met minder dagen."
@@ -699,7 +699,7 @@ msgid "onboarding.privacy"
 msgstr "Tide uploadt niet wat je logt."
 
 msgid "onboarding.import"
-msgstr "Importeer je geschiedenis uit Tide, Clue, Flo of drip"
+msgstr "Importeer je geschiedenis uit Tide, Clue, Flo, drip of Mensinator"
 
 msgid "onboarding.backup"
 msgstr "Voeg Tide toe aan je beginscherm. Download elke 60 dagen een reservekopie."

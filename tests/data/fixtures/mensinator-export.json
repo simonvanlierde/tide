@@ -1,0 +1,38 @@
+{
+  "periods": [
+    { "id": "1", "date": "2026-03-01", "period_id": "1" },
+    { "id": "2", "date": "2026-03-02", "period_id": "1" },
+    { "id": "3", "date": "2026-03-03", "period_id": "1" },
+    { "id": "4", "period_id": "1" },
+    { "id": "5", "date": "2026-03-29", "period_id": "2" },
+    { "id": "6", "date": "2026-03-30", "period_id": "2" }
+  ],
+  "symptoms": [
+    { "id": "1", "symptom_name": "Heavy_Flow", "active": "1", "color": "Red" },
+    { "id": "2", "symptom_name": "Medium_Flow", "active": "1", "color": "Red" },
+    { "id": "3", "symptom_name": "Light_Flow", "active": "1", "color": "Red" },
+    { "id": "4", "symptom_name": "Sore knees", "active": "1", "color": "Blue" }
+  ],
+  "symptom_date": [
+    { "id": "1", "symptom_date": "2026-03-01", "symptom_id": "2" },
+    { "id": "2", "symptom_date": "2026-03-02", "symptom_id": "1" },
+    { "id": "3", "symptom_date": "2026-03-14", "symptom_id": "4" }
+  ],
+  "ovulations": [{ "id": "1", "date": "2026-03-15" }],
+  "app_settings": [
+    {
+      "id": "1",
+      "setting_key": "period_color",
+      "setting_label": "Period",
+      "setting_value": "Red",
+      "group_label_id": "1"
+    },
+    {
+      "id": "2",
+      "setting_key": "reminder_days",
+      "setting_label": "Reminder",
+      "setting_value": "2",
+      "group_label_id": "3"
+    }
+  ]
+}

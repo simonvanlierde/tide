@@ -293,6 +293,11 @@ describe("readImportFile", () => {
       { kind: "merge", source: "Flo" },
     ],
     [
+      "a Mensinator export",
+      () => json({ periods: [{ id: "1", date: "2026-03-01", period_id: "1" }], symptom_date: [] }),
+      { kind: "merge", source: "Mensinator" },
+    ],
+    [
       "a drip CSV export",
       () => new File(["date,bleeding.value\n2026-03-01,2"], "drip-export.csv", { type: "text/csv" }),
       { kind: "merge", source: "drip" },

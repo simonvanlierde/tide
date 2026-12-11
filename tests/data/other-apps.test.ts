@@ -5,6 +5,7 @@ import { isIsoDate } from "../../src/data/schema";
 import { mergeImportedDays } from "../../src/data/transfer";
 import { createAppState } from "../support/app";
 import fixture from "./fixtures/drip-export.csv?raw";
+import mensinatorFixture from "./fixtures/mensinator-export.json?raw";
 
 const TODAY = "2026-04-10";
 const parse = (data: unknown) => parseOtherAppExport(JSON.stringify(data), TODAY);
@@ -369,6 +370,61 @@ describe("parseOtherAppExport: drip CSV", () => {
   });
 });
 
+describe("parseOtherAppExport: Mensinator", () => {
+  // Invented rows in the shape of Mensinator's JSON export (see mensinator-export.json).
+  // Its exporter writes one object per database table, every value a string.
+  const backup = (periods: unknown, rest: Record<string, unknown> = {}) =>
+    parse({ periods, symptoms: [], symptom_date: [], ovulations: [], app_settings: [], ...rest });
+
+  it("reads each period date as a plain bleeding day and counts the other tables", () => {
+    expect(parseOtherAppExport(mensinatorFixture, TODAY)).toEqual({
+      source: "Mensinator",
+      days: {
+        "2026-03-01": null,
+        "2026-03-02": null,
+        "2026-03-03": null,
+        "2026-03-29": null,
+        "2026-03-30": null,
+      },
+      skipped: [
+        { kind: "symptoms", rows: 4 },
+        { kind: "symptom_date", rows: 3 },
+        { kind: "app_settings", rows: 2 },
+        { kind: "ovulations", rows: 1 },
+      ],
+      // The period row with no date.
+      ambiguous: 1,
+    });
+  });
+
+  it("counts rows of the wrong type or with an impossible or future date as unclear", () => {
+    expect(
+      backup([
+        { date: "2026-03-01" },
+        { date: 20260302 },
+        { date: null },
+        { date: "2026-02-30" },
+        { date: "2026-04-11" },
+        "2026-03-03",
+        null,
+        [],
+      ]),
+    ).toEqual({ source: "Mensinator", days: { "2026-03-01": null }, skipped: [], ambiguous: 7 });
+  });
+
+  it.each([
+    ["a file cut off part way", mensinatorFixture.slice(0, mensinatorFixture.indexOf("2026-03-29"))],
+    ["only future dates", JSON.stringify({ periods: [{ date: "2026-05-01" }], symptom_date: [] })],
+    ["no periods", JSON.stringify({ periods: [], symptom_date: [{ symptom_date: "2026-03-01" }] })],
+    // The export has no version field: another version's shape is told apart by its keys.
+    ["periods that are not a list", JSON.stringify({ periods: { "2026-03-01": "1" }, symptom_date: [] })],
+    ["periods rows keyed differently", JSON.stringify({ periods: [{ period_date: "2026-03-01" }], symptom_date: [] })],
+    ["periods without symptom_date", JSON.stringify({ periods: [{ date: "2026-03-01" }] })],
+  ])("returns null for %s", (_, text) => {
+    expect(parseOtherAppExport(text, TODAY)).toBeNull();
+  });
+});
+
 describe("parseOtherAppExport: unrecognised input", () => {
   it.each([
     ["not JSON", "{"],
@@ -459,11 +515,16 @@ describe("parseOtherAppExport properties", () => {
   const drip = fc
     .array(fc.tuple(dateish, fc.oneof(fc.constantFrom("0", "1", "2", "3", ""), fc.string()), fc.string()))
     .map((rows) => ["date,bleeding.value,bleeding.exclude", ...rows.map((row) => row.join(","))].join("\n"));
+  // Mensinator: periods rows of loose dates beside the table it is told apart by.
+  const mensinator = fc.record({
+    periods: fc.array(fc.oneof(fc.record({ date: loose }, { requiredKeys: [] }), fc.anything())),
+    symptom_date: fc.array(fc.anything()),
+  });
   const text = fc.oneof(
     fc.string(),
     drip,
     fc.jsonValue().map((value) => JSON.stringify(value)),
-    fc.oneof(clueMeasurements, clueLegacy, flo).map((value) => JSON.stringify(value)),
+    fc.oneof(clueMeasurements, clueLegacy, flo, mensinator).map((value) => JSON.stringify(value)),
   );
 
   it("never throws, and returns only real days up to today", () => {

@@ -588,10 +588,9 @@ it("shows a skippable first-run introduction without a forecast or fertility con
   const introduction = screen.getByRole("region", { name: "Your history stays here" });
   expect(introduction).toHaveTextContent("Tide does not upload what you log.");
   expect(introduction).toHaveTextContent("Download a backup every 60 days.");
-  expect(screen.getByRole("link", { name: /import history from tide, clue, flo or drip/i })).toHaveAttribute(
-    "href",
-    "/settings#import",
-  );
+  expect(
+    screen.getByRole("link", { name: /import history from tide, clue, flo, drip or mensinator/i }),
+  ).toHaveAttribute("href", "/settings#import");
   expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Skip introduction" }));
   expect(introduction).not.toBeInTheDocument();

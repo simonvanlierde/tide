@@ -13,14 +13,14 @@ import { assertImportDayCount } from "./transfer";
 // unknown fields and types are skipped, invalid dates are dropped, and odd
 // input yields nothing rather than throwing.
 
-type OtherAppSource = "Clue" | "Flo" | "drip";
+type OtherAppSource = "Clue" | "Flo" | "drip" | "Mensinator";
 
 export interface OtherAppImport {
   source: OtherAppSource;
   days: Record<IsoDate, LoggedFlow>;
   /** Records of other kinds (pain, mood, notes...), named as the file names them. Most first. */
   skipped: { kind: string; rows: number }[];
-  /** Records left out or shortened: no usable date, a future date, a Flo period over the cap, or a drip row whose cells do not match its header. */
+  /** Records left out or shortened: no usable date, a future date, a Flo period over the cap, a drip row whose cells do not match its header, or a Mensinator period row that is not an object. */
   ambiguous: number;
 }
 
@@ -168,10 +168,23 @@ function readFloCycles(cycles: unknown[], reading: Reading) {
   }
 }
 
-// The rest of operationalData (notes, symptoms, ...): each non-empty list is a skipped kind.
-function skipFloLists(data: Json, reading: Reading) {
+// Every non-empty list but the one read (Flo's notes, Mensinator's symptoms...) is a skipped kind.
+function skipLists(data: Json, read: string, reading: Reading) {
   for (const [kind, value] of Object.entries(data)) {
-    if (kind !== "cycles" && Array.isArray(value) && value.length > 0) skip(reading, kind, value.length);
+    if (kind !== read && Array.isArray(value) && value.length > 0) skip(reading, kind, value.length);
+  }
+}
+
+// Mensinator's JSON export: one array of row objects per database table
+// (periods, symptoms, symptom_date, ovulations, app_settings), every value a
+// string and a null column left out. A periods row's date (YYYY-MM-DD) is a
+// bleeding day; the file holds no flow level for it. Format read from
+// MensinatorExportImport.kt and DatabaseUtils.kt at github.com/EmmaTellblom/Mensinator
+// commit f79504fb. The file carries no version: it is told apart by its tables.
+function readMensinatorPeriods(periods: unknown[], reading: Reading) {
+  for (const row of periods) {
+    if (isObject(row)) addDay(reading, row.date, null);
+    else reading.ambiguous++;
   }
 }
 
@@ -189,8 +202,13 @@ function readJson(parsed: unknown, reading: Reading): OtherAppSource | null {
     // Each cycle can fill up to MAX_FLO_PERIOD_DAYS: refuse before stepping through them.
     assertImportDayCount(parsed.operationalData.cycles.length * MAX_FLO_PERIOD_DAYS);
     readFloCycles(parsed.operationalData.cycles, reading);
-    skipFloLists(parsed.operationalData, reading);
+    skipLists(parsed.operationalData, "cycles", reading);
     return "Flo";
+  }
+  if (isObject(parsed) && Array.isArray(parsed.periods) && Array.isArray(parsed.symptom_date)) {
+    readMensinatorPeriods(parsed.periods, reading);
+    skipLists(parsed, "periods", reading);
+    return "Mensinator";
   }
   return null;
 }
