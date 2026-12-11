@@ -644,6 +644,15 @@ msgstr "Add"
 msgid "settings.importMerges"
 msgstr "Days already logged here stay as they are."
 
+msgid "settings.importSkipped"
+msgstr "{more, plural, =0 {Not imported: {kinds}.} one {Not imported: {kinds} and {more} other kind.} other {Not imported: {kinds} and {more} other kinds.}}"
+
+msgid "settings.importKindSymptoms"
+msgstr "symptoms"
+
+msgid "settings.importAmbiguous"
+msgstr "{n, plural, one {Left out or shortened {n} period entry with an unclear date or length.} other {Left out or shortened {n} period entries with an unclear date or length.}}"
+
 msgid "settings.reset"
 msgstr "Delete all data"
 

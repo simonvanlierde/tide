@@ -18,6 +18,23 @@ type OtherAppSource = "Clue" | "Flo";
 export interface OtherAppImport {
   source: OtherAppSource;
   days: Record<IsoDate, LoggedFlow>;
+  /** Records of other kinds (pain, mood, notes...), named as the file names them. Most first. */
+  skipped: { kind: string; rows: number }[];
+  /** Bleeding records left out or shortened: no usable date, a future date, or a Flo period over the cap. */
+  ambiguous: number;
+}
+
+// What a reader has found so far. The confirm dialog shows all of it, so the
+// user sees what the import leaves out before anything is written.
+interface Reading {
+  today: IsoDate;
+  days: Record<string, LoggedFlow>;
+  skipped: Map<string, number>;
+  ambiguous: number;
+}
+
+function skip(reading: Reading, kind: string, rows = 1) {
+  reading.skipped.set(kind, (reading.skipped.get(kind) ?? 0) + rows);
 }
 
 // The longest Flo period read. Without a cap, a runaway end date (a typo, a
@@ -44,42 +61,57 @@ function clueFlow(option: unknown): LoggedFlow | undefined {
 // duplicate): keep the heaviest, with spotting below a plain log.
 const rank = (flow: LoggedFlow) => (flow === null ? 0.5 : FLOW_INTENSITIES.indexOf(flow));
 
-function addDay(days: Record<string, LoggedFlow>, day: unknown, flow: LoggedFlow | undefined) {
-  if (typeof day !== "string" || flow === undefined) {
+// A bleeding record whose date is unreadable, impossible ("2026-02-30") or after
+// today is counted as ambiguous, not placed: Tide never logs a future day.
+function addDay(reading: Reading, day: unknown, flow: LoggedFlow | undefined) {
+  if (flow === undefined) {
     return;
   }
-  const key = day.slice(0, 10);
+  const key = typeof day === "string" ? day.slice(0, 10) : null;
+  if (!isIsoDate(key) || key > reading.today) {
+    reading.ambiguous++;
+    return;
+  }
+  const { days } = reading;
   if (!(key in days) || rank(flow) > rank(days[key] ?? null)) {
     days[key] = flow;
   }
 }
 
 // Current Clue export: measurements.json, a flat array of dated measurements.
-function readClueMeasurements(entries: unknown[]) {
-  const days: Record<string, LoggedFlow> = {};
+function readClueMeasurements(entries: unknown[], reading: Reading) {
   for (const entry of entries) {
     if (!isObject(entry)) {
       continue;
     }
     if (entry.type === "period") {
       const value = entry.value;
-      addDay(days, entry.date, clueFlow(isObject(value) ? value.option : value));
+      addDay(reading, entry.date, clueFlow(isObject(value) ? value.option : value));
     } else if (entry.type === "spotting") {
-      addDay(days, entry.date, "spotting");
+      addDay(reading, entry.date, "spotting");
+    } else if (typeof entry.type === "string") {
+      skip(reading, entry.type);
     }
   }
-  return days;
 }
 
 // Legacy Clue backup (.cluedata): { data: [{ day, period, ... }] }.
-function readClueLegacy(entries: unknown[]) {
-  const days: Record<string, LoggedFlow> = {};
+// Every other field of a day with something in it (pain, mood...) is a skipped
+// record of that kind. Empty fields and a zero (a bbt of 0 is no reading) hold nothing.
+const hasContent = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : isObject(value) ? Object.keys(value).length > 0 : !!value;
+function readClueLegacy(entries: unknown[], reading: Reading) {
   for (const entry of entries) {
-    if (isObject(entry) && typeof entry.period === "string") {
-      addDay(days, entry.day, clueFlow(entry.period));
+    if (!isObject(entry)) {
+      continue;
+    }
+    if (typeof entry.period === "string") {
+      addDay(reading, entry.day, clueFlow(entry.period));
+    }
+    for (const [kind, value] of Object.entries(entry)) {
+      if (kind !== "day" && kind !== "period" && hasContent(value)) skip(reading, kind);
     }
   }
-  return days;
 }
 
 // Flo's flow scale in period_intensity: 1 light, 2 medium, 3 heavy.
@@ -102,9 +134,10 @@ function floIntensity(value: unknown): Record<string, unknown> {
 
 // Flo: operationalData.cycles[] with a start and end date per period. The
 // date part of Flo's timestamps is the user's own calendar day. A day with no
-// flow in period_intensity is a plain log.
-function readFloCycles(cycles: unknown[], today: IsoDate) {
-  const days: Record<string, LoggedFlow> = {};
+// flow in period_intensity is a plain log. Days after today are not read: an
+// ongoing period's end date can lie ahead.
+function readFloCycles(cycles: unknown[], reading: Reading) {
+  const { today } = reading;
   const date = (value: unknown) => {
     const day = typeof value === "string" ? value.slice(0, 10) : null;
     return isIsoDate(day) ? day : null;
@@ -117,50 +150,79 @@ function readFloCycles(cycles: unknown[], today: IsoDate) {
     // A future start adds no day Tide keeps, and one in 9999 would step past
     // the last date an IsoDate can hold.
     if (!start || start > today) {
+      reading.ambiguous++;
       continue;
     }
     const cap = addDays(start, MAX_FLO_PERIOD_DAYS - 1);
     let end = date(cycle.period_end_date) ?? start;
-    end = end < start ? start : end > cap ? cap : end;
+    // Clip to today first: an ongoing period's end date can lie weeks ahead.
+    end = end < start ? start : end > today ? today : end;
+    if (end > cap) {
+      reading.ambiguous++;
+      end = cap;
+    }
     const intensity = floIntensity(cycle.period_intensity);
     for (let day = start, i = 0; day <= end; day = addDays(day, 1), i++) {
-      addDay(days, day, FLO_FLOW[String(intensity[i])] ?? null);
+      addDay(reading, day, FLO_FLOW[String(intensity[i])] ?? null);
     }
   }
-  return days;
 }
 
+// The rest of operationalData (notes, symptoms, ...): each non-empty list is a skipped kind.
+function skipFloLists(data: Json, reading: Reading) {
+  for (const [kind, value] of Object.entries(data)) {
+    if (kind !== "cycles" && Array.isArray(value) && value.length > 0) skip(reading, kind, value.length);
+  }
+}
+
+// Read a JSON export by its shape; null when it is no export Tide knows.
+function readJson(parsed: unknown, reading: Reading): OtherAppSource | null {
+  if (Array.isArray(parsed)) {
+    readClueMeasurements(parsed, reading);
+    return "Clue";
+  }
+  if (isObject(parsed) && Array.isArray(parsed.data)) {
+    readClueLegacy(parsed.data, reading);
+    return "Clue";
+  }
+  if (isObject(parsed) && isObject(parsed.operationalData) && Array.isArray(parsed.operationalData.cycles)) {
+    // Each cycle can fill up to MAX_FLO_PERIOD_DAYS: refuse before stepping through them.
+    assertImportDayCount(parsed.operationalData.cycles.length * MAX_FLO_PERIOD_DAYS);
+    readFloCycles(parsed.operationalData.cycles, reading);
+    skipFloLists(parsed.operationalData, reading);
+    return "Flo";
+  }
+  return null;
+}
+
+// Readers for exports that are not JSON (CSV). Each returns its source, having
+// filled the reading, or null for a file it does not recognise.
+const TEXT_READERS: ((text: string, reading: Reading) => OtherAppSource | null)[] = [];
+
 // Recognise the file by its shape and read its bleeding days. Returns null for
-// anything that is not a Clue or Flo export, or one with no days in it, and
+// anything that is not an export Tide reads, or one with no days in it, and
 // throws (see assertImportDayCount) for one with more days than an import takes.
 export function parseOtherAppExport(text: string, today: IsoDate): OtherAppImport | null {
+  const reading: Reading = { today, days: {}, skipped: new Map(), ambiguous: 0 };
   let parsed: unknown;
+  let source: OtherAppSource | null = null;
   try {
     parsed = JSON.parse(text);
   } catch {
+    for (const read of TEXT_READERS) {
+      source = read(text, reading);
+      if (source) break;
+    }
+  }
+  source ??= parsed === undefined ? null : readJson(parsed, reading);
+  if (!source) {
     return null;
   }
 
-  let source: OtherAppSource;
-  let raw: Record<string, LoggedFlow>;
-  if (Array.isArray(parsed)) {
-    source = "Clue";
-    raw = readClueMeasurements(parsed);
-  } else if (isObject(parsed) && Array.isArray(parsed.data)) {
-    source = "Clue";
-    raw = readClueLegacy(parsed.data);
-  } else if (isObject(parsed) && isObject(parsed.operationalData) && Array.isArray(parsed.operationalData.cycles)) {
-    source = "Flo";
-    // Each cycle can fill up to MAX_FLO_PERIOD_DAYS: refuse before stepping through them.
-    assertImportDayCount(parsed.operationalData.cycles.length * MAX_FLO_PERIOD_DAYS);
-    raw = readFloCycles(parsed.operationalData.cycles, today);
-  } else {
-    return null;
-  }
-
-  assertImportDayCount(Object.keys(raw).length);
-  // The schema drops impossible dates ("2023-02-30") and any stray key. A
-  // future day is dropped too: Tide never logs one.
-  const days = Object.fromEntries(Object.entries(normalizeIntensityByDay(raw)).filter(([day]) => day <= today));
-  return Object.keys(days).length > 0 ? { source, days } : null;
+  assertImportDayCount(Object.keys(reading.days).length);
+  const days = normalizeIntensityByDay(reading.days);
+  const skipped = [...reading.skipped]
+    .map(([kind, rows]) => ({ kind, rows }))
+    .sort((a, b) => b.rows - a.rows || a.kind.localeCompare(b.kind));
+  return Object.keys(days).length > 0 ? { source, days, skipped, ambiguous: reading.ambiguous } : null;
 }

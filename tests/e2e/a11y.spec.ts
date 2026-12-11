@@ -89,6 +89,34 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoViolations(page);
     });
 
+    // The summary of another app's export shows before anything is added, and Cancel adds nothing.
+    test("the import summary has no violations and Cancel keeps the data", async ({ page }) => {
+      await seedAppState(page, "en");
+      await page.goto("/settings");
+      const before = await readStored(page);
+      const clue = [
+        { date: "2026-03-01", type: "period", value: { option: "heavy" } },
+        { date: "2026-03-01", type: "pain", value: { option: "cramps" } },
+        { date: "2026-02-30", type: "period", value: { option: "light" } },
+      ];
+      await page.getByLabel("Import data file", { exact: true }).setInputFiles({
+        name: "measurements.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(clue)),
+      });
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByText("Not imported: pain (1).")).toBeVisible();
+      await expect(dialog.getByText(/^Left out or shortened 1 period entry/)).toBeVisible();
+      await dialog.evaluate(async (el) => {
+        await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
+      });
+
+      await expectNoViolations(page);
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      expect(await readStored(page)).toEqual(before);
+    });
+
     for (const path of ROUTES) {
       test(`${path} has no WCAG A or AA or best-practice violations`, async ({ page }) => {
         await seedAppState(page);

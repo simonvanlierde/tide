@@ -644,6 +644,15 @@ msgstr "Hinzufügen"
 msgid "settings.importMerges"
 msgstr "Hier bereits erfasste Tage bleiben, wie sie sind."
 
+msgid "settings.importSkipped"
+msgstr "{more, plural, =0 {Nicht importiert: {kinds}.} one {Nicht importiert: {kinds} und {more} weitere Art.} other {Nicht importiert: {kinds} und {more} weitere Arten.}}"
+
+msgid "settings.importKindSymptoms"
+msgstr "Symptome"
+
+msgid "settings.importAmbiguous"
+msgstr "{n, plural, one {{n} Periodeneintrag mit unklarem Datum oder unklarer Länge wurde weggelassen oder gekürzt.} other {{n} Periodeneinträge mit unklarem Datum oder unklarer Länge wurden weggelassen oder gekürzt.}}"
+
 msgid "settings.reset"
 msgstr "Alle Daten löschen"
 

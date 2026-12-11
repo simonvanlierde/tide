@@ -26,6 +26,13 @@ const IMPORT_ERRORS = {
   unavailable: "settings.importUnavailable",
 } as const;
 
+// Skipped kinds named in the import dialog; the rest are counted, so a file
+// with hundreds of kinds still gives one short line.
+const SKIPPED_SHOWN = 5;
+// Kinds named in Flo's code; Clue's plain words ("pain", "mood") show as they are.
+// A Map, so a kind such as "constructor" from the file finds nothing.
+const KIND_LABELS = new Map([["point_events_manual_v2", "settings.importKindSymptoms"]]);
+
 /** What the last export, import or delete did, so none happens in silence. */
 type DataStatus =
   | { kind: "imported"; days: number }
@@ -106,11 +113,13 @@ export function DataSection({ today }: DataSectionProps) {
       case "error":
         fail("history", t(IMPORT_ERRORS[result.reason]));
         return;
-      case "merge":
+      case "merge": {
         // Always confirm: the file's format is a guess, so the user checks the
-        // day count before anything is written.
-        setPendingImport({ source: result.source, days: result.days, fileDays: Object.keys(result.days).length });
+        // day count and what was left out before anything is written.
+        const { kind: _, ...other } = result;
+        setPendingImport({ ...other, fileDays: Object.keys(result.days).length });
         return;
+      }
       case "backup":
         // Import replaces everything and there is no undo, so ask first, but
         // only when there is something to lose.
@@ -322,6 +331,23 @@ export function DataSection({ today }: DataSectionProps) {
                   n: pendingImport.fileDays,
                 })}
               </p>
+              {"source" in pendingImport && pendingImport.skipped.length > 0 ? (
+                <p>
+                  {t("settings.importSkipped", {
+                    kinds: pendingImport.skipped
+                      .slice(0, SKIPPED_SHOWN)
+                      .map(({ kind, rows }) => {
+                        const label = KIND_LABELS.get(kind);
+                        return `${label ? t(label) : kind.slice(0, 40)} (${rows})`;
+                      })
+                      .join(", "),
+                    more: Math.max(0, pendingImport.skipped.length - SKIPPED_SHOWN),
+                  })}
+                </p>
+              ) : null}
+              {"source" in pendingImport && pendingImport.ambiguous > 0 ? (
+                <p>{t("settings.importAmbiguous", { n: pendingImport.ambiguous })}</p>
+              ) : null}
               <p>
                 {"source" in pendingImport
                   ? t("settings.importMerges")

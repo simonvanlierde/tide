@@ -644,6 +644,15 @@ msgstr "Ajouter"
 msgid "settings.importMerges"
 msgstr "Les jours déjà enregistrés ici restent tels quels."
 
+msgid "settings.importSkipped"
+msgstr "{more, plural, =0 {Non importé : {kinds}.} one {Non importé : {kinds} et {more} autre type.} other {Non importé : {kinds} et {more} autres types.}}"
+
+msgid "settings.importKindSymptoms"
+msgstr "symptômes"
+
+msgid "settings.importAmbiguous"
+msgstr "{n, plural, one {{n} entrée de règles à la date ou à la durée incertaine a été omise ou raccourcie.} other {{n} entrées de règles à la date ou à la durée incertaine ont été omises ou raccourcies.}}"
+
 msgid "settings.reset"
 msgstr "Supprimer toutes les données"
 
