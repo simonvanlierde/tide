@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 ### Added
 
 - Import reads drip's CSV export: its bleeding days come in as light, medium or heavy, and
@@ -418,7 +420,8 @@ First tagged release. Core cycle tracking is implemented, tested, and live at
 - Architecture decision record for the local-first, no-backend design
   ([docs/adr/0001-local-first-no-backend.md](docs/adr/0001-local-first-no-backend.md)).
 
-[Unreleased]: https://github.com/simonvanlierde/tide/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/simonvanlierde/tide/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/simonvanlierde/tide/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/simonvanlierde/tide/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/simonvanlierde/tide/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/simonvanlierde/tide/compare/v0.3.0...v0.4.0
