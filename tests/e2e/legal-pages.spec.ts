@@ -84,6 +84,7 @@ test("the sitemap lists every page", async ({ request }) => {
   expect(sitemap.headers()["content-type"]).toMatch(/^(application|text)\/xml/);
   const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   expect(locs).toEqual(SERVED.map(([path]) => `${ORIGIN}${path}`));
+  expect(await (await request.get(`${BASE}robots.txt`)).text()).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
 });
 
 test.describe("without JavaScript", () => {
