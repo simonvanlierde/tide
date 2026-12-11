@@ -569,6 +569,9 @@ msgstr "Exporter"
 msgid "settings.exportSuccess"
 msgstr "Sauvegarde enregistrée dans tes téléchargements."
 
+msgid "settings.exportShared"
+msgstr "Sauvegarde prête à être enregistrée ou envoyée."
+
 msgid "settings.exportEmpty"
 msgstr "Rien à exporter pour l'instant"
 
@@ -589,6 +592,12 @@ msgstr "Règles prévues"
 
 msgid "settings.calendarSuccessFertile"
 msgstr "{n, plural, one {Fichier de calendrier avec {n} règles prévues et leur fenêtre de fertilité enregistré dans tes téléchargements.} other {Fichier de calendrier avec {n} règles prévues et leurs fenêtres de fertilité enregistré dans tes téléchargements.}}"
+
+msgid "settings.calendarShared"
+msgstr "{n, plural, one {Fichier de calendrier avec {n} règles prévues prêt à être enregistré ou envoyé.} other {Fichier de calendrier avec {n} règles prévues prêt à être enregistré ou envoyé.}}"
+
+msgid "settings.calendarSharedFertile"
+msgstr "{n, plural, one {Fichier de calendrier avec {n} règles prévues et leur fenêtre de fertilité prêt à être enregistré ou envoyé.} other {Fichier de calendrier avec {n} règles prévues et leurs fenêtres de fertilité prêt à être enregistré ou envoyé.}}"
 
 msgid "settings.calendarError"
 msgstr "Impossible de créer le fichier de calendrier. Recharge Tide et réessaie."

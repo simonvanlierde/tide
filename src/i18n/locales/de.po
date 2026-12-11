@@ -569,6 +569,9 @@ msgstr "Exportieren"
 msgid "settings.exportSuccess"
 msgstr "Sicherung in deinen Downloads gespeichert."
 
+msgid "settings.exportShared"
+msgstr "Sicherung bereit zum Speichern oder Senden."
+
 msgid "settings.exportEmpty"
 msgstr "Noch nichts zu exportieren"
 
@@ -589,6 +592,12 @@ msgstr "Erwartete Perioden"
 
 msgid "settings.calendarSuccessFertile"
 msgstr "{n, plural, one {Kalenderdatei mit {n} erwarteten Periode und ihrem fruchtbaren Fenster in deinen Downloads gespeichert.} other {Kalenderdatei mit {n} erwarteten Perioden und ihren fruchtbaren Fenstern in deinen Downloads gespeichert.}}"
+
+msgid "settings.calendarShared"
+msgstr "{n, plural, one {Kalenderdatei mit {n} erwarteten Periode bereit zum Speichern oder Senden.} other {Kalenderdatei mit {n} erwarteten Perioden bereit zum Speichern oder Senden.}}"
+
+msgid "settings.calendarSharedFertile"
+msgstr "{n, plural, one {Kalenderdatei mit {n} erwarteten Periode und ihrem fruchtbaren Fenster bereit zum Speichern oder Senden.} other {Kalenderdatei mit {n} erwarteten Perioden und ihren fruchtbaren Fenstern bereit zum Speichern oder Senden.}}"
 
 msgid "settings.calendarError"
 msgstr "Die Kalenderdatei ließ sich nicht erstellen. Lade Tide neu und versuche es noch einmal."

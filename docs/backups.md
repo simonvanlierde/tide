@@ -1,6 +1,6 @@
 # Save and restore a Tide backup
 
-A JSON backup preserves your logged history and preferences. Save the downloaded file outside browser storage, somewhere only you can access.
+A JSON backup preserves your logged history and preferences. Save the file outside browser storage, somewhere only you can access. On a phone, Export opens the share sheet, so you can put the file in Files or a drive; elsewhere it downloads.
 The file contains sensitive health information in plain text. Tide does not encrypt it or send it to a server.
 
 1. In **Settings → Data**, export a JSON backup. The filename is `tide-backup-YYYY-MM-DD.json`, using your local date.
@@ -48,7 +48,7 @@ Backups include `showFertility` (unanswered `null`, `true` or `false`), `showCyc
 Backups omit `dismissedOn`, `lastBackupOn`, `backupReminderDismissedOn`, `onboardingDismissed` and `calendarHelpDismissed`.
 The restore UI keeps the destination device's backup dates and Calendar guidance dismissal; the other reminder dismissal resets.
 Importing completes the Today introduction on this device.
-Exporting records a backup date on the exporting device, outside the downloaded file.
+Exporting records a backup date on the exporting device, outside the file. Closing the share sheet without picking a place saves nothing and records no date.
 
 ### Validation and older backups
 

@@ -140,6 +140,58 @@ describe("SettingsScreen", () => {
     expect(loadStoredState().state.settings.lastBackupOn).toBeNull();
   });
 
+  describe("on a phone that can share files", () => {
+    function stubShare(share: () => Promise<void>) {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(pointer: coarse)",
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+      Object.assign(navigator, { canShare: () => true, share: vi.fn(share) });
+    }
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "canShare");
+      Reflect.deleteProperty(navigator, "share");
+    });
+
+    it("records the backup once the share sheet takes it", async () => {
+      const user = userEvent.setup();
+      stubShare(async () => {});
+      renderWithAppState(<SettingsScreen today="2026-04-15" />, {
+        state: createAppState({ periodDays: ["2026-04-02"] }),
+      });
+      await user.click(screen.getByRole("button", { name: /^export$/i }));
+      expect(await screen.findByRole("status")).toHaveTextContent("Backup ready to save or send.");
+      expect(loadStoredState().state.settings.lastBackupOn).toBe("2026-04-15");
+    });
+
+    it("records nothing when the share sheet is closed", async () => {
+      const user = userEvent.setup();
+      stubShare(() => Promise.reject(new DOMException("closed", "AbortError")));
+      renderSettings(createAppState({ periodDays: ["2026-04-02"] }));
+      await user.click(screen.getByRole("button", { name: /^export$/i }));
+      await waitFor(() => expect(navigator.share).toHaveBeenCalledOnce());
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(loadStoredState().state.settings.lastBackupOn).toBeNull();
+    });
+
+    it("says a shared calendar file is ready to save or send", async () => {
+      const user = userEvent.setup();
+      stubShare(async () => {});
+      renderWithAppState(<SettingsScreen today="2026-04-18" />, {
+        state: createAppState({ periodDays: ["2026-03-05", "2026-04-02"] }),
+      });
+      await user.click(screen.getByRole("button", { name: /add to calendar/i }));
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Calendar file with 3 expected periods ready to save or send.",
+      );
+      const file = vi.mocked(navigator.share).mock.calls[0]?.[0]?.files?.[0] as File;
+      expect(file.type).toBe("text/calendar");
+    });
+  });
+
   it("saves the next three expected periods as a calendar file", async () => {
     const user = userEvent.setup();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});

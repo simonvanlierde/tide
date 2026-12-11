@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultAppState, LEGACY_STORAGE_KEY } from "../../src/data/schema";
 import { loadStoredState, saveAppState } from "../../src/data/storage";
-import { downloadAppState, parseImportedState } from "../../src/data/transfer";
+import { exportAppState, parseImportedState } from "../../src/data/transfer";
 import type { AppState } from "../../src/domain/types";
 
 afterEach(() => {
@@ -23,7 +23,7 @@ it("exports and restores the documented schema 5 example without losing persiste
   const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup-example");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-  downloadAppState(state);
+  exportAppState(state);
   const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
   const text = await blob.text();
   expect(JSON.parse(text)).toEqual(example);

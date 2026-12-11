@@ -1,7 +1,7 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { translate } from "./i18n";
 import { ROUTES } from "./routes";
-import { FIXED_NOW } from "./seed";
+import { FIXED_NOW, readStored, seedAppState } from "./seed";
 
 /**
  * Check app-owned storage and requests on a first visit to every route, and after the flows
@@ -112,4 +112,43 @@ test("logging, exporting, importing and deleting keep to the same storage and or
 
   await page.waitForTimeout(SETTLE_MS);
   await expectOnlyOwnTraces(page, context, origins);
+});
+
+// Headless Chromium on Linux has no Web Share, so a stub stands in for the phone's share
+// sheet: it records each file's name and type and sends nothing anywhere.
+test.describe("on a touch-first phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("backups and calendar files go to the share sheet and stay on the device", async ({ page, context }) => {
+    const origins = captureOrigins(context);
+    const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
+    await page.addInitScript(() => {
+      const shared: string[] = [];
+      Object.assign(window, { shared });
+      Object.assign(navigator, {
+        canShare: () => true,
+        share: async ({ files = [] }: ShareData) => {
+          for (const file of files) shared.push(`${file.name} ${file.type}`);
+        },
+      });
+    });
+    await seedAppState(page, "en");
+    page.on("download", () => {
+      throw new Error("downloaded instead of sharing");
+    });
+    await page.goto("/settings");
+
+    await page.getByRole("button", { name: /^Export/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: en("settings.exportShared") })).toBeVisible();
+    expect((await readStored(page)).settings.lastBackupOn).toBe("2026-04-15");
+    await page.getByRole("button", { name: en("settings.exportCalendar"), exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "ready to save or send" })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual([
+      "tide-backup-2026-04-15.json application/json",
+      "tide-expected-periods-2026-04-15.ics text/calendar",
+    ]);
+
+    await page.waitForTimeout(SETTLE_MS);
+    await expectOnlyOwnTraces(page, context, origins);
+  });
 });

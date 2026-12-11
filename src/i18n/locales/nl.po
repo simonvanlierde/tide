@@ -569,6 +569,9 @@ msgstr "Exporteren"
 msgid "settings.exportSuccess"
 msgstr "Back-up opgeslagen in je downloads."
 
+msgid "settings.exportShared"
+msgstr "Back-up klaar om op te slaan of te versturen."
+
 msgid "settings.exportEmpty"
 msgstr "Nog niets om te exporteren"
 
@@ -589,6 +592,12 @@ msgstr "Verwachte menstruaties"
 
 msgid "settings.calendarSuccessFertile"
 msgstr "{n, plural, one {Agendabestand met {n} verwachte menstruatie en vruchtbare periode opgeslagen in je downloads.} other {Agendabestand met {n} verwachte menstruaties en vruchtbare periodes opgeslagen in je downloads.}}"
+
+msgid "settings.calendarShared"
+msgstr "{n, plural, one {Agendabestand met {n} verwachte menstruatie klaar om op te slaan of te versturen.} other {Agendabestand met {n} verwachte menstruaties klaar om op te slaan of te versturen.}}"
+
+msgid "settings.calendarSharedFertile"
+msgstr "{n, plural, one {Agendabestand met {n} verwachte menstruatie en vruchtbare periode klaar om op te slaan of te versturen.} other {Agendabestand met {n} verwachte menstruaties en vruchtbare periodes klaar om op te slaan of te versturen.}}"
 
 msgid "settings.calendarError"
 msgstr "Het agendabestand kon niet worden gemaakt. Laad Tide opnieuw en probeer het nog eens."

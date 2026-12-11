@@ -24,7 +24,7 @@ tide saves your data in your browser's local storage. It stores:
 - the symptoms, mood and notes you choose to record for a day;
 - your settings: theme, language, and whether to show fertility estimates and cycle day numbers;
 - whether you dismissed the introduction and Calendar guidance;
-- the days you last closed the period reminder, downloaded a backup or snoozed its reminder;
+- the days you last closed the period reminder, saved a backup or snoozed its reminder;
 - a random ID for your calendar file, so a newer file updates its events instead of adding them
   twice;
 - a backup copy of your data, if tide had to convert it to a newer format or couldn't read it.
@@ -41,13 +41,14 @@ After an upgrade, the old storage copy may remain beside the current one so olde
 
 ## Files you save or open
 
-tide can save a backup file or a calendar file to your device. It can also open a tide backup, or
-a Clue or Flo export, that you pick. All of this happens on your device and nothing is uploaded.
+tide can save a backup file or a calendar file to your device. On a phone, it opens your phone's
+share sheet instead, so you can save the file in Files or send it to an app you pick. It can also
+open a tide backup, or a Clue or Flo export, that you pick. tide uploads none of this.
 Delete saved files yourself when you no longer want them.
 
 A tide backup includes your symptoms, moods and notes. Anyone who can open that file can
-read them, so keep it somewhere private. A calendar file contains expected dates, not your
-daily details.
+read them, so keep it somewhere private. A backup you share is as private as the place you send
+it. A calendar file contains expected dates, not your daily details.
 
 ## What our host sees
 
@@ -79,7 +80,7 @@ to your data protection authority. In the Netherlands, that's the
 
 ## About this page
 
-Last updated: 12 November 2026
+Last updated: 11 December 2026
 
 tide is free software under the [MIT licence](https://github.com/simonvanlierde/tide/blob/main/LICENSE)
 and comes with no warranty.

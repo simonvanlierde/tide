@@ -47,7 +47,7 @@ function toBackupFile(state: AppState): BackupFile {
   };
 }
 
-export function downloadText(text: string, filename: string, type = "application/json") {
+function downloadText(text: string, filename: string, type = "application/json") {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -58,15 +58,43 @@ export function downloadText(text: string, filename: string, type = "application
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-// Download the current state as a JSON file the user can keep as a backup.
-export function downloadAppState(state: AppState) {
-  downloadText(JSON.stringify(toBackupFile(state), null, 2), exportFilename());
+/** Where a saved file went. "cancelled": the share sheet was closed, so nothing was saved. */
+export type SaveOutcome = "shared" | "downloaded" | "cancelled";
+
+// On a phone a download lands in a folder people rarely open; the share sheet
+// reaches Files, a cloud drive or a chat. Mouse-first browsers keep the download.
+// Any share failure but a closed sheet falls back to the download.
+export async function saveFile(text: string, filename: string, type = "application/json"): Promise<SaveOutcome> {
+  const file = new File([text], filename, { type });
+  if (window.matchMedia?.("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return "shared";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
+    }
+  }
+  downloadText(text, filename, type);
+  return "downloaded";
 }
 
-// Download the stored blob untouched, for the crash screen: whatever broke the
-// app may be in the data, so nothing here parses or normalizes it.
+// Save the current state as a JSON file the user can keep as a backup.
+export function exportAppState(state: AppState) {
+  return saveFile(JSON.stringify(toBackupFile(state), null, 2), exportFilename());
+}
+
+const rawFilename = () => `tide-raw-${getTodayIsoDate()}.json`;
+
+// Save the stored blob untouched, so a newer build's fields survive: nothing
+// here parses or normalizes it.
+export function exportRawState(raw: string) {
+  return saveFile(raw, rawFilename());
+}
+
+// The crash screen's copy: whatever broke the app may be in the data, so it is
+// not parsed either, and a broken app gets a plain download, never a share sheet.
 export function downloadRawState(raw: string) {
-  downloadText(raw, `tide-raw-${getTodayIsoDate()}.json`);
+  downloadText(raw, rawFilename());
 }
 
 // A real backup is a few KB; anything bigger is the wrong file, and reading it

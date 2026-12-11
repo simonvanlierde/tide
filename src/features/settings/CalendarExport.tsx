@@ -1,5 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import type { SaveOutcome } from "../../data/transfer";
 import { getExpectedCycles } from "../../domain/cycle";
 import type { IsoDate } from "../../domain/types";
 import { useAppState, useAppStateActions, useForecast, useT } from "../../state/provider";
@@ -10,7 +11,7 @@ const CALENDAR_COUNTS = [3, 6, 12] as const;
 
 interface CalendarExportProps {
   today: IsoDate;
-  onDone: (status: { kind: "calendar"; periods: number; fertile: boolean }) => void;
+  onDone: (status: { kind: "calendar"; periods: number; fertile: boolean; shared: boolean }) => void;
   onError: (text: string) => void;
   /** The status or error the last export left, shown under the options. */
   feedback: ReactNode;
@@ -31,10 +32,11 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
     if (state.settings.calendarId === null) {
       actions.setSetting("calendarId", calendarId);
     }
+    let outcome: SaveOutcome;
     try {
       // Loaded on first use, like the other apps' import formats.
-      const { downloadCalendar } = await import("../../data/calendarFile");
-      downloadCalendar(expectedCycles, {
+      const { saveCalendar } = await import("../../data/calendarFile");
+      outcome = await saveCalendar(expectedCycles, {
         today,
         fertility: showFertility && fertile,
         words: {
@@ -49,7 +51,13 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
       onError(t("settings.calendarError"));
       return;
     }
-    onDone({ kind: "calendar", periods: expectedCycles.length, fertile: showFertility && fertile });
+    if (outcome === "cancelled") return;
+    onDone({
+      kind: "calendar",
+      periods: expectedCycles.length,
+      fertile: showFertility && fertile,
+      shared: outcome === "shared",
+    });
   }
 
   // Nothing to put in a calendar until there is a forecast.

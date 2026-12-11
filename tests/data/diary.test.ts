@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultAppState, normalizeAppState, SCHEMA_VERSION } from "../../src/data/schema";
 import { loadStoredState, STORAGE_KEY, saveAppState } from "../../src/data/storage";
-import { downloadAppState, mergeImportedDays, parseImportedState } from "../../src/data/transfer";
+import { exportAppState, mergeImportedDays, parseImportedState } from "../../src/data/transfer";
 
 const day = "2026-04-02";
 const details = { symptoms: ["cramps", "cramps"], mood: "good", note: "A quiet day" };
@@ -60,7 +60,7 @@ describe("daily details persistence", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    downloadAppState(state);
+    exportAppState(state);
     const blob = create.mock.calls[0]?.[0] as Blob;
     const text = await blob.text();
     expect(parseImportedState(text, "2026-04-05")).toEqual(state);

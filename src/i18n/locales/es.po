@@ -569,6 +569,9 @@ msgstr "Exportar"
 msgid "settings.exportSuccess"
 msgstr "Copia de seguridad guardada en tus descargas."
 
+msgid "settings.exportShared"
+msgstr "Copia de seguridad lista para guardar o enviar."
+
 msgid "settings.exportEmpty"
 msgstr "Aún no hay nada que exportar"
 
@@ -589,6 +592,12 @@ msgstr "Períodos previstos"
 
 msgid "settings.calendarSuccessFertile"
 msgstr "{n, plural, one {Archivo de calendario con {n} período previsto y su ventana fértil guardado en tus descargas.} other {Archivo de calendario con {n} períodos previstos y sus ventanas fértiles guardado en tus descargas.}}"
+
+msgid "settings.calendarShared"
+msgstr "{n, plural, one {Archivo de calendario con {n} período previsto listo para guardar o enviar.} other {Archivo de calendario con {n} períodos previstos listo para guardar o enviar.}}"
+
+msgid "settings.calendarSharedFertile"
+msgstr "{n, plural, one {Archivo de calendario con {n} período previsto y su ventana fértil listo para guardar o enviar.} other {Archivo de calendario con {n} períodos previstos y sus ventanas fértiles listo para guardar o enviar.}}"
 
 msgid "settings.calendarError"
 msgstr "No se ha podido crear el archivo de calendario. Vuelve a cargar Tide e inténtalo de nuevo."
