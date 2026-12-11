@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { ROUTES } from "./routes";
-import { readStored, seedAppState } from "./seed";
+import { MISSED_LOG_HISTORY, readStored, seedAppState } from "./seed";
 
 // WCAG 2.0, 2.1 and 2.2 at levels A and AA, plus axe's best-practice rules (landmarks,
 // one h1). Any violation fails, whatever its impact.
@@ -82,6 +82,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Cycle insights" }).click();
       await page.getByText("How was this worked out?").click();
       await expect(page.getByRole("region", { name: "How was this worked out?" })).toBeVisible();
+      await page.getByRole("dialog").evaluate(async (dialog) => {
+        await Promise.all(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished));
+      });
+
+      await expectNoViolations(page);
+    });
+
+    test("the missed-log hint in Cycle history has no violations", async ({ page }) => {
+      await seedAppState(page, "en", {}, MISSED_LOG_HISTORY);
+      await page.goto("/");
+      await page.getByRole("button", { name: "Cycle insights" }).click();
+      await expect(
+        page.getByRole("checkbox", { name: "Incomplete cycle starting February 2, 2026" }),
+      ).toHaveAccessibleDescription(/About twice your usual length/);
       await page.getByRole("dialog").evaluate(async (dialog) => {
         await Promise.all(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished));
       });

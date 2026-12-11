@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Import reads drip's CSV export: its bleeding days come in as light, medium or heavy, and
   spotting or bleeding drip excludes from its cycles comes in as spotting. Temperature, mucus,
   cervix and the other entries are listed as left out, and contraception answers are not read.
+- In Cycle history, a cycle about twice as long as the ones before it now says so under its
+  Incomplete box, in case a period log is missing. Tide never marks it for you, and the line goes
+  away when you tick Incomplete.
 
 ### Changed
 

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { getMissedLogStarts } from "../../domain/missedLog";
 import type { IsoDate } from "../../domain/types";
 import { selectCycleHistory } from "../../state/core";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
@@ -13,7 +14,9 @@ export function CycleHistory({ today }: { today: IsoDate }) {
   const t = useT();
   const titleId = useId();
   const helpId = useId();
-  const history = selectCycleHistory(state, today).slice(-12);
+  const allHistory = selectCycleHistory(state, today);
+  const missedLogStarts = new Set(getMissedLogStarts(allHistory));
+  const history = allHistory.slice(-12);
   const first = history[0];
   const last = history.at(-1);
   const maximum = Math.max(1, ...history.map((cycle) => cycle.length));
@@ -75,25 +78,35 @@ export function CycleHistory({ today }: { today: IsoDate }) {
               </tr>
             </thead>
             <tbody>
-              {history.map((cycle) => (
-                <tr key={cycle.start}>
-                  <th scope="row">
-                    <time dateTime={cycle.start}>{formatLongDate(cycle.start, locale)}</time>
-                    <label className="cycle-history__check">
-                      <input
-                        type="checkbox"
-                        checked={cycle.incomplete}
-                        disabled={readOnly}
-                        aria-label={t("history.incompleteFor", { date: formatLongDate(cycle.start, locale) })}
-                        aria-describedby={helpId}
-                        onChange={() => actions.toggleIncompleteCycle(cycle.start, today)}
-                      />
-                      <span>{t("history.incomplete")}</span>
-                    </label>
-                  </th>
-                  <td>{cycle.length}</td>
-                </tr>
-              ))}
+              {history.map((cycle) => {
+                const hintId = missedLogStarts.has(cycle.start) ? `${helpId}-${cycle.start}` : null;
+                return (
+                  <tr key={cycle.start}>
+                    <th scope="row">
+                      <time dateTime={cycle.start}>{formatLongDate(cycle.start, locale)}</time>
+                      <label className="cycle-history__check">
+                        <input
+                          type="checkbox"
+                          checked={cycle.incomplete}
+                          disabled={readOnly}
+                          aria-label={t("history.incompleteFor", { date: formatLongDate(cycle.start, locale) })}
+                          aria-describedby={hintId ? `${helpId} ${hintId}` : helpId}
+                          onChange={() => actions.toggleIncompleteCycle(cycle.start, today)}
+                        />
+                        <span>{t("history.incomplete")}</span>
+                      </label>
+                      {hintId ? (
+                        // Hidden from the row header's name, which every cell in the row repeats; the
+                        // checkbox reads it out as its description instead.
+                        <p id={hintId} className="cycle-history__hint" aria-hidden="true">
+                          {t("history.missedLog")}
+                        </p>
+                      ) : null}
+                    </th>
+                    <td>{cycle.length}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </>

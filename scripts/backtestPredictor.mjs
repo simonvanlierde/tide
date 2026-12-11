@@ -5,8 +5,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { runnerImport } from "vite";
+import { MISSED_LOG_BAND, missedLogRatio } from "../src/domain/missedLog.ts";
 import { RANGE_HALF_WIDTH_DAYS } from "../src/domain/rangeTable.ts";
-import { conformalHalfWidth, missedLogRatio, stratumIndex } from "./rangeScoring.mjs";
+import { conformalHalfWidth, stratumIndex } from "./rangeScoring.mjs";
 
 const DATA_URL = "https://hive.utah.edu/records/3zhb1-48n69/files/CrMcyclelength_share.csv?download=1";
 const DATA_SHA256 =
@@ -383,7 +384,7 @@ const share = (ratios, lo, hi) => {
 };
 console.log("\nMissed-log band (latest interval / median of up to 6 earlier; 3+ earlier intervals)");
 for (const [lo, hi] of [
-  [1.7, 2.3],
+  [MISSED_LOG_BAND.from, MISSED_LOG_BAND.to],
   [1.6, 2.5],
 ]) {
   console.log(

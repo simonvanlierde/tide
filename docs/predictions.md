@@ -48,6 +48,11 @@ no longer counts toward the next-period estimate, regularity or the range, and i
 estimates are hidden. Period length still uses its bleeding days. Changing the cycle's start or
 end clears the mark, so it can't move to a different cycle. Backups keep the marks.
 
+A cycle 1.7 to 2.3 times the median of up to 6 completed cycles before it (at least 3) gets a
+line beside its box: "About twice your usual length. If you missed logging a period, tick
+Incomplete." Tide never ticks it for you, since a long cycle can be real. The
+[missing-log stress test](backtest.md#missing-log-stress-test) chose that band.
+
 ## Calendar file
 
 **Settings → Data → Add to calendar** saves your next 3, 6 or 12 expected period starts (3 by default) as all-day
