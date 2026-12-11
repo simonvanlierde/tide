@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { CycleStats, CycleSummary } from "../../src/domain/types";
+import type { CycleStats, CycleSummary, Forecast } from "../../src/domain/types";
 import { CycleInsights } from "../../src/features/today/CycleInsights";
 
 const SUMMARY: CycleSummary = {
@@ -15,6 +15,11 @@ const SUMMARY: CycleSummary = {
   estimateMode: "learned",
 };
 
+// The sheet reads only the summary and stats; the rest of a forecast is filler.
+function forecastOf(summary: CycleSummary, stats: CycleStats): Forecast {
+  return { ...summary, stats, cycleNumber: 1, cycleStart: null, cycleEnd: null, dayInfo: vi.fn() };
+}
+
 function renderInsights(
   stats: Omit<CycleStats, "recentCycleLengths" | "periodsTracked"> & { periodsTracked?: number },
   onClose = vi.fn(),
@@ -22,8 +27,7 @@ function renderInsights(
 ) {
   render(
     <CycleInsights
-      summary={summary}
-      stats={{ periodsTracked: stats.cyclesTracked, ...stats, recentCycleLengths: [] }}
+      forecast={forecastOf(summary, { periodsTracked: stats.cyclesTracked, ...stats, recentCycleLengths: [] })}
       showFertility
       onClose={onClose}
     />,
@@ -35,8 +39,12 @@ describe("CycleInsights", () => {
   it("renders the supplied cycle history inside the dialog", () => {
     render(
       <CycleInsights
-        summary={SUMMARY}
-        stats={{ cyclesTracked: 1, periodsTracked: 1, variabilityDays: null, recentCycleLengths: [29] }}
+        forecast={forecastOf(SUMMARY, {
+          cyclesTracked: 1,
+          periodsTracked: 1,
+          variabilityDays: null,
+          recentCycleLengths: [29],
+        })}
         showFertility
         onClose={vi.fn()}
       >

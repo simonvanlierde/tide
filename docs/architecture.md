@@ -11,14 +11,15 @@ functions. Dependencies point inward:
 ```mermaid
 flowchart TD
   main["src/main.tsx"] --> app & state
-  app["src/app<br/>shell, routing, legal pages"] --> features & state
+  app["src/app<br/>shell, routing, legal pages"] --> features & state & ui
+  app -- "recovery screen" --> data
   features["src/features/*<br/>today, calendar, diary, log, settings, reminders"] --> state & domain & ui & utils
   features -- "backup, import, calendar file" --> data
   state["src/state<br/>reducer, provider, selectors"] --> domain & data
   data["src/data<br/>storage, schema, transfer"] --> domain
   domain["src/domain<br/>cycle, flow, diary, reminders, backup, types"] --> utils["src/utils<br/>dates"]
   i18n["src/i18n<br/>compiled PO catalogs"]
-  ui["src/ui<br/>icons"]
+  ui["src/ui<br/>icons, links, info popover"]
   state & features & domain & data --> i18n
 ```
 
@@ -29,7 +30,10 @@ flowchart TD
 - `src/app`: the app shell and routing by pathname (`/`, `/calendar`, `/settings` and the legal pages).
 - `src/features`: one folder per screen or flow.
 - `src/i18n`: Lingui PO catalogs, one per locale, each compiled into its own lazy chunk.
-- `src/ui`, `src/styles` and `src/utils`: shared icons, styles and date helpers.
+- `src/ui`, `src/styles` and `src/utils`: shared controls, styles and date helpers. `src/features` may not
+  import `src/app`; a Biome rule in `biome.json` enforces it.
+- `src/utils/date.ts` imports the `IsoDate` type from `src/domain/types.ts`. The import is type-only,
+  so the build has no cycle.
 
 ## Translations
 

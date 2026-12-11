@@ -3,9 +3,9 @@ import { lazy, type MouseEvent, Suspense, startTransition, useEffect, useRef, us
 import { useIsReadOnly, useLocale, useStorageError, useT } from "../state/provider";
 import { useToday } from "../state/useToday";
 import { AppIcon } from "../ui/icons";
+import { legalPage } from "../ui/legalPages";
+import { shouldHandleAppNavigation } from "../ui/links";
 import { formatShortDate } from "../utils/date";
-import { legalPage } from "./LegalPages";
-import { shouldHandleAppNavigation } from "./links";
 import { appScreens, getAppScreen } from "./navigation";
 import { UpdateNotice } from "./UpdateNotice";
 

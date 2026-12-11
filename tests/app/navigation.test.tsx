@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
-import { followAppLink } from "../../src/app/links";
 import { getAppScreen } from "../../src/app/navigation";
+import { followAppLink } from "../../src/ui/links";
 import { renderWithAppState } from "../support/app";
 
 afterEach(() => {

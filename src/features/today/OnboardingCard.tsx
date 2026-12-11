@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import { followAppLink } from "../../app/links";
 import { useAppState, useAppStateActions, useT } from "../../state/provider";
+import { followAppLink } from "../../ui/links";
 import { FertilityQuestion } from "./FertilityQuestion";
 
 export function OnboardingCard({ onDismiss }: { onDismiss: () => void }) {

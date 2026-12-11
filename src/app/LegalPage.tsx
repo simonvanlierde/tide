@@ -4,8 +4,8 @@ import accessibility from "../../docs/accessibility.md";
 import privacy from "../../docs/privacy.md";
 import { useT } from "../state/provider";
 import { AppIcon } from "../ui/icons";
-import { type LegalPageEntry, SITE_TITLE } from "./LegalPages";
-import { followAppLink } from "./links";
+import { type LegalPageEntry, SITE_TITLE } from "../ui/legalPages";
+import { followAppLink } from "../ui/links";
 
 // Under the CSP's Trusted Types, innerHTML takes only a policy's output. This module-private
 // policy wraps the two build-time pages above and nothing else.

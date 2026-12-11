@@ -12,7 +12,7 @@ interface ReminderStateInput {
   dismissedOn: IsoDate | null;
 }
 
-export interface ReminderState {
+interface ReminderState {
   /** A period is expected within the window (or overdue) — independent of dismiss/log. */
   isExpectedSoon: boolean;
   shouldPrompt: boolean;

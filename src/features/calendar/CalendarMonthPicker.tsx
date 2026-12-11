@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLocale, useT } from "../../state/provider";
 import { getMonthNames } from "../../utils/date";
 
-export interface CalendarMonthPickerProps {
+interface CalendarMonthPickerProps {
   isPickerOpen: boolean;
   year: number;
   monthIndex: number;
