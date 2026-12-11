@@ -34,7 +34,7 @@ Once installed, it works offline.
   [How predictions work](docs/predictions.md) explains the rules, and Today shows the sums for your own dates.
 - Review your last 12 cycle lengths. Mark a cycle incomplete when logs are missing, so it doesn't skew the estimate.
 - Save your next expected periods as a calendar file.
-- Import your history from Clue, Flo or drip.
+- Import your history from Clue, Flo, drip or Mensinator.
 
 The estimates are for information only. They are not a form of birth control.
 

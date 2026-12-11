@@ -570,7 +570,7 @@ msgid "settings.data"
 msgstr "Daten"
 
 msgid "settings.importSources"
-msgstr "Tide, Clue, Flo oder drip"
+msgstr "Tide, Clue, Flo, drip oder Mensinator"
 
 msgid "settings.export"
 msgstr "Exportieren"
@@ -624,7 +624,7 @@ msgid "settings.importFile"
 msgstr "Datendatei importieren"
 
 msgid "settings.importError"
-msgstr "Diese Datei ist weder eine Tide-Sicherung noch ein Clue-, Flo- oder drip-Export (.json, .cluedata oder .csv). Wähle eine andere Datei."
+msgstr "Diese Datei ist weder eine Tide-Sicherung noch ein Clue-, Flo-, drip- oder Mensinator-Export (.json, .cluedata oder .csv). Wähle eine andere Datei."
 
 msgid "settings.importTooBig"
 msgstr "Diese Datei ist zu groß für den Import. Wähle eine Sicherung oder einen Export mit weniger Tagen."
@@ -699,7 +699,7 @@ msgid "onboarding.privacy"
 msgstr "Tide lädt deine Einträge nicht hoch."
 
 msgid "onboarding.import"
-msgstr "Verlauf aus Tide, Clue, Flo oder drip importieren"
+msgstr "Verlauf aus Tide, Clue, Flo, drip oder Mensinator importieren"
 
 msgid "onboarding.backup"
 msgstr "Füge Tide deinem Startbildschirm hinzu. Lade alle 60 Tage eine Sicherung herunter."

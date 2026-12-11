@@ -110,7 +110,7 @@ describe("App shell", () => {
     const user = userEvent.setup();
     renderWithAppState(<App />, { state: createAppState({ settings: { onboardingDismissed: false } }) });
 
-    await user.click(screen.getByRole("link", { name: /import history from tide, clue, flo or drip/i }));
+    await user.click(screen.getByRole("link", { name: /import history from tide, clue, flo, drip or mensinator/i }));
 
     expect(window.location.pathname).toBe("/settings");
     expect(screen.getByRole("button", { name: /^import$/i })).toHaveFocus();

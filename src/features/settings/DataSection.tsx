@@ -276,7 +276,7 @@ export function DataSection({ today }: DataSectionProps) {
                 <AppIcon icon={Upload} className="button-icon" />
                 <span>{t("settings.import")}</span>
               </span>
-              {/* Someone arriving from Clue, Flo or drip sees that Import is their way in. */}
+              {/* Someone arriving from Clue, Flo, drip or Mensinator sees that Import is their way in. */}
               <span id="import-sources" className="button-hint" aria-hidden="true">
                 {t("settings.importSources")}
               </span>
