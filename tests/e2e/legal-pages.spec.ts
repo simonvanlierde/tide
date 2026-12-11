@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { BASE } from "./base";
 import { LEGAL_LINKED_FROM } from "./routes";
 
@@ -120,9 +120,33 @@ for (const [path] of SERVED) {
   });
 }
 
-test("the app replaces the static text and restores its title after a legal page", async ({ page }) => {
+test("the app replaces the static text", async ({ page }) => {
   await page.goto(PAGES[1][0]);
   await expect(page.locator(".intro")).toHaveCount(0);
-  await page.getByRole("link", { name: "Settings" }).first().click();
+  await expect(page.locator("article").getByRole("heading", { level: 1 })).toHaveText(PAGES[1][1]);
+});
+
+// Every way off a legal page gives the tab its app title back, whether or not the page's
+// own chunk has loaded yet.
+const LEAVE = {
+  "the Settings tab": (page: Page) => page.getByRole("navigation").getByRole("link", { name: "Settings" }).click(),
+  "the back link": (page: Page) => page.getByRole("main").getByRole("link", { name: "Settings" }).click(),
+  "history back": (page: Page) => page.goBack(),
+};
+for (const [way, leave] of Object.entries(LEAVE)) {
+  test(`leaving a legal page by ${way} restores the app title`, async ({ page }) => {
+    await page.goto(`${BASE}settings`);
+    await page.getByRole("link", { name: PAGES[1][1], exact: true }).click();
+    await expect(page).toHaveTitle(`${PAGES[1][1]} · Tide`);
+    await leave(page);
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveTitle("Tide: private period tracker");
+  });
+}
+
+test("a legal page opened by URL gives the app title back on the Settings tab", async ({ page }) => {
+  await page.goto(PAGES[1][0]);
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page).toHaveTitle("Tide: private period tracker");
 });

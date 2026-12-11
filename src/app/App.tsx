@@ -3,7 +3,7 @@ import { lazy, type MouseEvent, Suspense, startTransition, useEffect, useRef, us
 import { useIsReadOnly, useLocale, useStorageError, useT } from "../state/provider";
 import { useToday } from "../state/useToday";
 import { AppIcon } from "../ui/icons";
-import { legalPage } from "../ui/legalPages";
+import { APP_TITLE, legalPage, legalPageTitle } from "../ui/legalPages";
 import { shouldHandleAppNavigation } from "../ui/links";
 import { formatShortDate } from "../utils/date";
 import { appScreens, getAppScreen } from "./navigation";
@@ -94,6 +94,13 @@ export function App() {
   const isFirstRender = useRef(true);
   const readOnly = useIsReadOnly();
   const storageError = useStorageError();
+
+  // The route owns the tab title, not the lazy legal page: that may never mount when the
+  // person leaves before its chunk loads, and a page opened by URL starts with its own title.
+  const title = legal ? legalPageTitle(legal.title) : APP_TITLE;
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 
   // Move focus to the new screen's content so assistive tech announces the
   // change instead of staying on the now-stale tab, or to the element a

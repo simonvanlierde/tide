@@ -7,7 +7,7 @@ import { marked } from "marked";
 import { defineConfig, type Plugin } from "vite";
 import type { ManifestOptions } from "vite-plugin-pwa";
 import { VitePWA } from "vite-plugin-pwa";
-import { LEGAL_PAGES, legalPageTitle } from "./src/app/LegalPages";
+import { LEGAL_PAGES, legalPageTitle } from "./src/ui/legalPages";
 
 // Platforms cache a preview by image URL, so the card URL carries the PNG's hash.
 const ogVersion = createHash("sha256").update(readFileSync("public/og.png")).digest("hex").slice(0, 8);
