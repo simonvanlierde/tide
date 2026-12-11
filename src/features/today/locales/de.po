@@ -21,13 +21,16 @@ msgid "explain.next"
 msgstr "Deine letzte Periode begann am {start}. Plus {cycle} Tage ergibt den {date}."
 
 msgid "explain.range"
-msgstr "{count, plural, one {Bisherige Schwankung: etwa {spread} Tag. Geschätzte Spanne: {from} bis {to}. Deine Periode kann auch außerhalb beginnen.} other {Bisherige Schwankung: etwa {spread} Tage. Geschätzte Spanne: {from} bis {to}. Deine Periode kann auch außerhalb beginnen.}}"
+msgstr "Übliche Spanne: {from} bis {to}, {days} Tage auf jeder Seite. Deine Periode kann auch außerhalb beginnen."
 
-msgid "explain.noRange"
-msgstr "Für eine Spanne braucht es mindestens zwei vollständige Zyklen, die nicht als unvollständig markiert sind."
+msgid "explain.rangeFit"
+msgstr "In einem Test mit echten Zyklusdaten begannen etwa 8 von 10 Perioden höchstens {table} Tage neben der Schätzung, bei Menschen mit ähnlich vielen erfassten Zyklen."
 
-msgid "explain.sameLength"
-msgstr "Deine letzten Zyklen waren alle gleich lang, daher gibt es keine Spanne."
+msgid "explain.rangeSpread"
+msgstr "Deine eigenen Zyklen schwanken stärker (etwa {spread} Tage), daher folgt die Spanne deiner Schwankung."
+
+msgid "explain.rangeLink"
+msgstr "Wie die Spanne getestet wurde"
 
 msgid "explain.ovulation"
 msgstr "Der Eisprung wird {luteal} Tage davor geschätzt: {date}."

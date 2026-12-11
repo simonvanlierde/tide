@@ -21,13 +21,16 @@ msgid "explain.next"
 msgstr "Tu último período empezó el {start}. Sumando {cycle} días sale el {date}."
 
 msgid "explain.range"
-msgstr "{count, plural, one {Variación pasada: aproximadamente {spread} día. Margen estimado: del {from} al {to}. Tu período puede empezar fuera de este margen.} other {Variación pasada: aproximadamente {spread} días. Margen estimado: del {from} al {to}. Tu período puede empezar fuera de este margen.}}"
+msgstr "Margen habitual: del {from} al {to}, {days} días a cada lado. Tu período puede empezar fuera de este margen."
 
-msgid "explain.noRange"
-msgstr "Un margen necesita al menos dos ciclos completos que no estén marcados como incompletos."
+msgid "explain.rangeFit"
+msgstr "En una prueba con registros reales de ciclos, unos 8 de cada 10 períodos empezaron a {table} días o menos de la estimación, en personas con un número parecido de ciclos registrados."
 
-msgid "explain.sameLength"
-msgstr "Tus últimos ciclos duraron lo mismo, así que no hay margen."
+msgid "explain.rangeSpread"
+msgstr "Tus propios ciclos varían más (unos {spread} días), así que el margen sigue tu variación."
+
+msgid "explain.rangeLink"
+msgstr "Cómo se probó el margen"
 
 msgid "explain.ovulation"
 msgstr "La ovulación se estima {luteal} días antes: el {date}."

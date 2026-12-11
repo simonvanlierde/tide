@@ -168,7 +168,6 @@ for (const stretch of stretches) {
         : null,
       holdout: isHoldout(current.id),
       irregular: (summary.stats.variabilityDays ?? 0) >= 5,
-      variability: summary.stats.variabilityDays ?? 0,
       intervalRatio: missedLogRatio(history),
       previousLength: history.at(-1) ?? null,
       history: k,
@@ -243,8 +242,8 @@ for (const [label, include] of [
   }
 }
 
-// Diagnostic metrics describe this cohort; they do not tune a candidate or set a
-// confidence level for the app's descriptive standard-deviation range.
+// Diagnostic metrics describe this cohort; they do not tune a candidate. The range's
+// half-widths are fitted on development participants only, below.
 function errorTails(errors) {
   const sorted = errors.map(Math.abs).sort((a, b) => a - b);
   return {
@@ -325,23 +324,32 @@ check(
   `development fit ${fitted.join("/")} differs from src/domain/rangeTable.ts`,
 );
 const tableHalfWidth = (r) => RANGE_HALF_WIDTH_DAYS[stratumIndex(RANGE_HALF_WIDTH_DAYS, r.history)].days;
-const maxRuleHalfWidth = (r) => Math.max(Math.ceil(r.variability), tableHalfWidth(r));
-function calibrated(rows, halfWidth) {
-  const range = rangeCoverage(
-    rows.map((r) => ({ range: { contains: Math.abs(r.tide) <= halfWidth(r), width: 2 * halfWidth(r) + 1 } })),
+// Wiring check: the app's range is never narrower than its stratum's row.
+check(
+  records.every((r) => r.range !== null && r.range.width >= 2 * tableHalfWidth(r) + 1),
+  "app range missing or narrower than src/domain/rangeTable.ts",
+);
+const percent = (range) => `${(range.coverage * 100).toFixed(1)}%, ${range.width.toFixed(1)} d`;
+const tableOnly = (rows) =>
+  percent(
+    rangeCoverage(
+      rows.map((r) => ({
+        range: { contains: Math.abs(r.tide) <= tableHalfWidth(r), width: 2 * tableHalfWidth(r) + 1 },
+      })),
+    ),
   );
-  return `${(range.coverage * 100).toFixed(1)}%, ${range.width.toFixed(1)} d`;
-}
+// The app's own range: ± max(shown recent SD rounded up, stratum half-width), from explainForecast.
+const app = (rows) => percent(rangeCoverage(rows));
 
 const holdout = records.filter((r) => r.holdout);
 console.log(`\nCalibrated range (development fit, ${RANGE_LEVEL * 100}% target; holdout scored once)`);
-console.log("  table: point ± stratum half-width; max rule: ± max(ceil(recent SD), stratum half-width)");
+console.log("  table: point ± stratum half-width; app: ± max(recent SD rounded up, stratum half-width)");
 for (const [index, { label, include }] of strata.entries()) {
   const dev = development.filter(include);
   const held = holdout.filter(include);
   console.log(
-    `  ${label.padEnd(4)} prior cycles: ±${fitted[index]} d (dev n=${dev.length}, ${calibrated(dev, tableHalfWidth)});` +
-      ` holdout n=${held.length}: table ${calibrated(held, tableHalfWidth)}, max rule ${calibrated(held, maxRuleHalfWidth)}`,
+    `  ${label.padEnd(4)} prior cycles: ±${fitted[index]} d (dev n=${dev.length}, ${tableOnly(dev)});` +
+      ` holdout n=${held.length}: table ${tableOnly(held)}, app ${app(held)}`,
   );
 }
 for (const [label, include] of [
@@ -349,14 +357,12 @@ for (const [label, include] of [
   ["recent SD >= 5 days", (r) => r.irregular],
 ]) {
   const held = holdout.filter(include);
-  console.log(
-    `  ${label} (holdout n=${held.length}): table ${calibrated(held, tableHalfWidth)}, max rule ${calibrated(held, maxRuleHalfWidth)}`,
-  );
+  console.log(`  ${label} (holdout n=${held.length}): table ${tableOnly(held)}, app ${app(held)}`);
 }
-// The max rule answers the development undercoverage below; the holdout row above checks it.
+// Taking the larger of the two answers the development undercoverage below; the holdout row above checks it.
 const irregularDev = development.filter((r) => r.irregular);
 console.log(
-  `  recent SD >= 5 days (dev n=${irregularDev.length}): table ${calibrated(irregularDev, tableHalfWidth)}, max rule ${calibrated(irregularDev, maxRuleHalfWidth)}`,
+  `  recent SD >= 5 days (dev n=${irregularDev.length}): table ${tableOnly(irregularDev)}, app ${app(irregularDev)}`,
 );
 
 // A band flags the latest completed interval when it is lo to hi times the median of up to six

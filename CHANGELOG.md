@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Every next-period estimate now has a range, shown on Today under the date ("Usually between
+  Apr 25 and May 5") until the period is late, from your first logged period on. Its width depends on how many cycles you
+  have logged, and widens when your cycles vary more. In a backtest on real cycles, about 8 in 10
+  periods started inside it. "How was this worked out?" says where the width comes from.
 - Tide now tells the browser to refuse any HTML or script address the app did not mark as its own
   (Trusted Types), which blocks a common kind of script injection.
 - Browsers keep the app's script and style files for a year, so a visit without the offline

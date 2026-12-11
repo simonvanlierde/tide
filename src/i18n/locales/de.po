@@ -200,6 +200,12 @@ msgstr "{n, plural, one {Eisprung in {n} Tag} other {Eisprung in {n} Tagen}}"
 msgid "today.learningFallback"
 msgstr "Tide rechnet mit einem typischen 28-Tage-Zyklus, bis es einige deiner Zyklen kennt."
 
+msgid "today.range"
+msgstr "Meist zwischen {from} und {to}"
+
+msgid "today.rangeFallback"
+msgstr "Meist zwischen {from} und {to}, nach einem typischen 28-Tage-Zyklus"
+
 msgid "today.learningInsufficient"
 msgstr "Erfasse deine Periode, um eine Vorhersage zu sehen."
 

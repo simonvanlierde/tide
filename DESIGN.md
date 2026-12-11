@@ -143,7 +143,7 @@ and nothing else. Periwinkle and amber sit next to it, for the fertile window an
 
 Nothing is in a hurry: big rounded corners, 160 ms transitions, and one expressive element,
 the cycle dial on Today. The dial leads and carries the next-period estimate in its
-centre; the log block sits under it, in thumb reach. Dark mode is the same pool at night, tuned again rather than inverted.
+centre, with the 80% range as a small muted caption under it (on the 28-day default the caption also says so, in place of the learning note); the log block sits under that, in thumb reach. Dark mode is the same pool at night, tuned again rather than inverted.
 
 **Key Characteristics:**
 

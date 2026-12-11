@@ -1,4 +1,5 @@
 import { addDays, differenceInDays } from "../utils/date";
+import { RANGE_HALF_WIDTH_DAYS } from "./rangeTable";
 import type { CycleStats, CycleSummary, DayEstimate, Forecast, IsoDate } from "./types";
 
 export const DEFAULT_CYCLE_LENGTH = 28;
@@ -362,8 +363,11 @@ export interface ForecastExplanation {
   nextPeriod: IsoDate;
   /** Standard deviation of those lengths; null below two cycles. */
   spreadDays: number | null;
-  /** Next period ± the spread rounded up to whole days; null without a spread. */
-  range: { from: IsoDate; to: IsoDate } | null;
+  /**
+   * The 80% range: next period ± `days`, the larger of the shown spread rounded up and
+   * `tableDays`, the RANGE_HALF_WIDTH_DAYS row for the completed cycles behind the estimate.
+   */
+  range: { from: IsoDate; to: IsoDate; days: number; tableDays: number };
   /** Only with fertility estimates on. */
   fertility: {
     ovulation: IsoDate;
@@ -384,7 +388,9 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
   }
   const lengths = f.stats.recentCycleLengths;
   const spread = f.stats.variabilityDays;
-  const halfRange = spread === null ? null : Math.ceil(spread);
+  const tableDays = RANGE_HALF_WIDTH_DAYS.findLast((row) => row.minCycles <= f.stats.cyclesTracked)?.days ?? 0;
+  // The shown spread (to 0.1 day) rounded up, so the explainer's numbers agree with each other.
+  const days = Math.max(Math.ceil(spread ?? 0), tableDays);
   const ovulation = f.ovulationDate;
   return {
     cycleLengths: lengths,
@@ -393,13 +399,7 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
     lastStart: f.cycleStart,
     nextPeriod: f.nextPeriod.date,
     spreadDays: spread,
-    range:
-      halfRange === null || halfRange === 0
-        ? null
-        : {
-            from: addDays(f.nextPeriod.date, -halfRange),
-            to: addDays(f.nextPeriod.date, halfRange),
-          },
+    range: { from: addDays(f.nextPeriod.date, -days), to: addDays(f.nextPeriod.date, days), days, tableDays },
     fertility:
       ovulation === null
         ? null

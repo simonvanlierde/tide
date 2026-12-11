@@ -200,6 +200,12 @@ msgstr "{n, plural, one {Ovulation in {n} day} other {Ovulation in {n} days}}"
 msgid "today.learningFallback"
 msgstr "Using a typical 28-day cycle until Tide has seen a few of your cycles."
 
+msgid "today.range"
+msgstr "Usually between {from} and {to}"
+
+msgid "today.rangeFallback"
+msgstr "Usually between {from} and {to}, based on a typical 28-day cycle"
+
 msgid "today.learningInsufficient"
 msgstr "Log your period to see a forecast."
 

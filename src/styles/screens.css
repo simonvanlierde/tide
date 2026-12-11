@@ -102,6 +102,16 @@
     line-height: 1.45;
   }
 
+  /* The 80% range, a caption to the dial's date: pulled up into the grid gap, so logging
+     keeps its place above the tab bar on a 320x568 phone. */
+  .today-screen__range {
+    margin: -8px 0 0;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+  }
+
   /* The log prompt is part of the lead, not a card: question, button, way out. */
   .log-prompt {
     display: grid;

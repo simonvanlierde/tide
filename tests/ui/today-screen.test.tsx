@@ -59,6 +59,19 @@ describe("TodayScreen", () => {
     expect(screen.getByLabelText(/how fertility is estimated/i)).toBeInTheDocument();
   });
 
+  it("shows the 80% range under the estimate", () => {
+    // One full cycle: Apr 30 ± 5 days.
+    renderToday("2026-04-18");
+
+    expect(screen.getByText("Usually between Apr 25 and May 5")).toBeInTheDocument();
+  });
+
+  it("drops the range while bleeding, when the dial shows no date", () => {
+    renderToday("2026-04-03");
+
+    expect(screen.queryByText(/usually between/i)).not.toBeInTheDocument();
+  });
+
   it("shows the ovulation estimate in the fertility fact", () => {
     renderToday("2026-04-18");
 
@@ -336,6 +349,15 @@ describe("TodayScreen", () => {
   it("shows a learning-state note when fallback predictions are in use", () => {
     renderToday("2026-04-21", createLearningCycleState());
 
+    // Cold start still gets a range, May 17 ± 6 days, and it carries the learning note.
+    expect(screen.getByText("Usually between May 11 and May 23, based on a typical 28-day cycle")).toBeInTheDocument();
+    expect(screen.queryByText(/until tide has seen/i)).not.toBeInTheDocument();
+  });
+
+  it("drops the range once the period is late, and the learning note comes back", () => {
+    // Expected Apr 30 ± 6; one day late, the window is not over yet, but it no longer helps.
+    renderToday("2026-05-01", createAppState({ periodDays: ["2026-04-02", "2026-04-03"] }));
+    expect(screen.queryByText(/usually between/i)).not.toBeInTheDocument();
     expect(screen.getByText(/using a typical 28-day cycle until tide has seen/i)).toBeInTheDocument();
   });
 

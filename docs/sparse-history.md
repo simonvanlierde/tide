@@ -47,14 +47,14 @@ stratum. These cases are correlated; they are not 1,440 independent people.
   estimates as their denominator. Seven days is an evaluation threshold.
 - A decline is a null next-period date; its rate uses all cases. Returned dates at or
   before the cutoff are counted separately as already due and remain in error metrics.
-- Coverage and mean inclusive width use only ranges actually supplied by the explainer.
-  Their count is reported alongside coverage. As in the
-  [backtest](backtest.md#large-errors-and-displayed-ranges), these ranges are not calibrated confidence intervals.
+- Coverage and mean inclusive width use the ranges the explainer supplies, one per returned
+  estimate. Their count is reported alongside coverage. The ranges aim at 80% on the
+  [backtest's](backtest.md#calibrated-ranges) real cycles; these synthetic scenarios were not
+  part of that fit, so their coverage says nothing about calibration.
 
 ## Results
 
-Run on 2026-11-12 against main at `f8483df`. Two complete JSON outputs were byte-identical.
-The metrics hash above still reproduces on main as of 2026-11-15.
+Run on 2026-12-11 with the 80% range. Two complete JSON outputs were byte-identical.
 The command took about 0.32 seconds on the development machine, including module loading;
 this is not a phone-runtime benchmark.
 
@@ -66,8 +66,9 @@ this is not a phone-runtime benchmark.
 
 Across this deliberately mixed stress sample, 1,096 estimates had 14.2-day MAE and
 39-day p90 error; 520/1,096 (47.4%) missed by more than seven days. There were
-344/1,440 declines (23.9%). Of 609 displayed ranges, 407 covered the target (66.8%),
-with a mean inclusive width of 38.1 days. These aggregates depend on the arbitrary mix;
+344/1,440 declines (23.9%). Every estimate had a range: 649 of 1,096 covered the target
+(59.2%), with a mean inclusive width of 27.3 days. Stable and gradually shifting histories were
+covered 91% and 70% of the time; variable and genuine long ones only 49% and 35%. These aggregates depend on the arbitrary mix;
 use the strata in the JSON to see which failure mode contributed.
 
 For clean observations at the early cutoff, each cell below is MAE / p90 in days,
@@ -91,7 +92,7 @@ Reproduction hashes:
 
 ```text
 sample:  d00c2ceb5f284236b613bf7780d037e90734006e94d72815220433335deda00e
-metrics: d319f9dd007e9a81edd4e35a3d2d6bc4ad079b1398e071840c31b9bc3cd7073b
+metrics: 892d82380f03f9a8a29b4407becf9936f100ef0e5b53921b0b02c68b275f5a8b
 ```
 
 The output also hashes the predictor, date helpers and evaluator. Tests check pairing,

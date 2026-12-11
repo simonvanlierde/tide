@@ -2,7 +2,10 @@ import type { ForecastExplanation } from "../../domain/cycle";
 import type { IsoDate } from "../../domain/types";
 import { useLocale, useT } from "../../state/provider";
 import { formatShortDate } from "../../utils/date";
+import { REPOSITORY_URL } from "../settings/config";
 import { explainTranslators } from "./explainMessages";
+
+const BACKTEST_URL = `${REPOSITORY_URL}/blob/main/docs/backtest.md#calibrated-ranges`;
 
 interface ForecastExplainerProps {
   explanation: ForecastExplanation;
@@ -50,14 +53,12 @@ export function ForecastExplainer({ explanation: e }: ForecastExplainerProps) {
           })}
         </li>
         <li>
-          {e.range
-            ? x("explain.range", {
-                count: e.spreadDays ?? 0,
-                spread: num(e.spreadDays ?? 0),
-                from: date(e.range.from),
-                to: date(e.range.to),
-              })
-            : x(e.spreadDays === null ? "explain.noRange" : "explain.sameLength")}
+          {x("explain.range", { from: date(e.range.from), to: date(e.range.to), days: e.range.days })}{" "}
+          {x("explain.rangeFit", { table: e.range.tableDays })}
+          {e.range.days > e.range.tableDays ? ` ${x("explain.rangeSpread", { spread: num(e.spreadDays ?? 0) })}` : null}{" "}
+          <a href={BACKTEST_URL} target="_blank" rel="noreferrer" hrefLang="en">
+            {x("explain.rangeLink")}
+          </a>
         </li>
         {f ? (
           <>

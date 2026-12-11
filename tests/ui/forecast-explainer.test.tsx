@@ -26,7 +26,29 @@ describe("ForecastExplainer", () => {
     expect(dialog.getByText(/oldest first: 28 days/i)).toBeInTheDocument();
     expect(dialog.getByText(/median.*is 28 days/i)).toBeInTheDocument();
     expect(dialog.getByText(/started Thu, Apr 2\. Adding 28 days gives Thu, Apr 30/i)).toBeInTheDocument();
-    expect(dialog.getByText(/at least two full cycles/i)).toBeInTheDocument();
+    // One full cycle: the table's ±5 days, and where that width comes from.
+    expect(dialog.getByText(/usual range: Sat, Apr 25 to Tue, May 5, 5 days either side/i)).toHaveTextContent(
+      /8 in 10 periods started within 5 days/i,
+    );
+    expect(dialog.getByRole("link", { name: /how the range was tested/i })).toHaveAttribute(
+      "href",
+      "https://github.com/simonvanlierde/tide/blob/main/docs/backtest.md#calibrated-ranges",
+    );
+    expect(dialog.queryByText(/your own cycles vary more/i)).not.toBeInTheDocument();
+  });
+
+  it("says when the range follows the person's own spread", async () => {
+    // Cycles of 20, 20 and 37 days: the shown spread of 8.0 days is wider than the table's 4.
+    const dialog = await openExplainer(
+      createAppState({
+        periodDays: ["2026-01-23", "2026-02-12", "2026-03-04", "2026-04-10"],
+        settings: { showFertility: false },
+      }),
+    );
+
+    expect(dialog.getByText(/8 days either side/i)).toHaveTextContent(
+      /your own cycles vary more than that \(about 8 days\)/i,
+    );
   });
 
   it("explains ovulation and the fertile window, next to the birth-control note", async () => {
@@ -59,6 +81,7 @@ describe("ForecastExplainer", () => {
     );
 
     expect(dialog.getByText(/typical 28-day cycle/i)).toBeInTheDocument();
+    expect(dialog.getByText(/6 days either side/i)).toBeInTheDocument();
     expect(dialog.queryByText(/median/i)).not.toBeInTheDocument();
   });
 

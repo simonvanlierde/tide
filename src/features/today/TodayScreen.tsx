@@ -15,7 +15,7 @@ import {
 } from "../../state/provider";
 import { useToday } from "../../state/useToday";
 import { AppIcon } from "../../ui/icons";
-import { differenceInDays, formatShortDate } from "../../utils/date";
+import { differenceInDays, formatMonthDay, formatShortDate } from "../../utils/date";
 import { DetailsButton } from "../diary/DailyDetails";
 import { DayEditor } from "../log/DayEditor";
 import { LogAction } from "../log/LogAction";
@@ -103,6 +103,13 @@ export function TodayScreen(props: TodayScreenProps) {
         };
   // Explain only an estimate the dial shows.
   const explanation = estimate ? explainForecast(forecast) : null;
+  const range =
+    explanation && forecast.phaseLabel !== "menstrual" && !isOverdue
+      ? {
+          from: formatMonthDay(explanation.range.from, locale),
+          to: formatMonthDay(explanation.range.to, locale),
+        }
+      : null;
   const details = (
     <DetailsButton
       ref={detailsButton}
@@ -169,7 +176,14 @@ export function TodayScreen(props: TodayScreenProps) {
           today={today}
         />
       )}
-      {forecast.estimateMode !== "insufficient" && learningNote ? (
+      {/* The range is a caption to the dial's date, so it goes when the date does (bleeding) and
+          once the period is late, when the window is spent. On the 28-day default it also carries
+          the learning note, so the two take one line rather than three on a short phone. */}
+      {range ? (
+        <p className="today-screen__range">
+          {t(forecast.estimateMode === "fallback" ? "today.rangeFallback" : "today.range", range)}
+        </p>
+      ) : forecast.estimateMode !== "insufficient" && learningNote ? (
         <p className="today-screen__note">{learningNote}</p>
       ) : null}
 
