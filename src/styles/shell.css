@@ -126,9 +126,10 @@
     flex: none;
   }
 
-  /* The one viewport query: from 56em the shell widens and the tabs become a rail on its left.
-     Screens inside key their own columns on the shell container. */
-  @media (min-width: 56em) {
+  /* The one viewport query: from 57em the shell widens and the tabs become a rail on its left.
+     Screens inside key their own columns on the shell container at 56em; the extra em covers the
+     scrollbar gutter, which the viewport counts and the shell does not. */
+  @media (min-width: 57em) {
     .app-shell {
       max-width: 65rem;
       display: grid;
@@ -164,6 +165,13 @@
 
     .tab-item {
       padding: 10px 2px 8px;
+    }
+
+    /* Settings and the documents are one centred column, so the header lines up with it. */
+    .app-shell:has(.utility-screen:not(.calendar-screen)) .app-header {
+      width: 100%;
+      max-width: calc(40rem + 40px);
+      justify-self: center;
     }
   }
 }

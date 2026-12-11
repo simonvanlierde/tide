@@ -290,15 +290,15 @@ never fits one row on a phone, so it is two even rows of two. The dial is
 a short phone, and is a container itself. So are the fact rows: below 22em each label sits above its value. A
 switch row keeps its switch beside the label's first line and lets the label wrap.
 
-From 56em of viewport, the one media query, the shell widens to 65rem: a 7.5rem navigation rail
+From 57em of viewport, the one media query, the shell widens to 65rem: a 7.5rem navigation rail
 on the left, the header and the screen beside it. Inside, screens key on the shell container
-at 56em, so enlarged text falls back to one column. Today takes two equal columns, the dial and
+at 56em (the em between covers the scrollbar), so enlarged text falls back to one column. Today takes two equal columns, the dial and
 log block on the left, the fertility and insights card and the backup reminder on the right;
 with nothing for the right column it stays one centred 29rem column. Calendar's card holds the
 month on the left and a 22rem column on the right for the day editor or, with none open, the
 calendar's help and actions. That column sticks to the top while the page scrolls, so a picked
 day never puts the editor below the fold. Settings and the documents stay one centred column of
-40rem. Focus order and reading order run down the left column, then the right.
+40rem, with the header lined up over it. Focus order and reading order run down the left column, then the right.
 
 ## Elevation & Depth
 
@@ -438,7 +438,7 @@ label, under it only on the narrowest screens.
 ### Navigation
 
 Three equal tabs, icon over label: muted ink when inactive, deep tide on tide-tint when
-active. On a phone they are a bar along the bottom; from 56em they stack in a rail on the left,
+active. On a phone they are a bar along the bottom; from 57em they stack in a rail on the left,
 the same tabs in the same order. Either way the `nav` landmark comes before `main`, so the skip
 link has something to skip, and the current screen's tab carries `aria-current="page"`. The header has the wordmark on the left and the screen name on the right as a
 tracked eyebrow; on Today it adds the date ("Today · Thu, Nov 12"). A teal skip link appears top-left on keyboard focus.

@@ -34,6 +34,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Today puts the dial and logging beside the fertility and insights card, and Calendar shows
   the day you pick beside the month, so the editor never opens below the fold.
 - On a phone, the Calendar day editor sits on the tab bar instead of floating just above it.
+- With a keyboard or screen reader, the tabs now come before the screen's content, as they do on
+  the wide layout.
 - Browsers keep the app's script and style files for a year, so a visit without the offline
   copy loads them without asking the server again.
 - On a phone whose browser can share the file (Safari on iPhone and iPad), Export and "Add to

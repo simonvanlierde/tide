@@ -598,3 +598,18 @@ for (const size of DESKTOP) {
     });
   });
 }
+
+// The rail's viewport query counts the scrollbar gutter and the columns' container query does not,
+// so just above the breakpoint the rail must never show beside one stretched column.
+test("a window just over the breakpoint shows the rail only with two columns", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await seedAppState(page, "en");
+  await page.goto("/");
+  const rail = await page.locator(".tab-bar").boundingBox();
+  const main = await page.getByRole("main").boundingBox();
+  const isRail = (rail?.x ?? 0) + (rail?.width ?? 0) <= (main?.x ?? 0);
+  const dial = await page.locator(".cycle-dial").boundingBox();
+  const facts = await page.locator(".fact-list").boundingBox();
+  const twoColumns = (facts?.x ?? 0) > (dial?.x ?? 0) + (dial?.width ?? 0);
+  expect({ isRail, twoColumns }).toEqual({ isRail: twoColumns, twoColumns });
+});
