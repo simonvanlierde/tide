@@ -302,8 +302,8 @@ describe("readImportFile", () => {
       { kind: "error", reason: "tooBig" },
     ],
     [
-      "a Flo export with too many days",
-      () => json({ operationalData: { cycles: pastDays(20_001).map((day) => ({ period_start_date: day })) } }),
+      "a Flo export with too many cycles for the day cap",
+      () => json({ operationalData: { cycles: pastDays(1_334).map((day) => ({ period_start_date: day })) } }),
       { kind: "error", reason: "tooBig" },
     ],
     ["an unreadable file", unreadable, { kind: "error", reason: "unreadable" }],

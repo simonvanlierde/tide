@@ -151,14 +151,14 @@ export function parseOtherAppExport(text: string, today: IsoDate): OtherAppImpor
     raw = readClueLegacy(parsed.data);
   } else if (isObject(parsed) && isObject(parsed.operationalData) && Array.isArray(parsed.operationalData.cycles)) {
     source = "Flo";
-    // Each cycle holds a period of up to 15 days: refuse before stepping through them.
-    assertImportDayCount(parsed.operationalData.cycles);
+    // Each cycle can fill up to MAX_FLO_PERIOD_DAYS: refuse before stepping through them.
+    assertImportDayCount(parsed.operationalData.cycles.length * MAX_FLO_PERIOD_DAYS);
     raw = readFloCycles(parsed.operationalData.cycles, today);
   } else {
     return null;
   }
 
-  assertImportDayCount(raw);
+  assertImportDayCount(Object.keys(raw).length);
   // The schema drops impossible dates ("2023-02-30") and any stray key. A
   // future day is dropped too: Tide never logs one.
   const days = Object.fromEntries(Object.entries(normalizeIntensityByDay(raw)).filter(([day]) => day <= today));

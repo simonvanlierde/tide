@@ -67,7 +67,7 @@ Unversioned data reads as schema 0. Before schema 2, an old `showFertility: true
 `false` remains a deliberate choice. Missing newer fields use their current defaults.
 Schema 3 added incomplete-cycle markers and local backup dates; schema 4 added independent diary entries.
 Schema 5 adds device-local introduction and Calendar guidance flags; existing installations skip both hints.
-Newer local-storage data opens read-only rather than being overwritten, and Export there saves the stored data as it is. A raw crash-recovery download preserves the stored blob without normalization.
+Newer local-storage data opens read-only rather than being overwritten, and Export there saves the stored data as it is, as `tide-raw-YYYY-MM-DD.json`. A raw crash-recovery download preserves the stored blob without normalization.
 
 ### Upgrading an existing installation
 

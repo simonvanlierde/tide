@@ -660,6 +660,23 @@ describe("SettingsScreen", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
   });
 
+  it("downloads nothing from a read-only tab once the stored data is gone", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, intensityByDay: { "2026-04-02": "heavy" } }),
+    );
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+    window.history.replaceState(null, "", "/settings");
+    renderWithAppState(<App />);
+    window.localStorage.removeItem(STORAGE_KEY);
+
+    await user.click(screen.getByRole("button", { name: /^export$/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The backup couldn't be downloaded. Try again.");
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
   it("closes a pending delete when another tab writes newer data", async () => {
     const user = userEvent.setup();
     renderSettings(createAppState({ periodDays: ["2026-04-02"] }));

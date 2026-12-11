@@ -79,8 +79,8 @@ const MAX_IMPORT_DAYS = 20_000;
 
 class ImportTooLargeError extends Error {}
 
-export function assertImportDayCount(days: object) {
-  if (Object.keys(days).length > MAX_IMPORT_DAYS) throw new ImportTooLargeError("Too many days to import");
+export function assertImportDayCount(days: number) {
+  if (days > MAX_IMPORT_DAYS) throw new ImportTooLargeError("Too many days to import");
 }
 
 // Parse an exported backup back into a valid AppState. Throws on unparseable
@@ -108,7 +108,7 @@ export function parseImportedState(text: string, today: IsoDate = getTodayIsoDat
       Object.values(days).some((flow) => !isLoggedFlow(flow))
     )
       throw new Error("Not a Tide backup");
-    assertImportDayCount(days);
+    assertImportDayCount(Object.keys(days).length);
   }
   const version = (parsed as { schemaVersion?: unknown }).schemaVersion;
   if (typeof version === "number" && version > SCHEMA_VERSION) {
