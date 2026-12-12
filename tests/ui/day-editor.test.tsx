@@ -227,14 +227,11 @@ describe("shared dated day editor", () => {
     expect(stored().intensityByDay[day]).toBe("light");
   });
 
-  it("drops the Undo offer when the day is logged again by hand or the editor moves to another day", async () => {
+  it("forgets the Undo offer when switching away from a day and back", async () => {
     const user = userEvent.setup();
     const { rerender } = renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
       state: createAppState({ periodDays: [day] }),
     });
-    await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
-    await user.click(screen.getByRole("button", { name: "Log bleeding" }));
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
     expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
     rerender(
@@ -242,6 +239,29 @@ describe("shared dated day editor", () => {
         <DayEditor day="2026-04-17" today={day} onClose={() => {}} />
       </AppStateProvider>,
     );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    rerender(
+      <AppStateProvider>
+        <DayEditor day={day} today={day} onClose={() => {}} />
+      </AppStateProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("forgets the Undo offer when bleeding is logged again before another tab removes it", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
+      state: createAppState({ intensityByDay: { [day]: "heavy" } }),
+    });
+    await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
+    await user.click(screen.getByRole("button", { name: "Log bleeding" }));
+    expect(stored().intensityByDay[day]).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+    saveAppState(createAppState());
+    fireEvent(window, new StorageEvent("storage", { key: STORAGE_KEY }));
+
+    expect(screen.getByRole("button", { name: "Log bleeding" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 

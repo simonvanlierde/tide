@@ -203,6 +203,32 @@ describe("SettingsScreen", () => {
       expect(dialog.getByRole("button", { name: "Download a backup first" })).toBeVisible();
     });
 
+    it("checks the saved snapshot and records both backup settings with one stored-state read", async () => {
+      let finishShare!: () => void;
+      stubShare(
+        () =>
+          new Promise<void>((resolve) => {
+            finishShare = resolve;
+          }),
+      );
+      renderWithAppState(<SettingsScreen today="2026-04-15" />, {
+        state: createAppState({
+          periodDays: ["2026-04-02"],
+          settings: { backupReminderDismissedOn: "2026-04-14" },
+        }),
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^export$/i }));
+
+      const read = vi.spyOn(Storage.prototype, "getItem");
+      await act(async () => finishShare());
+
+      expect(read.mock.calls.filter(([key]) => key === STORAGE_KEY)).toHaveLength(1);
+      expect(loadStoredState().state.settings).toMatchObject({
+        lastBackupOn: "2026-04-15",
+        backupReminderDismissedOn: null,
+      });
+    });
+
     it("says a shared calendar file is ready to save or send", async () => {
       const user = userEvent.setup();
       stubShare(async () => {});
@@ -969,6 +995,31 @@ describe("SettingsScreen", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("The backup couldn't be downloaded. Try again.");
     expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("exports the same raw snapshot that switched this tab to read-only", async () => {
+    const raw = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION + 1,
+      fieldFromTheFuture: { kept: true },
+    });
+    const latest = JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...createAppState() });
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderSettings(createAppState({ periodDays: ["2026-04-02"] }));
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    const getItem = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
+      const value = getItem.call(this, key);
+      if (key === STORAGE_KEY && value === raw) this.setItem(key, latest);
+      return value;
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^export$/i }));
+
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+    expect(await blob.text()).toBe(raw);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(latest);
   });
 
   it("closes a pending delete when another tab writes newer data", async () => {

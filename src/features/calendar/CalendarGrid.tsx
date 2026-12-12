@@ -1,10 +1,11 @@
-import { NotebookPen } from "lucide-react";
+import { Check, NotebookPen } from "lucide-react";
 import { type KeyboardEvent, useMemo, useState } from "react";
 import type { DayEstimate, IsoDate } from "../../domain/types";
 import { useLocale, useT } from "../../state/provider";
 import { AppIcon } from "../../ui/icons";
 import { formatLongDate, getWeekdayLabels, parseIsoDate } from "../../utils/date";
 import type { CalendarCell } from "./calendar";
+import { calendarDayId } from "./navigation";
 
 const MARKER_CLASS: Record<DayEstimate, string> = {
   fertile: "is-fertile",
@@ -20,11 +21,13 @@ const MARKER_LABEL_KEY: Record<DayEstimate, string> = {
 
 interface CalendarGridProps {
   days: CalendarCell[];
+  matchingDays: Set<IsoDate> | null;
+  focusDate?: IsoDate;
   selectedDay: IsoDate | null;
   onSelectDay: (day: IsoDate) => void;
 }
 
-export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridProps) {
+export function CalendarGrid({ days, matchingDays, focusDate, selectedDay, onSelectDay }: CalendarGridProps) {
   const t = useT();
   const locale = useLocale();
   const weekdays = useMemo(() => {
@@ -51,6 +54,7 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
   // Arrows move by a day, Home/End to the ends of the week. A disabled (future)
   // cell can't take focus, so a move that lands on one is simply refused.
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[event.key];
     const target =
       step !== undefined
@@ -104,6 +108,8 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
               // Logged days take the coral fill, deepened by flow level; without a
               // chosen level the base .is-logged coral stands.
               const { value, isLogged, flow, estimate: marker } = day;
+              const isMatch = matchingDays?.has(value) ?? false;
+              const detailIcon = matchingDays ? (isMatch ? Check : null) : day.hasDetails ? NotebookPen : null;
               const isSelected = value === selectedDay;
               const className = [
                 "calendar-grid__day",
@@ -111,6 +117,7 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
                 flow ? `is-flow-${flow}` : "",
                 day.isToday ? "is-today" : "",
                 isSelected ? "is-selected" : "",
+                value === focusDate ? "is-history-start" : "",
                 day.isOutsideMonth ? "is-outside-month" : "",
                 day.isFuture ? "is-future" : "",
                 marker ? MARKER_CLASS[marker] : "",
@@ -128,6 +135,7 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
                 flow ? t(`flow.${flow}`) : marker ? t(MARKER_LABEL_KEY[marker]) : null,
                 day.cycleDay ? t("calendar.cycleDayNumber", { day: day.cycleDay }) : null,
                 day.hasDetails ? t("diary.details") : null,
+                isMatch ? t("calendar.filterMatch") : null,
               ]
                 .filter(Boolean)
                 .join(", ");
@@ -135,6 +143,7 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
               return (
                 <td key={day.key} className="calendar-grid__cell">
                   <button
+                    id={calendarDayId(value)}
                     type="button"
                     className={className}
                     disabled={isUnavailable}
@@ -153,7 +162,7 @@ export function CalendarGrid({ days, selectedDay, onSelectDay }: CalendarGridPro
                     onClick={() => onSelectDay(value)}
                   >
                     {parseIsoDate(value).getUTCDate()}
-                    {day.hasDetails ? <AppIcon icon={NotebookPen} className="calendar-grid__details-marker" /> : null}
+                    {detailIcon ? <AppIcon icon={detailIcon} className="calendar-grid__details-marker" /> : null}
                   </button>
                   {/* The cycle count annotates the cell; the date labels its button. */}
                   {day.cycleDay ? (

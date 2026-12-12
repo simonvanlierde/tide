@@ -496,6 +496,11 @@ months keep their separate hint. A completed range shows one confirmation with U
 including any forecast update in its first render. It clears after ten seconds, pausing
 while hovered or while Undo has focus; the saved log remains.
 
+The next period's possible start range appears beside the legend when it overlaps the grid.
+The outlined bleeding days show the expected duration from the most likely start date.
+The details filter replaces the notebook icons with check marks on days with matching logs.
+Announce matches in each date's accessible name and keep the grid available for logging.
+
 ### Backup reminder
 
 A teal-tinted prompt card on Today, with a plain heading and supporting text.
@@ -512,8 +517,9 @@ real numbers (what starts a cycle, the period-length limits). Without a forecast
 "How predictions work" with the general rules.
 Use teal dots for ordinary cycles and ink crosses for cycles marked incomplete, with a
 matching legend. The chart gives the overview; the table supplies every date and length
-and remains available to screen readers. Put the incomplete checkbox below each start
-date, with a 44 px label target. Labels and dates wrap inside the table's fixed columns.
+and remains available to screen readers. Each start date opens its month in Calendar and
+focuses the day button. Put the incomplete checkbox below each date, with a 44 px label
+target. Labels and dates wrap inside the table's fixed columns.
 
 ### Documents
 

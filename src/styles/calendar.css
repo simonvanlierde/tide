@@ -116,6 +116,7 @@
   }
 
   .calendar-grid__day:focus-visible,
+  .calendar-grid__day.is-history-start:focus,
   .calendar__nav:focus-visible,
   .calendar__today:focus-visible,
   .calendar__month-button:focus-visible {
@@ -442,8 +443,8 @@
   .calendar-legend__count {
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
+    width: max(16px, 1.4em);
+    height: max(16px, 1.4em);
     flex: 0 0 auto;
     border: 1px solid currentColor;
     border-radius: var(--radius-swatch);
@@ -470,6 +471,40 @@
   .calendar-legend__swatch--ovulation {
     --estimate: var(--estimate-ovulation);
     background: color-mix(in srgb, var(--cycle-ovulation) calc(var(--estimate-tint) * 2.2), transparent);
+  }
+
+  .calendar__start-range {
+    margin: 0 2px;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calendar-filter,
+  .calendar-filter__field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+  }
+
+  .calendar-filter {
+    padding-inline: 2px;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  .calendar-filter__select {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
+  .calendar-filter__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
 
   .calendar-grid__weekday-narrow {

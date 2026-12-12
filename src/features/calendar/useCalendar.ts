@@ -4,15 +4,18 @@ import type { IsoDate } from "../../domain/types";
 import { selectForecast } from "../../state/core";
 import { useAppState, useAppStateActions, useForecast, useLocale } from "../../state/provider";
 import { addMonths, formatMonthLabel } from "../../utils/date";
-import { buildCalendarCells, buildMonthDays } from "./calendar";
+import { buildCalendarCells, buildMonthDays, type DetailFilter, getVisibleStartRange } from "./calendar";
 
 // The calendar screen's model, in two parts: `month` moves between months and
 // `log` selects and logs days. Changing month clears what `log` is showing.
-export function useCalendar(today: IsoDate) {
+export function useCalendar(
+  today: IsoDate,
+  { focusDate, detailFilter = "" }: { focusDate?: IsoDate; detailFilter?: DetailFilter | "" } = {},
+) {
   const state = useAppState();
   const forecast = useForecast(today);
   const log = useDayLog(today, forecast.nextPeriod.date);
-  const month = useMonth(today, log.clear);
+  const month = useMonth(today, log.clear, focusDate);
   const { visibleMonth } = month;
 
   const { showCycleDayNumbers } = state.settings;
@@ -27,6 +30,20 @@ export function useCalendar(today: IsoDate) {
       ),
     [visibleMonth, today, forecast, state.intensityByDay, showCycleDayNumbers, state.detailsByDay],
   );
+  const matchingDays = detailFilter
+    ? new Set(
+        days.flatMap(({ value }) => {
+          const details = state.detailsByDay[value];
+          return details?.mood === detailFilter || details?.symptoms?.some((symptom) => symptom === detailFilter)
+            ? [value]
+            : [];
+        }),
+      )
+    : null;
+  const hasFilterableDetails = useMemo(
+    () => Object.values(state.detailsByDay).some(({ mood, symptoms }) => mood !== null || Boolean(symptoms?.length)),
+    [state.detailsByDay],
+  );
   const helpKey: string =
     (days[0]?.value ?? visibleMonth) > today
       ? "calendar.futureHelp"
@@ -34,12 +51,20 @@ export function useCalendar(today: IsoDate) {
         ? "calendar.firstVisitHelp"
         : "calendar.tapHelp";
 
-  return { days, helpKey, month, log };
+  return {
+    days,
+    helpKey,
+    month,
+    log,
+    matchingDays,
+    hasFilterableDetails,
+    startRange: getVisibleStartRange(days, forecast),
+  };
 }
 
-function useMonth(today: IsoDate, onChange: () => void) {
+function useMonth(today: IsoDate, onChange: () => void, focusDate?: IsoDate) {
   const state = useAppState();
-  const [visibleMonth, setVisibleMonth] = useState<IsoDate>(today);
+  const [visibleMonth, setVisibleMonth] = useState<IsoDate>(focusDate ?? today);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const locale = useLocale();

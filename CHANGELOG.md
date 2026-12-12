@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Calendar shows when your next period could start. The outlined days still show when Tide expects bleeding.
+- Filter Calendar by a symptom or mood to find dates you logged it.
+- Open a cycle's start date from Cycle history to review the corresponding month in Calendar.
 - Import reads drip's CSV export: its bleeding days come in as light, medium or heavy, and
   spotting or bleeding drip excludes from its cycles comes in as spotting. Temperature, mucus,
   cervix and the other entries are listed as left out, and contraception answers are not read.

@@ -1,7 +1,6 @@
 import { Download, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import type { OtherAppImport } from "../../data/otherApps";
-import { loadRawAppState } from "../../data/storage";
 import {
   exportAppState,
   exportRawState,
@@ -147,7 +146,7 @@ export function DataSection({ today }: DataSectionProps) {
       if (rawExport) {
         // A newer build wrote the stored data: export it as saved, so the
         // fields this build doesn't know survive a restore into that build.
-        const raw = loadRawAppState();
+        const { raw } = current;
         if (raw === null) throw new Error("Stored data unreadable");
         outcome = await exportRawState(raw);
       } else {
@@ -159,14 +158,7 @@ export function DataSection({ today }: DataSectionProps) {
     }
     // A closed share sheet saved nothing, so it changes nothing.
     if (outcome === "cancelled") return;
-    if (snapshot !== null) {
-      const latest = actions.syncState();
-      if (latest.recoveryRequired) return;
-      if (!latest.readOnly && serializeBackup(latest.state) === snapshot) {
-        actions.setSetting("lastBackupOn", today);
-        actions.setSetting("backupReminderDismissedOn", null);
-      }
-    }
+    if (snapshot !== null) actions.recordBackupSaved(snapshot, today);
     setError(null);
     setStatus({ kind: "exported", shared: outcome === "shared", snapshot });
   }

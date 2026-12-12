@@ -42,11 +42,7 @@ export function BackupReminder({ today, onDone }: BackupReminderProps) {
             const snapshot = serializeBackup(current.state);
             if ((await exportAppState(current.state)) === "cancelled") return;
             setFailed(false);
-            const latest = actions.syncState();
-            if (latest.readOnly || latest.recoveryRequired || serializeBackup(latest.state) !== snapshot) return;
-            actions.setSetting("lastBackupOn", today);
-            actions.setSetting("backupReminderDismissedOn", null);
-            onDone();
+            if (actions.recordBackupSaved(snapshot, today)) onDone();
           } catch {
             setFailed(true);
           }

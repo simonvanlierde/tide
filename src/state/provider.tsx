@@ -12,13 +12,15 @@ import {
 import { defaultAppState } from "../data/schema";
 import {
   clearAppState,
-  loadRawAppState,
+  loadStoredSnapshot,
   loadStoredState,
   readIfChanged,
   STORAGE_KEY,
+  type StoredSnapshot,
   type StoredState,
-  saveAppState,
+  saveAppStateSnapshot,
 } from "../data/storage";
+import { serializeBackup } from "../data/transfer";
 import type { DailyDetails } from "../domain/diary";
 import { hasHistory } from "../domain/flow";
 import type { AppSettings, AppState, FlowIntensity, IsoDate, LoggedFlow, ThemePreference } from "../domain/types";
@@ -29,8 +31,8 @@ const AppStateContext = createContext<AppState | null>(null);
 type PrepareImport = (state: AppState) => AppState | null;
 interface AppStateAccess {
   dispatch: (action: AppStateAction) => StoredState;
-  syncState: () => StoredState;
-  importState: (prepare: PrepareImport) => void;
+  syncState: () => StoredSnapshot;
+  importState: (prepare: PrepareImport) => boolean;
 }
 const AppStateAccessContext = createContext<AppStateAccess | null>(null);
 const ReadOnlyContext = createContext(false);
@@ -45,7 +47,7 @@ interface AppStateProviderProps {
 
 export function AppStateProvider({ children, initialState }: AppStateProviderProps) {
   const [loaded] = useState<StoredState & { raw?: string | null }>(() =>
-    initialState ? { state: initialState, readOnly: false } : { ...loadStoredState(), raw: loadRawAppState() },
+    initialState ? { state: initialState, readOnly: false } : loadStoredSnapshot(),
   );
   const [state, dispatch] = useReducer(appStateReducer, loaded.state);
   // The stored blob this document last read or wrote. Storage holding anything
@@ -66,8 +68,9 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
 
   useEffect(() => {
     if (!readOnly && !recoveryRequired) {
-      const saved = saveAppState(state);
-      if (saved) lastSeen.current = loadRawAppState();
+      const raw = saveAppStateSnapshot(state);
+      const saved = raw !== null;
+      if (saved) lastSeen.current = raw;
       saveFailed.current = !saved;
       if (unsavedReplaced.current) {
         unsavedReplaced.current = false;
@@ -94,8 +97,10 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // comes back; otherwise its next save would overwrite what the other tab logged.
   const syncState = useCallback(() => {
     const stored = readIfChanged(lastSeen.current);
-    if (typeof stored === "string") return latest.current;
-    lastSeen.current = loadRawAppState();
+    if (typeof stored === "string") {
+      return { ...latest.current, raw: stored === "blocked" ? null : (lastSeen.current ?? null) };
+    }
+    lastSeen.current = stored.raw;
     if (saveFailed.current) unsavedReplaced.current = true;
     latest.current = stored;
     setReadOnly(stored.readOnly);
@@ -116,9 +121,11 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   const importState = useCallback(
     (prepare: PrepareImport) => {
       const current = syncState();
-      if (current.readOnly || current.recoveryRequired) return;
+      if (current.readOnly || current.recoveryRequired) return false;
       const next = prepare(current.state);
-      if (next) dispatch({ type: "importState", state: next });
+      if (!next) return false;
+      dispatch({ type: "importState", state: next });
+      return true;
     },
     [syncState],
   );
@@ -302,6 +309,15 @@ export function useAppStateActions() {
       },
       setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
         dispatch({ type: "setSetting", key, value } as AppStateAction);
+      },
+      recordBackupSaved(snapshot: string, today: IsoDate) {
+        return importState((current) => {
+          if (serializeBackup(current) !== snapshot) return null;
+          return {
+            ...current,
+            settings: { ...current.settings, lastBackupOn: today, backupReminderDismissedOn: null },
+          };
+        });
       },
       syncState,
       importState,

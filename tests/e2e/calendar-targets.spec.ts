@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { hitExtents } from "./overflow";
+import { translate } from "./i18n";
+import { findOverflow, hitExtents } from "./overflow";
 import { CYCLE_HISTORY, openApp, seedAppState } from "./seed";
 
 const LANGUAGES = ["en", "nl", "de", "fr", "es"] as const;
@@ -50,6 +51,29 @@ for (const language of LANGUAGES) {
       return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
     });
     expect(lines).toBe(1);
+  });
+}
+
+for (const language of ["de", "fr"] as const) {
+  test(`the start range and active details filter fit at 320px with 200% text in ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await seedAppState(page, language, {}, { "2026-04-01": "medium", "2026-04-02": "medium" });
+    await openApp(page, "/calendar");
+    const filter = page.getByRole("combobox", { name: translate(language, "calendar.filterDetails") });
+    const symptom = "breastTenderness";
+    await expect(filter).toHaveCount(0);
+    await page.locator(".calendar-grid__day.is-today").click();
+    await page.getByText(translate(language, "dayEditor.moreDetails"), { exact: true }).click();
+    await page.getByRole("button", { name: translate(language, `diary.symptom.${symptom}`), exact: true }).click();
+    await page.getByRole("button", { name: translate(language, "common.close"), exact: true }).click();
+
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await filter.selectOption(symptom);
+    await expect(page.locator(".calendar__start-range")).toBeVisible();
+    await expect(page.locator(".calendar-grid__day.is-today")).toHaveAccessibleName(
+      new RegExp(translate(language, "calendar.filterMatch")),
+    );
+    expect(await findOverflow(page)).toEqual([]);
   });
 }
 

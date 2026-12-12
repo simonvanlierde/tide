@@ -28,11 +28,13 @@ Once installed, it works offline.
 
 - Log today's period with one tap, edit any day in the calendar, or log a whole past period at once.
 - Add symptoms, a mood and a short note to any day, with or without bleeding.
-  These stay in your diary and don't change predictions.
+  Filter the calendar by a symptom or mood to find days you logged it.
+  These entries stay in your diary and don't change predictions.
 - See your cycle day and phase on a dial, and the next period as an estimate.
   You can also choose to see an approximate fertile window.
   [How predictions work](docs/predictions.md) explains the rules, and Today shows the sums for your own dates.
-- Review your last 12 cycle lengths. Mark a cycle incomplete when logs are missing, so it doesn't skew the estimate.
+- Review your last 12 cycle lengths and open their dates in Calendar.
+  Mark a cycle incomplete when logs are missing, so it doesn't skew the estimate.
 - Save your next expected periods as a calendar file.
 - Import your history from Clue, Flo, drip or Mensinator.
 

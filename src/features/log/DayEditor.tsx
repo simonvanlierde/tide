@@ -46,6 +46,7 @@ export function DayEditor({
   const [focusPending, setFocusPending] = useState(false);
   // Held in memory only: Undo for the last removal, gone with the editor or on another day.
   const [removed, setRemoved] = useState<{ day: IsoDate; intensity: FlowIntensity | null } | null>(null);
+  if (removed && (removed.day !== day || logged)) setRemoved(null);
   const undoable = removed?.day === day && !logged && editable;
   const [floating, setFloating] = useState(() => window.matchMedia?.(FLOATING_QUERY).matches ?? false);
 

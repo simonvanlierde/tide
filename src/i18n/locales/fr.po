@@ -20,6 +20,9 @@ msgstr "Jours"
 msgid "history.start"
 msgstr "Début des règles"
 
+msgid "history.openInCalendar"
+msgstr "Ouvrir le {date} dans le calendrier"
+
 msgid "history.length"
 msgstr "Durée"
 
@@ -406,6 +409,27 @@ msgstr "Mois"
 
 msgid "calendar.year"
 msgstr "Année"
+
+msgid "calendar.expectedBleeding"
+msgstr "Saignements prévus"
+
+msgid "calendar.startRange"
+msgstr "Tes règles peuvent commencer entre le {from} et le {to}."
+
+msgid "calendar.startRangeFallback"
+msgstr "Tes règles peuvent commencer entre le {from} et le {to}, d’après un cycle type de 28 jours."
+
+msgid "calendar.filterDetails"
+msgstr "Filtrer les détails"
+
+msgid "calendar.filterAllDetails"
+msgstr "Tous les détails"
+
+msgid "calendar.filterMatch"
+msgstr "correspond au filtre"
+
+msgid "calendar.filterMatches"
+msgstr "{count, plural, =0 {Aucune entrée correspondante à ces dates} one {{count} jour correspondant} other {{count} jours correspondants}}"
 
 msgid "calendar.tapHelp"
 msgstr "Appuie sur un jour pour le consulter ou le modifier."

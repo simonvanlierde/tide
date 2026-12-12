@@ -1,4 +1,4 @@
-import { CalendarRange, ChevronDown, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
+import { CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -8,32 +8,42 @@ import {
   useRef,
   useState,
 } from "react";
+import { MOODS, SYMPTOMS } from "../../domain/diary";
 import { MAX_PERIOD_RANGE_DAYS } from "../../domain/flow";
 import type { IsoDate } from "../../domain/types";
 import { useAppStateActions, useLocale, useT } from "../../state/provider";
 import { useToday } from "../../state/useToday";
 import { AppIcon } from "../../ui/icons";
-import { formatShortDate } from "../../utils/date";
+import { formatMonthDay, formatShortDate } from "../../utils/date";
 import { DayEditor } from "../log/DayEditor";
 import { CalendarGrid } from "./CalendarGrid";
 import { CalendarMonthPicker } from "./CalendarMonthPicker";
-import type { CalendarCell } from "./calendar";
+import type { CalendarCell, DetailFilter } from "./calendar";
 import { useCalendar } from "./useCalendar";
+
+const GRID_TAB_STOP = '.calendar-grid__day[tabindex="0"]';
 
 interface CalendarScreenProps {
   today?: IsoDate;
+  focusDate?: IsoDate;
 }
 
 export function CalendarScreen(props: CalendarScreenProps) {
   const liveToday = useToday();
   const today = props.today ?? liveToday;
-  const { days, helpKey, month, log } = useCalendar(today);
+  const focusDate = props.focusDate && props.focusDate <= today ? props.focusDate : undefined;
+  const [detailFilter, setDetailFilter] = useState<DetailFilter | "">("");
+  const { days, helpKey, month, log, matchingDays, hasFilterableDetails, startRange } = useCalendar(today, {
+    focusDate,
+    detailFilter,
+  });
   const actions = useAppStateActions();
   const t = useT();
   const locale = useLocale();
   const articleRef = useRef<HTMLElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const wantPinpoint = useRef(false);
+  const gridPagingFrom = useRef<IsoDate | null>(null);
   const [editorSection, setEditorSection] = useState<"bleeding" | "details">("bleeding");
   // The day the floating editor keeps in view: the selected one, or the one arrow keys moved to.
   const [reveal, setReveal] = useState<HTMLElement | null>(null);
@@ -43,6 +53,17 @@ export function CalendarScreen(props: CalendarScreenProps) {
     const index = log.selectedDay ? days.findIndex((entry) => entry.value === log.selectedDay) : -1;
     setReveal(articleRef.current?.querySelectorAll<HTMLElement>(".calendar-grid__day")[index] ?? null);
   }, [days, log.selectedDay]);
+
+  // The previously focused cell may disappear when keyboard paging changes the month.
+  useLayoutEffect(() => {
+    if (!gridPagingFrom.current || gridPagingFrom.current === month.visibleMonth) return;
+    gridPagingFrom.current = null;
+    const article = articleRef.current;
+    (
+      article?.querySelector<HTMLElement>(GRID_TAB_STOP) ??
+      article?.querySelector<HTMLElement>(".calendar__month-button")
+    )?.focus();
+  }, [month.visibleMonth]);
 
   // Pop the today cell so people see exactly where they landed after "Today".
   // goToToday changes the month inside a transition, so wait for the current
@@ -73,7 +94,7 @@ export function CalendarScreen(props: CalendarScreenProps) {
   // Picking a range happens on the grid, so start there: focus its tab stop.
   function handleStartRange() {
     log.startRangePick();
-    articleRef.current?.querySelector<HTMLElement>('.calendar-grid__day[tabindex="0"]')?.focus();
+    articleRef.current?.querySelector<HTMLElement>(GRID_TAB_STOP)?.focus();
   }
 
   function focusDay(day: IsoDate | null) {
@@ -130,6 +151,7 @@ export function CalendarScreen(props: CalendarScreenProps) {
   // left alone — the flow gauge is a radiogroup that owns them. Skip the picker's
   // month/year dropdowns, which handle their own keys.
   function handleKeyDown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (
       log.selectedDay &&
       ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Tab"].includes(event.key)
@@ -154,12 +176,13 @@ export function CalendarScreen(props: CalendarScreenProps) {
     }
     if (event.key === "Escape" && log.rangePick) {
       log.cancelRangePick();
-    } else if (event.key === "PageUp") {
+    } else if (event.key === "PageUp" || event.key === "PageDown") {
       event.preventDefault();
-      month.goToPrevious();
-    } else if (event.key === "PageDown") {
-      event.preventDefault();
-      month.goToNext();
+      if (event.target instanceof HTMLElement && event.target.matches(".calendar-grid__day")) {
+        gridPagingFrom.current = month.visibleMonth;
+      }
+      if (event.key === "PageUp") month.goToPrevious();
+      else month.goToNext();
     }
   }
 
@@ -202,6 +225,8 @@ export function CalendarScreen(props: CalendarScreenProps) {
           <div className="calendar-swipe" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
             <CalendarGrid
               days={days}
+              matchingDays={matchingDays}
+              focusDate={focusDate}
               selectedDay={log.selectedDay ?? log.rangePick?.from ?? null}
               onSelectDay={(day) => {
                 const cell = days.find((entry) => entry.value === day);
@@ -214,7 +239,25 @@ export function CalendarScreen(props: CalendarScreenProps) {
               }}
             />
           </div>
-          <CalendarLegend days={days} />
+          <CalendarLegend days={days} isFiltering={matchingDays !== null} />
+          {startRange ? (
+            <p className="calendar__start-range">
+              {t(startRange.isFallback ? "calendar.startRangeFallback" : "calendar.startRange", {
+                from: formatMonthDay(startRange.from, locale),
+                to: formatMonthDay(startRange.to, locale),
+              })}
+            </p>
+          ) : null}
+          {hasFilterableDetails || detailFilter ? (
+            <CalendarDetailsFilter
+              value={detailFilter}
+              matchCount={matchingDays?.size ?? null}
+              onChange={(value) => {
+                setDetailFilter(value);
+                if (!value && !hasFilterableDetails) focusDay(log.selectedDay);
+              }}
+            />
+          ) : null}
         </div>
         <div className="calendar__side">
           {log.selectedDay ? (
@@ -282,6 +325,54 @@ export function CalendarScreen(props: CalendarScreenProps) {
   );
 }
 
+function CalendarDetailsFilter({
+  value,
+  matchCount,
+  onChange,
+}: {
+  value: DetailFilter | "";
+  matchCount: number | null;
+  onChange: (value: DetailFilter | "") => void;
+}) {
+  const t = useT();
+  return (
+    <div className="calendar-filter">
+      <label className="calendar-filter__field">
+        <span>{t("calendar.filterDetails")}</span>
+        <select
+          className="select-field calendar-filter__select"
+          value={value}
+          onChange={(event) => onChange(event.target.value as DetailFilter | "")}
+        >
+          <option value="">{t("calendar.filterAllDetails")}</option>
+          <optgroup label={t("diary.symptoms")}>
+            {SYMPTOMS.map((symptom) => (
+              <option key={symptom} value={symptom}>
+                {t(`diary.symptom.${symptom}`)}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={t("diary.mood")}>
+            {MOODS.map((mood) => (
+              <option key={mood} value={mood}>
+                {t(`diary.mood.${mood}`)}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+      </label>
+      <span className="calendar-filter__status" aria-live="polite" aria-atomic="true">
+        {matchCount !== null ? (
+          <>
+            {matchCount > 0 ? <AppIcon icon={Check} className="calendar-legend__details" /> : null}
+            {t("calendar.filterMatches", { count: matchCount })}
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
 function CalendarFeedback({ children, onPause }: { children: ReactNode; onPause: (paused: boolean) => void }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -308,9 +399,8 @@ function prefersReducedMotion() {
 }
 
 const LEGEND_ITEMS = [
-  // The same words as the Today dial's legend: one name per marker.
   { key: "logged", labelKey: "legend.period" },
-  { key: "predicted", labelKey: "legend.expected" },
+  { key: "predicted", labelKey: "calendar.expectedBleeding" },
   { key: "fertile", labelKey: "legend.fertile" },
   { key: "ovulation", labelKey: "legend.ovulation" },
   { key: "cycle-day", labelKey: "legend.cycleDay" },
@@ -326,7 +416,7 @@ const LEGEND_KEY = {
 // Only the markers actually on screen this month get a key entry; a legend
 // for things that aren't there is noise. The per-day buttons announce their
 // own marker to screen readers, so the visual legend is decorative here.
-function CalendarLegend({ days }: { days: CalendarCell[] }) {
+function CalendarLegend({ days, isFiltering }: { days: CalendarCell[]; isFiltering: boolean }) {
   const t = useT();
   const present = new Set<string | null>(
     days.map((day) => (day.isLogged ? "logged" : day.estimate && LEGEND_KEY[day.estimate])),
@@ -334,7 +424,7 @@ function CalendarLegend({ days }: { days: CalendarCell[] }) {
   if (days.some((day) => day.cycleDay)) {
     present.add("cycle-day");
   }
-  if (days.some((day) => day.hasDetails)) present.add("details");
+  if (!isFiltering && days.some((day) => day.hasDetails)) present.add("details");
   const items = LEGEND_ITEMS.filter((item) => present.has(item.key));
   if (items.length === 0) {
     return null;
