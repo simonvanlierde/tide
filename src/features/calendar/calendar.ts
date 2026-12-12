@@ -1,3 +1,5 @@
+import { explainForecast } from "../../domain/cycle";
+import type { MOODS, SYMPTOMS } from "../../domain/diary";
 import type { AppState, DayEstimate, Forecast, IsoDate, LoggedFlow } from "../../domain/types";
 import { addDays, addMonths, differenceInDays, parseIsoDate } from "../../utils/date";
 
@@ -42,6 +44,20 @@ export interface CalendarCell extends CalendarDay {
   estimate: DayEstimate | null;
   cycleDay: number | null;
   hasDetails: boolean;
+}
+
+export type DetailFilter = (typeof SYMPTOMS)[number] | (typeof MOODS)[number];
+
+export function getVisibleStartRange(days: CalendarDay[], forecast: Forecast) {
+  const { daysUntil } = forecast.nextPeriod;
+  if (forecast.phaseLabel === "menstrual" || daysUntil === null || daysUntil < 0) return null;
+
+  const range = explainForecast(forecast)?.range;
+  const firstDay = days[0]?.value;
+  const lastDay = days.at(-1)?.value;
+  if (!range || !firstDay || !lastDay || range.to < firstDay || range.from > lastDay) return null;
+
+  return { from: range.from, to: range.to, isFallback: forecast.estimateMode === "fallback" };
 }
 
 // What the grid shows on each day. A logged day shows its flow and nothing

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { exportAppState } from "../../data/transfer";
+import { exportAppState, serializeBackup } from "../../data/transfer";
 import { shouldRemindBackup } from "../../domain/backup";
 import type { IsoDate } from "../../domain/types";
 import { useAppState, useAppStateActions, useIsReadOnly, useT } from "../../state/provider";
@@ -37,10 +37,12 @@ export function BackupReminder({ today, onDone }: BackupReminderProps) {
         className="secondary-action"
         onClick={async () => {
           try {
-            if ((await exportAppState(state)) === "cancelled") return;
-            actions.setSetting("lastBackupOn", today);
-            actions.setSetting("backupReminderDismissedOn", null);
-            onDone();
+            const current = actions.syncState();
+            if (current.readOnly || current.recoveryRequired) return;
+            const snapshot = serializeBackup(current.state);
+            if ((await exportAppState(current.state)) === "cancelled") return;
+            setFailed(false);
+            if (actions.recordBackupSaved(snapshot, today)) onDone();
           } catch {
             setFailed(true);
           }

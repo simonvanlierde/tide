@@ -405,7 +405,7 @@ export function explainForecast(f: Forecast): ForecastExplanation | null {
         ? null
         : {
             ovulation,
-            lutealDays: DEFAULT_LUTEAL_LENGTH,
+            lutealDays: differenceInDays(f.nextPeriod.date, ovulation),
             from: addDays(ovulation, f.fertileWindow.start),
             to: addDays(ovulation, f.fertileWindow.end),
             daysBefore: -f.fertileWindow.start,

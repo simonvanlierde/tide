@@ -19,7 +19,7 @@ export function ReminderPrompt({ onLog, onDismiss, autoFocus, aside }: ReminderP
   return (
     <div className="log-prompt">
       <p className="log-prompt__question">{t("reminder.question")}</p>
-      <LogAction isLogged={false} onToggle={onLog} autoFocus={autoFocus} aside={aside} />
+      <LogAction isLogged={false} onLog={onLog} autoFocus={autoFocus} aside={aside} />
       <button type="button" className="text-action log-prompt__dismiss" onClick={onDismiss}>
         {t("reminder.dismiss")}
       </button>

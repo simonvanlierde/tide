@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
+import { loadStoredState, saveAppState } from "../../src/data/storage";
 import type { IsoDate } from "../../src/domain/types";
 import { CycleHistory } from "../../src/features/today/CycleHistory";
 import { useForecast } from "../../src/state/provider";
@@ -46,6 +47,21 @@ describe("CycleHistory", () => {
     fireEvent.click(incomplete);
     expect(incomplete).not.toBeChecked();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null").incompleteCycleStarts).toEqual([]);
+  });
+
+  it.each([true, false])("keeps the checkbox intent after another tab sets it to %s", (checked) => {
+    const start = "2026-01-01";
+    const state = createAppState({
+      periodDays: [start, "2026-02-01"],
+      incompleteCycleStarts: checked ? [] : [start],
+    });
+    renderWithAppState(<CycleHistory today="2026-04-15" />, { state });
+    const checkbox = screen.getByRole("checkbox", { name: "Incomplete cycle starting January 1, 2026" });
+    saveAppState({ ...state, incompleteCycleStarts: checked ? [start] : [] });
+
+    fireEvent.click(checkbox);
+
+    expect(loadStoredState().state.incompleteCycleStarts).toEqual(checked ? [start] : []);
   });
 
   it("leaves spotting and future logs out of completed cycles", () => {

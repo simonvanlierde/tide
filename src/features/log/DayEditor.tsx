@@ -46,6 +46,7 @@ export function DayEditor({
   const [focusPending, setFocusPending] = useState(false);
   // Held in memory only: Undo for the last removal, gone with the editor or on another day.
   const [removed, setRemoved] = useState<{ day: IsoDate; intensity: FlowIntensity | null } | null>(null);
+  if (removed && (removed.day !== day || logged)) setRemoved(null);
   const undoable = removed?.day === day && !logged && editable;
   const [floating, setFloating] = useState(() => window.matchMedia?.(FLOATING_QUERY).matches ?? false);
 
@@ -185,8 +186,8 @@ export function DayEditor({
               disabled={readOnly}
               onClick={() => {
                 if (!readOnly) {
-                  setRemoved({ day, intensity: state.intensityByDay[day] ?? null });
-                  actions.togglePeriodDay(day, today);
+                  const intensity = actions.removePeriodDay(day);
+                  setRemoved(intensity === undefined ? null : { day, intensity });
                   setFocusPending(true);
                 }
               }}
@@ -202,7 +203,7 @@ export function DayEditor({
             disabled={!editable}
             onClick={() => {
               if (!editable) return;
-              actions.togglePeriodDay(day, today);
+              actions.logPeriodRange(day, day, today);
               onLog?.();
               setFocusPending(true);
             }}
@@ -210,15 +211,14 @@ export function DayEditor({
             {t("dayEditor.logBleeding")}
           </button>
         )}
-        {undoable ? (
+        {removed && undoable ? (
           <p className="day-editor__undo" role="status">
             {t("dayEditor.removed")}
             <button
               type="button"
               className="text-action"
               onClick={() => {
-                actions.togglePeriodDay(day, today);
-                if (removed?.intensity) actions.setDayIntensity(day, removed.intensity, today);
+                actions.restorePeriodDay(day, removed.intensity, today);
                 setRemoved(null);
                 setFocusPending(true);
               }}

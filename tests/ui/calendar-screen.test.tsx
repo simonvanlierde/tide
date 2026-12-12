@@ -89,6 +89,76 @@ describe("CalendarScreen", () => {
     expect(day).toHaveAccessibleName(/details/i);
     expect(day.querySelector(".calendar-grid__details-marker")).not.toBeNull();
     expect(day).not.toHaveClass("is-logged");
+    expect(screen.queryByRole("combobox", { name: "Filter details" })).not.toBeInTheDocument();
+  });
+
+  it("marks one saved symptom or mood at a time without hiding dates or their bleeding cues", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithAppState(<CalendarScreen today="2026-04-18" />, {
+      state: createAppState({
+        periodDays: ["2026-04-02", "2026-04-03"],
+        detailsByDay: {
+          "2026-04-03": { symptoms: ["cramps"], mood: null, note: "" },
+          "2026-04-10": { symptoms: ["cramps", "headache"], mood: "good", note: "" },
+          "2026-04-11": { symptoms: null, mood: null, note: "Cramps last week." },
+        },
+      }),
+    });
+    const filter = screen.getByRole("combobox", { name: "Filter details" });
+    const logged = screen.getByRole("button", { name: /^April 3, 2026/ });
+    const symptomDay = screen.getByRole("button", { name: /^April 10, 2026/ });
+    const noteDay = screen.getByRole("button", { name: /^April 11, 2026/ });
+    const outlined = screen.getByRole("button", { name: /^April 30, 2026/ });
+    await user.selectOptions(filter, "cramps");
+
+    expect(screen.getByText("2 matching days")).toBeVisible();
+    expect(logged).toHaveClass("is-logged");
+    expect(outlined).toHaveClass("is-predicted-period");
+    expect(logged).toHaveAccessibleName(/matches details filter/i);
+    expect(symptomDay.querySelector(".calendar-grid__details-marker")).not.toBeNull();
+    expect(noteDay.querySelector(".calendar-grid__details-marker")).toBeNull();
+    expect(noteDay).not.toHaveAccessibleName(/matches details filter/i);
+
+    await user.selectOptions(filter, "good");
+    expect(screen.getByText("1 matching day")).toBeVisible();
+    expect(logged).not.toHaveAccessibleName(/matches details filter/i);
+    expect(symptomDay).toHaveAccessibleName(/matches details filter/i);
+    symptomDay.focus();
+    await user.keyboard("{ArrowRight}{Enter}");
+    expect(screen.getByRole("textbox", { name: /note/i })).toHaveValue("Cramps last week.");
+
+    await user.click(screen.getByRole("button", { name: /next month/i }));
+    expect(screen.getByText("No matching entries on these dates")).toBeVisible();
+    expect(filter).toHaveValue("good");
+    await user.click(screen.getByRole("button", { name: /previous month/i }));
+    expect(screen.getByText("1 matching day")).toBeVisible();
+
+    await user.selectOptions(filter, within(filter).getByRole("option", { name: "All details" }));
+    expect(screen.queryByText("1 matching day")).not.toBeInTheDocument();
+    expect(container.querySelector(".calendar-legend")).toHaveTextContent("Details");
+    expect(
+      screen.getByRole("button", { name: /^April 11, 2026/ }).querySelector(".calendar-grid__details-marker"),
+    ).not.toBeNull();
+  });
+
+  it("can clear the active filter after removing the last filterable detail", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<CalendarScreen today="2026-04-18" />, {
+      state: createAppState({
+        detailsByDay: { "2026-04-10": { symptoms: ["cramps"], mood: null, note: "" } },
+      }),
+    });
+    const filter = screen.getByRole("combobox", { name: "Filter details" });
+    await user.selectOptions(filter, "cramps");
+    const day = screen.getByRole("button", { name: /^April 10, 2026/ });
+    await user.click(day);
+    await user.click(screen.getByRole("button", { name: "Cramps" }));
+    expect(screen.getByText("No matching entries on these dates")).toBeVisible();
+    expect(day).not.toHaveAccessibleName(/matches details filter/i);
+
+    await user.selectOptions(filter, within(filter).getByRole("option", { name: "All details" }));
+    expect(filter).not.toBeInTheDocument();
+    expect(day).toHaveFocus();
   });
 
   it("opens a saved diary-only day without logging bleeding", async () => {
@@ -700,17 +770,51 @@ describe("CalendarScreen", () => {
     expect(container.querySelector(".calendar-legend")).toBeNull();
   });
 
-  it("names its markers with the same words as the Today legend", () => {
+  it("keeps its marker names short and labels the expected bleeding outline", () => {
     const { container } = renderWithAppState(<CalendarScreen today="2026-04-18" />, {
       state: createLearnedCycleState(),
     });
 
     const legend = container.querySelector(".calendar-legend");
     expect(legend).toHaveTextContent(/period/i);
+    expect(legend).toHaveTextContent(/expected bleeding/i);
     expect(legend).toHaveTextContent(/fertile/i);
     // The short name keeps the legend on one line.
     expect(legend).not.toHaveTextContent(/window/i);
     expect(legend).not.toHaveTextContent(/logged/i);
+  });
+
+  it("shows the full start range on both months without outlining every possible start date", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<CalendarScreen today="2026-04-18" />, { state: createLearnedCycleState() });
+    const range = "Your period may start between Apr 25 and May 5.";
+
+    expect(screen.getByText(range)).toBeVisible();
+    expect(screen.getByRole("button", { name: /^April 25, 2026/ })).not.toHaveClass("is-predicted-period");
+    expect(screen.getByRole("button", { name: /^April 30, 2026/ })).toHaveClass("is-predicted-period");
+    const nextMonth = screen.getByRole("button", { name: /next month/i });
+    await user.click(nextMonth);
+    expect(screen.getByText(range)).toBeVisible();
+    await user.click(nextMonth);
+    expect(screen.queryByText(range)).not.toBeInTheDocument();
+  });
+
+  it("labels the range based on the default cycle separately", () => {
+    renderWithAppState(<CalendarScreen today="2026-04-18" />, {
+      state: createAppState({ periodDays: ["2026-04-02", "2026-04-03"] }),
+    });
+    expect(
+      screen.getByText("Your period may start between Apr 24 and May 6, based on a typical 28-day cycle."),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["without history", "2026-04-18", []],
+    ["while bleeding", "2026-04-03", ["2026-04-02", "2026-04-03"]],
+    ["when overdue", "2026-05-01", ["2026-04-02", "2026-04-03"]],
+  ] as const)("hides the start range %s", (_description, today, periodDays) => {
+    renderWithAppState(<CalendarScreen today={today} />, { state: createAppState({ periodDays: [...periodDays] }) });
+    expect(screen.queryByText(/your period may start/i)).not.toBeInTheDocument();
   });
 
   it("is one tab stop, with arrow keys walking the grid", async () => {

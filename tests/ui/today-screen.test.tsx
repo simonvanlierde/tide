@@ -40,6 +40,17 @@ describe("TodayScreen", () => {
     expect(screen.getByRole("button", { name: /^Log bleeding today$/ })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}").intensityByDay).toEqual({});
   });
+  it("keeps bleeding already logged by another tab before the storage event", () => {
+    const today = "2026-04-18";
+    renderToday(today, createAppState());
+    const log = screen.getByRole("button", { name: "Log bleeding today" });
+    saveAppState(createAppState({ intensityByDay: { [today]: "heavy" } }));
+
+    fireEvent.click(log);
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}").intensityByDay[today]).toBe("heavy");
+  });
+
   it("renders the cycle dial with the core cycle facts", () => {
     renderToday("2026-04-18");
 

@@ -106,6 +106,16 @@
   .cycle-history__table th:first-child {
     width: 70%;
   }
+  .cycle-history__date {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-underline-offset: 3px;
+  }
+  .cycle-history__date:focus {
+    outline: 2px solid var(--tide);
+    outline-offset: 2px;
+  }
   .cycle-history .cycle-history__hint {
     margin-block: 0 4px;
     color: var(--ink-soft);

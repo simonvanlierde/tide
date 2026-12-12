@@ -23,7 +23,7 @@ import { LogAction } from "../log/LogAction";
 import { BackupReminder } from "../reminders/BackupReminder";
 import { ReminderPrompt } from "../reminders/ReminderPrompt";
 import { CycleDial } from "./CycleDial";
-import { CycleHistory } from "./CycleHistory";
+import { CycleHistory, cycleHistoryLinkId } from "./CycleHistory";
 import { CycleInsights } from "./CycleInsights";
 import { OnboardingCard } from "./OnboardingCard";
 
@@ -31,6 +31,7 @@ type Explainer = typeof import("./ForecastExplainer").ForecastExplainer;
 
 interface TodayScreenProps {
   today?: IsoDate;
+  restoreCycle?: IsoDate;
 }
 
 export function TodayScreen(props: TodayScreenProps) {
@@ -41,19 +42,11 @@ export function TodayScreen(props: TodayScreenProps) {
   const t = useT();
   const locale = useLocale();
   const forecast = useForecast(today);
-  const [insightsOpen, setInsightsOpen] = useState(false);
+  const [restoredCycleDate, setRestoredCycleDate] = useState(props.restoreCycle);
+  const [insightsOpen, setInsightsOpen] = useState(Boolean(restoredCycleDate));
   // The sums load with the insights sheet, so their words stay out of the main
   // bundle. Null until loaded; false when loading them failed.
   const [Explainer, setExplainer] = useState<Explainer | null | false>(null);
-  const openInsights = () => {
-    setInsightsOpen(true);
-    if (explanation && !Explainer) {
-      import("./ForecastExplainer").then(
-        (m) => setExplainer(() => m.ForecastExplainer),
-        () => setExplainer(false),
-      );
-    }
-  };
   const insightsButton = useRef<HTMLButtonElement>(null);
   const [editorSection, setEditorSection] = useState<"bleeding" | "details" | null>(null);
   const detailsId = useId();
@@ -72,8 +65,8 @@ export function TodayScreen(props: TodayScreenProps) {
       setFocusPending(false);
     }
   }, [focusPending]);
-  const toggleToday = () => {
-    actions.togglePeriodDay(today, today);
+  const logToday = () => {
+    actions.logPeriodRange(today, today, today);
     setEditorSection("bleeding");
   };
   const isTodayLogged = today in state.intensityByDay;
@@ -100,6 +93,15 @@ export function TodayScreen(props: TodayScreenProps) {
         };
   // Explain only an estimate the dial shows.
   const explanation = estimate ? explainForecast(forecast) : null;
+  const needsExplainer = insightsOpen && Boolean(explanation);
+  useEffect(() => {
+    if (needsExplainer) {
+      import("./ForecastExplainer").then(
+        (m) => setExplainer(() => m.ForecastExplainer),
+        () => setExplainer(false),
+      );
+    }
+  }, [needsExplainer]);
   const range =
     explanation && forecast.phaseLabel !== "menstrual" && !isOverdue
       ? {
@@ -127,6 +129,15 @@ export function TodayScreen(props: TodayScreenProps) {
     setEditorSection(null);
     if (fromDetails) requestAnimationFrame(() => detailsButton.current?.focus());
     else setFocusPending(true);
+  }
+
+  function closeInsights() {
+    setInsightsOpen(false);
+    if (restoredCycleDate) {
+      window.history.replaceState(null, "");
+      setRestoredCycleDate(undefined);
+      insightsButton.current?.focus();
+    }
   }
 
   return (
@@ -200,7 +211,7 @@ export function TodayScreen(props: TodayScreenProps) {
             <div className="today-screen__logging">
               {reminderState.shouldPrompt ? (
                 <ReminderPrompt
-                  onLog={toggleToday}
+                  onLog={logToday}
                   onDismiss={() => {
                     setFocusPending(true);
                     actions.dismissReminder(today);
@@ -213,7 +224,7 @@ export function TodayScreen(props: TodayScreenProps) {
                   isLogged={isTodayLogged}
                   intensity={state.intensityByDay[today]}
                   variant={logVariant}
-                  onToggle={toggleToday}
+                  onLog={logToday}
                   onEdit={() => setEditorSection("bleeding")}
                   autoFocus={focusPending}
                   aside={details}
@@ -266,7 +277,12 @@ export function TodayScreen(props: TodayScreenProps) {
           )}
 
           {hasHistory ? (
-            <button ref={insightsButton} type="button" className="fact-list__more" onClick={openInsights}>
+            <button
+              ref={insightsButton}
+              type="button"
+              className="fact-list__more"
+              onClick={() => setInsightsOpen(true)}
+            >
               {t("today.cycleInsights")}
               <AppIcon icon={ChevronRight} className="fact-list__more-icon" />
             </button>
@@ -276,11 +292,12 @@ export function TodayScreen(props: TodayScreenProps) {
         <BackupReminder today={today} onDone={() => insightsButton.current?.focus()} />
       </div>
 
-      {insightsOpen ? (
+      {insightsOpen && hasHistory ? (
         <CycleInsights
           forecast={forecast}
           showFertility={showFertility}
-          onClose={() => setInsightsOpen(false)}
+          onClose={closeInsights}
+          initialFocusId={restoredCycleDate ? cycleHistoryLinkId(restoredCycleDate) : undefined}
           // Null while the explainer chunk loads, so the sheet doesn't swap headings.
           explainer={
             !explanation ? undefined : Explainer ? (

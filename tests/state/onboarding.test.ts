@@ -16,18 +16,15 @@ describe("local onboarding state", () => {
 
   it("dismisses onboarding on a new log and keeps it dismissed after undo", () => {
     const logged = appStateReducer(defaultAppState, {
-      type: "togglePeriodDay",
-      day: "2026-04-02",
+      type: "logPeriodRange",
+      from: "2026-04-02",
+      to: "2026-04-02",
       today: "2026-04-02",
     });
     expect(logged.settings.onboardingDismissed).toBe(true);
     expect(logged.settings.calendarHelpDismissed).toBe(false);
     expect(
-      appStateReducer(logged, {
-        type: "togglePeriodDay",
-        day: "2026-04-02",
-        today: "2026-04-02",
-      }).settings.onboardingDismissed,
+      appStateReducer(logged, { type: "removePeriodDays", days: ["2026-04-02"] }).settings.onboardingDismissed,
     ).toBe(true);
   });
 
@@ -48,8 +45,8 @@ describe("local onboarding state", () => {
 
   it("keeps guidance for invalid, future, empty, and deletion-only changes", () => {
     for (const action of [
-      { type: "togglePeriodDay", day: "2026-04-03", today: "2026-04-02" },
-      { type: "togglePeriodDay", day: "2026-02-30", today: "2026-04-02" },
+      { type: "logPeriodRange", from: "2026-04-03", to: "2026-04-03", today: "2026-04-02" },
+      { type: "logPeriodRange", from: "2026-02-30", to: "2026-02-30", today: "2026-04-02" },
       { type: "setDayIntensity", day: "2026-02-30", intensity: "light", today: "2026-04-02" },
       { type: "logPeriodRange", from: "2026-04-03", to: "2026-04-04", today: "2026-04-02" },
       { type: "logPeriodRange", from: "2026-04-01", to: "2026-04-20", today: "2026-04-20" },
@@ -64,8 +61,7 @@ describe("local onboarding state", () => {
     }
     const existing = { ...defaultAppState, intensityByDay: { "2026-04-02": null } };
     expect(
-      appStateReducer(existing, { type: "togglePeriodDay", day: "2026-04-02", today: "2026-04-02" }).settings
-        .onboardingDismissed,
+      appStateReducer(existing, { type: "removePeriodDays", days: ["2026-04-02"] }).settings.onboardingDismissed,
     ).toBe(false);
     const details = {
       ...defaultAppState,

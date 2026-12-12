@@ -14,21 +14,26 @@ export interface StoredState {
   recoveryRequired?: boolean;
 }
 
-export function loadStoredState(): StoredState {
-  let raw: string | null;
+export type StoredSnapshot = StoredState & { raw: string | null };
+
+type StoredBlob = { raw: string | null; legacy: boolean };
+
+function readStoredBlob(): StoredBlob | "blocked" {
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === null) {
-      raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-      // Copy before normalization: even a newer schema must survive untouched.
-      // Keep the old copy until Delete; older tabs still write only that key.
-      if (raw !== null && !setItemSafely(STORAGE_KEY, raw)) {
-        return { state: defaultAppState, readOnly: false, recoveryRequired: true };
-      }
-    }
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw === null
+      ? { raw: window.localStorage.getItem(LEGACY_STORAGE_KEY), legacy: true }
+      : { raw, legacy: false };
   } catch {
-    // Storage blocked (site data disabled): run with defaults, nothing to back up.
-    return { state: defaultAppState, readOnly: false };
+    return "blocked";
+  }
+}
+
+function normalizeStoredBlob({ raw, legacy }: StoredBlob): StoredState {
+  // Copy before normalization so newer schemas survive untouched. Keep the
+  // legacy copy until Delete since older tabs still write only that key.
+  if (legacy && raw !== null && !setItemSafely(STORAGE_KEY, raw)) {
+    return { state: defaultAppState, readOnly: false, recoveryRequired: true };
   }
 
   if (!raw) {
@@ -63,31 +68,40 @@ export function loadStoredState(): StoredState {
   return { state, readOnly: false };
 }
 
+export function loadStoredSnapshot(): StoredSnapshot {
+  const blob = readStoredBlob();
+  if (blob === "blocked") return { raw: null, state: defaultAppState, readOnly: false };
+  return { ...normalizeStoredBlob(blob), raw: blob.raw };
+}
+
+export function loadStoredState(): StoredState {
+  const { raw: _, ...stored } = loadStoredSnapshot();
+  return stored;
+}
+
 // Re-read for a document that already holds a state: "unchanged" when storage
 // still holds `lastSeen` (the blob it last read or wrote), "blocked" when
 // storage can't be read. Either way the caller's memory is the newest copy.
-export function readIfChanged(lastSeen: string | null | undefined): StoredState | "unchanged" | "blocked" {
-  let raw: string | null;
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
-  } catch {
-    return "blocked";
-  }
-  return raw === lastSeen ? "unchanged" : loadStoredState();
+export function readIfChanged(lastSeen: string | null | undefined): StoredSnapshot | "unchanged" | "blocked" {
+  const blob = readStoredBlob();
+  if (blob === "blocked") return blob;
+  return blob.raw === lastSeen ? "unchanged" : { ...normalizeStoredBlob(blob), raw: blob.raw };
 }
 
 // The stored blob exactly as saved, or null when there is none or storage is
 // blocked. For the crash screen, which must not depend on parsing it.
 export function loadRawAppState(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  const blob = readStoredBlob();
+  return blob === "blocked" ? null : blob.raw;
 }
 
 export function saveAppState(state: AppState) {
-  return setItemSafely(STORAGE_KEY, serialize(state));
+  return saveAppStateSnapshot(state) !== null;
+}
+
+export function saveAppStateSnapshot(state: AppState): string | null {
+  const raw = serialize(state);
+  return setItemSafely(STORAGE_KEY, raw) ? raw : null;
 }
 
 function serialize(state: AppState) {

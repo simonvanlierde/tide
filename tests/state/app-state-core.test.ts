@@ -4,14 +4,15 @@ import { appStateReducer, selectForecast } from "../../src/state/core";
 import { createAppState, createLearnedCycleState } from "../support/app";
 
 describe("app state core selectors", () => {
-  it("reduces a toggled bleeding day into sorted period days", () => {
+  it("reduces a new bleeding day into sorted period days", () => {
     const initialState = createAppState({
       periodDays: ["2026-04-12", "2026-04-02"],
     });
 
     const nextState = appStateReducer(initialState, {
-      type: "togglePeriodDay",
-      day: "2026-04-05",
+      type: "logPeriodRange",
+      from: "2026-04-05",
+      to: "2026-04-05",
       today: "2026-04-30",
     });
 
@@ -20,8 +21,9 @@ describe("app state core selectors", () => {
 
   it("refuses to log a future-dated bleeding day", () => {
     const nextState = appStateReducer(createAppState({ periodDays: ["2026-04-02"] }), {
-      type: "togglePeriodDay",
-      day: "2026-04-10",
+      type: "logPeriodRange",
+      from: "2026-04-10",
+      to: "2026-04-10",
       today: "2026-04-05",
     });
 
@@ -30,9 +32,8 @@ describe("app state core selectors", () => {
 
   it("still lets a stale future-dated day be removed", () => {
     const nextState = appStateReducer(createAppState({ periodDays: ["2026-04-02", "2026-04-10"] }), {
-      type: "togglePeriodDay",
-      day: "2026-04-10",
-      today: "2026-04-05",
+      type: "removePeriodDays",
+      days: ["2026-04-10"],
     });
 
     expect(getPeriodDays(nextState.intensityByDay)).toEqual(["2026-04-02"]);
@@ -40,18 +41,15 @@ describe("app state core selectors", () => {
 
   it("records a one-tap log with no flow level and prunes it on removal", () => {
     const logged = appStateReducer(createAppState(), {
-      type: "togglePeriodDay",
-      day: "2026-04-02",
+      type: "logPeriodRange",
+      from: "2026-04-02",
+      to: "2026-04-02",
       today: "2026-04-30",
     });
     // Null, not "medium": the tap said "I bled", not how much.
     expect(logged.intensityByDay).toEqual({ "2026-04-02": null });
 
-    const removed = appStateReducer(logged, {
-      type: "togglePeriodDay",
-      day: "2026-04-02",
-      today: "2026-04-30",
-    });
+    const removed = appStateReducer(logged, { type: "removePeriodDays", days: ["2026-04-02"] });
     expect(removed.intensityByDay).toEqual({});
   });
 

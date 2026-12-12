@@ -1,6 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { lazy, type MouseEvent, Suspense, startTransition, useEffect, useRef, useState } from "react";
-import { useIsReadOnly, useLocale, useStorageError, useT } from "../state/provider";
+import { calendarDayId, forgetUnloggedCycleHistoryDates, getCycleHistoryDate } from "../features/calendar/navigation";
+import { useAppState, useIsReadOnly, useLocale, useStorageError, useT } from "../state/provider";
 import { useToday } from "../state/useToday";
 import { AppIcon } from "../ui/icons";
 import { APP_TITLE, legalPage, legalPageTitle } from "../ui/legalPages";
@@ -9,18 +10,24 @@ import { formatShortDate } from "../utils/date";
 import { appScreens, getAppScreen } from "./navigation";
 import { UpdateNotice } from "./UpdateNotice";
 
-function usePathname() {
-  const [pathname, setPathname] = useState(() => {
-    const path = window.location.pathname;
-    if (legalPage(path) || appScreens.some((screen) => screen.path === path)) return path;
+function readRoute() {
+  return { pathname: window.location.pathname, cycleHistoryDate: getCycleHistoryDate() };
+}
+
+function useRoute() {
+  const [route, setRoute] = useState(() => {
+    const initialRoute = readRoute();
+    if (legalPage(initialRoute.pathname) || appScreens.some((screen) => screen.path === initialRoute.pathname)) {
+      return initialRoute;
+    }
     // Today answers any other path, so the address and the active tab say so too.
     window.history.replaceState(null, "", "/");
-    return "/";
+    return readRoute();
   });
 
   useEffect(() => {
     function handlePopState() {
-      setPathname(window.location.pathname);
+      setRoute(readRoute());
     }
 
     window.addEventListener("popstate", handlePopState);
@@ -34,11 +41,11 @@ function usePathname() {
 
     window.history.pushState(null, "", nextPath);
     startTransition(() => {
-      setPathname(nextPath);
+      setRoute(readRoute());
     });
   }
 
-  return { pathname, navigate };
+  return { ...route, navigate };
 }
 
 interface TabBarProps {
@@ -83,15 +90,21 @@ function TabBar({ pathname, activePath, onNavigate }: TabBarProps) {
 const LegalPage = lazy(() => import("./LegalPage"));
 
 export function App() {
-  const { pathname, navigate } = usePathname();
+  const { pathname, cycleHistoryDate: linkedCycle, navigate } = useRoute();
   const legal = legalPage(pathname);
   // The legal pages open from Settings > About, so Settings stays the active tab.
   const activeScreen = getAppScreen(legal ? "/settings" : pathname);
   const t = useT();
   const locale = useLocale();
   const today = useToday();
+  const { intensityByDay } = useAppState();
+  const linkedFlow = linkedCycle ? intensityByDay[linkedCycle] : undefined;
+  const cycleHistoryDate =
+    linkedCycle && linkedCycle <= today && linkedFlow !== undefined && linkedFlow !== "spotting"
+      ? linkedCycle
+      : undefined;
   const mainRef = useRef<HTMLElement>(null);
-  const isFirstRender = useRef(true);
+  const previousRoute = useRef({ pathname, linkedCycle });
   const readOnly = useIsReadOnly();
   const storageError = useStorageError();
 
@@ -102,26 +115,38 @@ export function App() {
     document.title = title;
   }, [title]);
 
+  useEffect(() => forgetUnloggedCycleHistoryDates(intensityByDay), [intensityByDay]);
+
   // Move focus to the new screen's content so assistive tech announces the
   // change instead of staying on the now-stale tab, or to the element a
-  // #fragment names (Today's import link). Skipped on initial load.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run on every pathname change is the point.
+  // #fragment names or the calendar day reached from Cycle history.
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+    const previous = previousRoute.current;
+    previousRoute.current = { pathname, linkedCycle };
+    if (pathname === previous.pathname && linkedCycle === previous.linkedCycle) return;
+    if (pathname === "/" && cycleHistoryDate) return; // The restored dialog focuses the history link.
+    const targetId =
+      pathname === "/calendar" && cycleHistoryDate ? calendarDayId(cycleHistoryDate) : window.location.hash.slice(1);
+    const target = targetId ? document.getElementById(targetId) : null;
     if (target) {
       target.focus();
     } else {
       mainRef.current?.focus({ preventScroll: true });
     }
-  }, [pathname]);
+  }, [pathname, linkedCycle, cycleHistoryDate]);
 
   return (
     <div className="app-shell">
-      <a href="#main" className="skip-link">
+      {/* biome-ignore lint/a11y/useValidAnchor: the skip link keeps its fragment target for native navigation. */}
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(event) => {
+          if (!shouldHandleAppNavigation(event) || !mainRef.current) return;
+          event.preventDefault();
+          mainRef.current.focus();
+        }}
+      >
         {t("app.skipToContent")}
       </a>
       <header className="app-header">
@@ -169,7 +194,7 @@ export function App() {
             <LegalPage page={legal} />
           </Suspense>
         ) : (
-          activeScreen.render()
+          activeScreen.render(cycleHistoryDate)
         )}
       </main>
     </div>

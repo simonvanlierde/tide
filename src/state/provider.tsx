@@ -1,6 +1,5 @@
 import {
   createContext,
-  type Dispatch,
   type ReactNode,
   useCallback,
   useContext,
@@ -13,21 +12,29 @@ import {
 import { defaultAppState } from "../data/schema";
 import {
   clearAppState,
-  loadRawAppState,
+  loadStoredSnapshot,
   loadStoredState,
   readIfChanged,
   STORAGE_KEY,
+  type StoredSnapshot,
   type StoredState,
-  saveAppState,
+  saveAppStateSnapshot,
 } from "../data/storage";
+import { serializeBackup } from "../data/transfer";
 import type { DailyDetails } from "../domain/diary";
 import { hasHistory } from "../domain/flow";
-import type { AppSettings, AppState, FlowIntensity, IsoDate, ThemePreference } from "../domain/types";
+import type { AppSettings, AppState, FlowIntensity, IsoDate, LoggedFlow, ThemePreference } from "../domain/types";
 import { isCatalogLoaded, loadCatalog, resolveLanguage, type SupportedLanguage, translators } from "../i18n";
 import { type AppStateAction, appStateReducer, selectForecast } from "./core";
 
 const AppStateContext = createContext<AppState | null>(null);
-const AppStateDispatchContext = createContext<Dispatch<AppStateAction> | null>(null);
+type PrepareImport = (state: AppState) => AppState | null;
+interface AppStateAccess {
+  dispatch: (action: AppStateAction) => StoredState;
+  syncState: () => StoredSnapshot;
+  importState: (prepare: PrepareImport) => boolean;
+}
+const AppStateAccessContext = createContext<AppStateAccess | null>(null);
 const ReadOnlyContext = createContext(false);
 const StorageErrorContext = createContext(false);
 // The language whose catalog is loaded: the old one until a newly chosen catalog arrives.
@@ -40,7 +47,7 @@ interface AppStateProviderProps {
 
 export function AppStateProvider({ children, initialState }: AppStateProviderProps) {
   const [loaded] = useState<StoredState & { raw?: string | null }>(() =>
-    initialState ? { state: initialState, readOnly: false } : { ...loadStoredState(), raw: loadRawAppState() },
+    initialState ? { state: initialState, readOnly: false } : loadStoredSnapshot(),
   );
   const [state, dispatch] = useReducer(appStateReducer, loaded.state);
   // The stored blob this document last read or wrote. Storage holding anything
@@ -51,6 +58,8 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // strip whatever fields it added, so this tab shows it and never saves.
   const [readOnly, setReadOnly] = useState(loaded.readOnly);
   const [recoveryRequired, setRecoveryRequired] = useState(loaded.recoveryRequired ?? false);
+  const latest = useRef<StoredState>({ state, readOnly, recoveryRequired });
+  latest.current = { state, readOnly, recoveryRequired };
   const [storageError, setStorageError] = useState(false);
   const saveFailed = useRef(false);
   // Another tab's copy replaced changes this tab couldn't save: keep the
@@ -59,8 +68,9 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
 
   useEffect(() => {
     if (!readOnly && !recoveryRequired) {
-      const saved = saveAppState(state);
-      if (saved) lastSeen.current = loadRawAppState();
+      const raw = saveAppStateSnapshot(state);
+      const saved = raw !== null;
+      if (saved) lastSeen.current = raw;
       saveFailed.current = !saved;
       if (unsavedReplaced.current) {
         unsavedReplaced.current = false;
@@ -85,40 +95,60 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // writes from other documents, so this can't loop on our own save above.
   // A frozen or bfcached tab gets no storage events, so it also re-reads when it
   // comes back; otherwise its next save would overwrite what the other tab logged.
-  const reload = useCallback(() => {
+  const syncState = useCallback(() => {
     const stored = readIfChanged(lastSeen.current);
-    if (typeof stored === "string") return;
-    lastSeen.current = loadRawAppState();
+    if (typeof stored === "string") {
+      return { ...latest.current, raw: stored === "blocked" ? null : (lastSeen.current ?? null) };
+    }
+    lastSeen.current = stored.raw;
     if (saveFailed.current) unsavedReplaced.current = true;
+    latest.current = stored;
     setReadOnly(stored.readOnly);
     setRecoveryRequired(stored.recoveryRequired ?? false);
     dispatch({ type: "importState", state: stored.state });
+    return stored;
   }, []);
   // The storage event is a queued task, so another tab's save can land before
   // it: reduce each action onto that save instead of saving over it.
   const syncedDispatch = useCallback(
     (action: AppStateAction) => {
-      reload();
+      const current = syncState();
       dispatch(action);
+      return current;
     },
-    [reload],
+    [syncState],
+  );
+  const importState = useCallback(
+    (prepare: PrepareImport) => {
+      const current = syncState();
+      if (current.readOnly || current.recoveryRequired) return false;
+      const next = prepare(current.state);
+      if (!next) return false;
+      dispatch({ type: "importState", state: next });
+      return true;
+    },
+    [syncState],
+  );
+  const stateAccess = useMemo(
+    () => ({ dispatch: syncedDispatch, syncState, importState }),
+    [syncedDispatch, syncState, importState],
   );
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
-      if (event.key === STORAGE_KEY) reload();
+      if (event.key === STORAGE_KEY) syncState();
     }
     function handleVisibility() {
-      if (document.visibilityState === "visible") reload();
+      if (document.visibilityState === "visible") syncState();
     }
     window.addEventListener("storage", handleStorage);
-    window.addEventListener("pageshow", reload);
+    window.addEventListener("pageshow", syncState);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       window.removeEventListener("storage", handleStorage);
-      window.removeEventListener("pageshow", reload);
+      window.removeEventListener("pageshow", syncState);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [reload]);
+  }, [syncState]);
 
   useThemePreference(state.settings.theme);
   const shownLanguage = useShownLanguage(resolveLanguage(state.settings.language));
@@ -132,13 +162,13 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
 
   return (
     <AppStateContext.Provider value={state}>
-      <AppStateDispatchContext.Provider value={syncedDispatch}>
+      <AppStateAccessContext.Provider value={stateAccess}>
         <ReadOnlyContext.Provider value={readOnly}>
           <StorageErrorContext.Provider value={storageError}>
             <ShownLanguageContext.Provider value={shownLanguage}>{children}</ShownLanguageContext.Provider>
           </StorageErrorContext.Provider>
         </ReadOnlyContext.Provider>
-      </AppStateDispatchContext.Provider>
+      </AppStateAccessContext.Provider>
     </AppStateContext.Provider>
   );
 }
@@ -242,36 +272,37 @@ export function useAppState() {
   return state;
 }
 
-function useAppStateDispatch() {
-  const dispatch = useContext(AppStateDispatchContext);
-
-  if (!dispatch) {
-    throw new Error("useAppStateDispatch must be used inside AppStateProvider");
-  }
-
-  return dispatch;
-}
-
 export function useAppStateActions() {
-  const dispatch = useAppStateDispatch();
+  const access = useContext(AppStateAccessContext);
   const readOnly = useIsReadOnly();
+  if (!access) {
+    throw new Error("useAppStateActions must be used inside AppStateProvider");
+  }
+  const { dispatch, syncState, importState } = access;
 
   return useMemo(
     () => ({
       setDayDetails(day: IsoDate, details: DailyDetails, today: IsoDate) {
         dispatch({ type: "setDayDetails", day, details, today });
       },
-      togglePeriodDay(day: IsoDate, today: IsoDate) {
-        dispatch({ type: "togglePeriodDay", day, today });
+      removePeriodDay(day: IsoDate) {
+        const current = dispatch({ type: "removePeriodDays", days: [day] });
+        if (!current.readOnly && !current.recoveryRequired) return current.state.intensityByDay[day];
+      },
+      restorePeriodDay(day: IsoDate, flow: LoggedFlow, today: IsoDate) {
+        dispatch({ type: "logPeriodRange", from: day, to: day, today, flow });
       },
       setDayIntensity(day: IsoDate, intensity: FlowIntensity, today: IsoDate) {
         dispatch({ type: "setDayIntensity", day, intensity, today });
       },
       logPeriodRange(from: IsoDate, to: IsoDate, today: IsoDate) {
-        dispatch({ type: "logPeriodRange", from, to, today });
+        return dispatch({ type: "logPeriodRange", from, to, today });
       },
-      toggleIncompleteCycle(start: IsoDate, today: IsoDate) {
-        dispatch({ type: "toggleIncompleteCycle", start, today });
+      undoPeriodRange(days: IsoDate[]) {
+        dispatch({ type: "removePeriodDays", days, onlyUnspecified: true });
+      },
+      setIncompleteCycle(start: IsoDate, end: IsoDate, incomplete: boolean, today: IsoDate) {
+        dispatch({ type: "setIncompleteCycle", start, end, incomplete, today });
       },
       dismissReminder(today: IsoDate) {
         dispatch({ type: "dismissReminder", today });
@@ -279,9 +310,17 @@ export function useAppStateActions() {
       setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
         dispatch({ type: "setSetting", key, value } as AppStateAction);
       },
-      importState(state: AppState) {
-        dispatch({ type: "importState", state });
+      recordBackupSaved(snapshot: string, today: IsoDate) {
+        return importState((current) => {
+          if (serializeBackup(current) !== snapshot) return null;
+          return {
+            ...current,
+            settings: { ...current.settings, lastBackupOn: today, backupReminderDismissedOn: null },
+          };
+        });
       },
+      syncState,
+      importState,
       // Wipe every logged day and the orphaned backup blob, so the
       // device holds no history afterwards. Settings reset too.
       resetState() {
@@ -291,7 +330,7 @@ export function useAppStateActions() {
         return true;
       },
     }),
-    [dispatch, readOnly],
+    [dispatch, syncState, importState, readOnly],
   );
 }
 

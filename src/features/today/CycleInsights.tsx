@@ -18,6 +18,7 @@ interface CycleInsightsProps {
   forecast: Forecast;
   showFertility: boolean;
   onClose: () => void;
+  initialFocusId?: string;
   /** The personal sums behind the next-period date: undefined when there is
    * no forecast to explain, null while they load. */
   explainer?: ReactNode;
@@ -28,14 +29,29 @@ interface CycleInsightsProps {
 // worked out. A native <dialog> gives us the focus trap, Esc-to-close, and
 // backdrop for free. Mounted only while open, so it's shown on mount and a
 // native close (Esc, backdrop) unmounts it via onClose.
-export function CycleInsights({ forecast, showFertility, onClose, explainer, children }: CycleInsightsProps) {
+export function CycleInsights({
+  forecast,
+  showFertility,
+  onClose,
+  initialFocusId,
+  explainer,
+  children,
+}: CycleInsightsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const howId = useId();
   const t = useT();
 
   useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    if (!initialFocusId) return;
+    // Let the browser finish restoring a history entry's fragment focus first.
+    const frame = requestAnimationFrame(() => {
+      if (dialog.open) document.getElementById(initialFocusId)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialFocusId]);
 
   const { stats } = forecast;
   const explained = explainer !== undefined;

@@ -4,7 +4,12 @@ import type { IsoDate } from "../../domain/types";
 import { selectCycleHistory } from "../../state/core";
 import { useAppState, useAppStateActions, useIsReadOnly, useLocale, useT } from "../../state/provider";
 import { formatLongDate, formatShortDate } from "../../utils/date";
+import { followCycleHistoryLink } from "../calendar/navigation";
 import "./cycle-history.css";
+
+export function cycleHistoryLinkId(date: IsoDate) {
+  return `cycle-history-start-${date}`;
+}
 
 export function CycleHistory({ today }: { today: IsoDate }) {
   const state = useAppState();
@@ -80,18 +85,33 @@ export function CycleHistory({ today }: { today: IsoDate }) {
             <tbody>
               {history.map((cycle) => {
                 const hintId = missedLogStarts.has(cycle.start) ? `${helpId}-${cycle.start}` : null;
+                const date = formatLongDate(cycle.start, locale);
+                const linkId = cycleHistoryLinkId(cycle.start);
+                const dateId = `${linkId}-date`;
                 return (
                   <tr key={cycle.start}>
-                    <th scope="row">
-                      <time dateTime={cycle.start}>{formatLongDate(cycle.start, locale)}</time>
+                    <th scope="row" aria-labelledby={dateId}>
+                      <a
+                        id={linkId}
+                        className="cycle-history__date"
+                        href="/calendar"
+                        aria-label={t("history.openInCalendar", { date })}
+                        onClick={(event) => followCycleHistoryLink(event, cycle.start)}
+                      >
+                        <time id={dateId} dateTime={cycle.start}>
+                          {date}
+                        </time>
+                      </a>
                       <label className="cycle-history__check">
                         <input
                           type="checkbox"
                           checked={cycle.incomplete}
                           disabled={readOnly}
-                          aria-label={t("history.incompleteFor", { date: formatLongDate(cycle.start, locale) })}
+                          aria-label={t("history.incompleteFor", { date })}
                           aria-describedby={hintId ? `${helpId} ${hintId}` : helpId}
-                          onChange={() => actions.toggleIncompleteCycle(cycle.start, today)}
+                          onChange={(event) =>
+                            actions.setIncompleteCycle(cycle.start, cycle.end, event.currentTarget.checked, today)
+                          }
                         />
                         <span>{t("history.incomplete")}</span>
                       </label>

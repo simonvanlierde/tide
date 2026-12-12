@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCHEMA_VERSION } from "../../src/data/schema";
-import { STORAGE_KEY } from "../../src/data/storage";
+import { STORAGE_KEY, saveAppState } from "../../src/data/storage";
 import { DayEditor } from "../../src/features/log/DayEditor";
 import { AppStateProvider } from "../../src/state/provider";
 import { createAppState, renderWithAppState } from "../support/app";
@@ -201,14 +201,37 @@ describe("shared dated day editor", () => {
     expect(screen.getByRole("radio", { name: "Heavy" })).toHaveFocus();
   });
 
-  it("drops the Undo offer when the day is logged again by hand or the editor moves to another day", async () => {
+  it("does not log bleeding again when another tab already removed it", () => {
+    renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
+      state: createAppState({ intensityByDay: { [day]: "heavy" } }),
+    });
+    const remove = screen.getByRole("button", { name: "Remove bleeding log" });
+    saveAppState(createAppState());
+
+    fireEvent.click(remove);
+
+    expect(stored().intensityByDay).toEqual({});
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  });
+
+  it("does not overwrite bleeding another tab recorded before Undo", () => {
+    renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
+      state: createAppState({ intensityByDay: { [day]: "heavy" } }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove bleeding log" }));
+    const undo = screen.getByRole("button", { name: "Undo" });
+    saveAppState(createAppState({ intensityByDay: { [day]: "light" } }));
+
+    fireEvent.click(undo);
+
+    expect(stored().intensityByDay[day]).toBe("light");
+  });
+
+  it("forgets the Undo offer when switching away from a day and back", async () => {
     const user = userEvent.setup();
     const { rerender } = renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
       state: createAppState({ periodDays: [day] }),
     });
-    await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
-    await user.click(screen.getByRole("button", { name: "Log bleeding" }));
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
     expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
     rerender(
@@ -216,6 +239,29 @@ describe("shared dated day editor", () => {
         <DayEditor day="2026-04-17" today={day} onClose={() => {}} />
       </AppStateProvider>,
     );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    rerender(
+      <AppStateProvider>
+        <DayEditor day={day} today={day} onClose={() => {}} />
+      </AppStateProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("forgets the Undo offer when bleeding is logged again before another tab removes it", async () => {
+    const user = userEvent.setup();
+    renderWithAppState(<DayEditor day={day} today={day} onClose={() => {}} />, {
+      state: createAppState({ intensityByDay: { [day]: "heavy" } }),
+    });
+    await user.click(screen.getByRole("button", { name: "Remove bleeding log" }));
+    await user.click(screen.getByRole("button", { name: "Log bleeding" }));
+    expect(stored().intensityByDay[day]).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+
+    saveAppState(createAppState());
+    fireEvent(window, new StorageEvent("storage", { key: STORAGE_KEY }));
+
+    expect(screen.getByRole("button", { name: "Log bleeding" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 

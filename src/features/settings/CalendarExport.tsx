@@ -1,8 +1,8 @@
 import { Bell, CalendarPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { SaveOutcome } from "../../data/transfer";
 import { explainForecast, getExpectedCycles } from "../../domain/cycle";
 import type { IsoDate } from "../../domain/types";
+import { selectForecast } from "../../state/core";
 import { useAppState, useAppStateActions, useForecast, useLocale, useT } from "../../state/provider";
 import { AppIcon } from "../../ui/icons";
 import { formatLongDate } from "../../utils/date";
@@ -28,8 +28,7 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
   const [count, setCount] = useState<number>(CALENDAR_COUNTS[0]);
   const [reminder, setReminder] = useState(false);
   const showFertility = state.settings.showFertility === true;
-  const forecast = useForecast(today);
-  const expectedCycles = getExpectedCycles(forecast, today, count);
+  const canExport = useForecast(today).nextPeriod.date !== null;
   // Loaded on mount, not on the tap: Safari lets share() use the tap only if
   // nothing slow is awaited first. A failed load is reported on the tap, which retries it.
   const [calendarFile] = useState(() => {
@@ -39,16 +38,20 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
   });
 
   async function handleExport() {
-    const calendarId = state.settings.calendarId ?? crypto.randomUUID();
-    if (state.settings.calendarId === null) {
-      actions.setSetting("calendarId", calendarId);
-    }
-    let outcome: SaveOutcome;
     try {
       const { saveCalendar } = await calendarFile.catch(() => import("../../data/calendarFile"));
-      outcome = await saveCalendar(expectedCycles, {
+      const current = actions.syncState();
+      if (current.recoveryRequired) return;
+      const forecast = selectForecast(current.state, today);
+      const expectedCycles = getExpectedCycles(forecast, today, count);
+      if (expectedCycles.length === 0) return;
+      const { calendarId: savedId } = current.state.settings;
+      const calendarId = savedId ?? crypto.randomUUID();
+      if (savedId === null) actions.setSetting("calendarId", calendarId);
+      const includeFertile = current.state.settings.showFertility === true && fertile;
+      const outcome = await saveCalendar(expectedCycles, {
         today,
-        fertility: showFertility && fertile,
+        fertility: includeFertile,
         alarm: reminder,
         rangeDays: explainForecast(forecast)?.range.days ?? 0,
         words: {
@@ -60,21 +63,19 @@ export function CalendarExport({ today, onDone, onError, feedback }: CalendarExp
         now: new Date(),
         calendarId,
       });
+      if (outcome === "cancelled") return;
+      onDone({
+        kind: "calendar",
+        periods: expectedCycles.length,
+        fertile: includeFertile,
+        shared: outcome === "shared",
+      });
     } catch {
       onError(t("settings.calendarError"));
-      return;
     }
-    if (outcome === "cancelled") return;
-    onDone({
-      kind: "calendar",
-      periods: expectedCycles.length,
-      fertile: showFertility && fertile,
-      shared: outcome === "shared",
-    });
   }
 
-  // Nothing to put in a calendar until there is a forecast.
-  if (expectedCycles.length === 0) return null;
+  if (!canExport) return null;
   return (
     <div className="data-group">
       <button type="button" className="secondary-action" aria-describedby="calendar-help" onClick={handleExport}>

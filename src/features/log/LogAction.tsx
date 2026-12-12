@@ -8,7 +8,7 @@ interface LogActionProps {
   isLogged: boolean;
   /** Flow level of the logged day, or undefined for a plain (default) log. */
   intensity?: LoggedFlow;
-  onToggle: () => void;
+  onLog: () => void;
   onEdit?: () => void;
   /** "quiet" demotes the button to a calm secondary style when no bleed is expected. */
   variant?: "primary" | "quiet";
@@ -21,7 +21,7 @@ interface LogActionProps {
 export function LogAction({
   isLogged,
   intensity,
-  onToggle,
+  onLog,
   onEdit,
   variant = "primary",
   autoFocus = false,
@@ -63,7 +63,7 @@ export function LogAction({
         ref={logButton}
         type="button"
         className={variant === "quiet" ? "secondary-action" : "primary-action"}
-        onClick={onToggle}
+        onClick={onLog}
       >
         <span className="button-label">
           <AppIcon icon={Droplets} className="button-icon" />

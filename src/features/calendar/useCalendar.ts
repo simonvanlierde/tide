@@ -1,17 +1,21 @@
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { getPeriodRange } from "../../domain/flow";
 import type { IsoDate } from "../../domain/types";
+import { selectForecast } from "../../state/core";
 import { useAppState, useAppStateActions, useForecast, useLocale } from "../../state/provider";
 import { addMonths, formatMonthLabel } from "../../utils/date";
-import { buildCalendarCells, buildMonthDays } from "./calendar";
+import { buildCalendarCells, buildMonthDays, type DetailFilter, getVisibleStartRange } from "./calendar";
 
 // The calendar screen's model, in two parts: `month` moves between months and
 // `log` selects and logs days. Changing month clears what `log` is showing.
-export function useCalendar(today: IsoDate) {
+export function useCalendar(
+  today: IsoDate,
+  { focusDate, detailFilter = "" }: { focusDate?: IsoDate; detailFilter?: DetailFilter | "" } = {},
+) {
   const state = useAppState();
   const forecast = useForecast(today);
   const log = useDayLog(today, forecast.nextPeriod.date);
-  const month = useMonth(today, log.clear);
+  const month = useMonth(today, log.clear, focusDate);
   const { visibleMonth } = month;
 
   const { showCycleDayNumbers } = state.settings;
@@ -26,6 +30,20 @@ export function useCalendar(today: IsoDate) {
       ),
     [visibleMonth, today, forecast, state.intensityByDay, showCycleDayNumbers, state.detailsByDay],
   );
+  const matchingDays = detailFilter
+    ? new Set(
+        days.flatMap(({ value }) => {
+          const details = state.detailsByDay[value];
+          return details?.mood === detailFilter || details?.symptoms?.some((symptom) => symptom === detailFilter)
+            ? [value]
+            : [];
+        }),
+      )
+    : null;
+  const hasFilterableDetails = useMemo(
+    () => Object.values(state.detailsByDay).some(({ mood, symptoms }) => mood !== null || Boolean(symptoms?.length)),
+    [state.detailsByDay],
+  );
   const helpKey: string =
     (days[0]?.value ?? visibleMonth) > today
       ? "calendar.futureHelp"
@@ -33,12 +51,20 @@ export function useCalendar(today: IsoDate) {
         ? "calendar.firstVisitHelp"
         : "calendar.tapHelp";
 
-  return { days, helpKey, month, log };
+  return {
+    days,
+    helpKey,
+    month,
+    log,
+    matchingDays,
+    hasFilterableDetails,
+    startRange: getVisibleStartRange(days, forecast),
+  };
 }
 
-function useMonth(today: IsoDate, onChange: () => void) {
+function useMonth(today: IsoDate, onChange: () => void, focusDate?: IsoDate) {
   const state = useAppState();
-  const [visibleMonth, setVisibleMonth] = useState<IsoDate>(today);
+  const [visibleMonth, setVisibleMonth] = useState<IsoDate>(focusDate ?? today);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const locale = useLocale();
@@ -145,17 +171,13 @@ function useDayLog(today: IsoDate, nextPeriodDate: IsoDate | null) {
       setRangePick({ from, tooLong: true });
       return;
     }
-    setForecastBeforeLog(nextPeriodDate);
-    actions.logPeriodRange(from, day, today);
-    if (range.some((entry) => entry <= today && !isLogged(entry))) {
-      actions.setSetting("calendarHelpDismissed", true);
-    }
+    const before = actions.logPeriodRange(from, day, today);
     setRangePick(null);
-    setJustLoggedRange({
-      from: range[0] as IsoDate,
-      to: range.at(-1) as IsoDate,
-      added: range.filter((entry) => !isLogged(entry) && entry <= today),
-    });
+    if (before.readOnly || before.recoveryRequired) return;
+    const added = range.filter((entry) => entry <= today && !(entry in before.state.intensityByDay));
+    setForecastBeforeLog(before.state === state ? nextPeriodDate : selectForecast(before.state, today).nextPeriod.date);
+    if (added.length > 0) actions.setSetting("calendarHelpDismissed", true);
+    setJustLoggedRange({ from: range[0] as IsoDate, to: range.at(-1) as IsoDate, added });
   }
 
   return {
@@ -187,13 +209,8 @@ function useDayLog(today: IsoDate, nextPeriodDate: IsoDate | null) {
       setSelectedDay(null);
     },
     undoJustLogged() {
-      // One undo for the whole range: only the days it added, so days that
-      // were logged before keep their flow.
-      for (const day of justLoggedRange?.added ?? []) {
-        if (isLogged(day)) {
-          actions.togglePeriodDay(day, today);
-        }
-      }
+      // Keep days already logged before the range and days whose flow changed since.
+      if (justLoggedRange?.added.length) actions.undoPeriodRange(justLoggedRange.added);
       setJustLoggedRange(null);
       setFeedbackPaused(false);
     },

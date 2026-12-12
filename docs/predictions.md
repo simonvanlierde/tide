@@ -20,6 +20,8 @@ what you log. The code is in `src/domain/cycle.ts`.
   deviation (to one decimal, as Cycle insights shows it), rounded up to whole days, instead. The widths come from a [backtest](backtest.md#calibrated-ranges)
   on real cycle records: there, about 8 in 10 next periods started inside the range. That was one
   selected group of people, so it is not a guarantee for you. Your period can start outside it.
+  Calendar shows the same start range when it overlaps the days in view. The bleeding outlines
+  show the estimated period length from the most likely start date.
 - **Ovulation.** **14 days before** the next predicted period, because the luteal phase (the part
   after ovulation) varies less than the part before it. A cycle shorter than 15 days puts ovulation
   on the day after it starts, never before. Tide uses calendar dates only and does not confirm

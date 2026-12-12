@@ -1,12 +1,16 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SCHEMA_VERSION, STORAGE_KEY } from "../../src/data/schema";
+import { saveAppState } from "../../src/data/storage";
 import { exportAppState } from "../../src/data/transfer";
 import { BackupReminder } from "../../src/features/reminders/BackupReminder";
 import { useAppState } from "../../src/state/provider";
 import { createAppState, renderWithAppState } from "../support/app";
 
-vi.mock("../../src/data/transfer", () => ({ exportAppState: vi.fn() }));
+vi.mock("../../src/data/transfer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/data/transfer")>()),
+  exportAppState: vi.fn(),
+}));
 
 function StoredDates() {
   const { settings } = useAppState();
@@ -71,12 +75,43 @@ describe("backup reminder", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it("keeps the reminder when another tab adds history during sharing", async () => {
+    let finishShare!: (outcome: "shared") => void;
+    vi.mocked(exportAppState)
+      .mockReset()
+      .mockReturnValue(
+        new Promise((resolve) => {
+          finishShare = resolve;
+        }),
+      );
+    const onDone = renderReminder();
+    fireEvent.click(screen.getByRole("button", { name: "Back up data" }));
+    saveAppState(createAppState({ periodDays: ["2026-03-01", "2026-05-01"] }));
+
+    await act(async () => finishShare("shared"));
+
+    expect(screen.getByRole("button", { name: "Back up data" })).toBeInTheDocument();
+    expect(screen.getByText("never/never")).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it("stays hidden when a newer build owns the stored data", () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ ...createAppState({ periodDays: ["2026-03-01"] }), schemaVersion: SCHEMA_VERSION + 1 }),
     );
     renderWithAppState(<BackupReminder today="2026-05-15" onDone={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Back up data" })).toBeNull();
+  });
+
+  it("does not export an older copy before the storage event arrives", () => {
+    vi.mocked(exportAppState).mockReset();
+    renderReminder();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, revisedHistory: {} }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back up data" }));
+
+    expect(exportAppState).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Back up data" })).toBeNull();
   });
 });

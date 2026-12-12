@@ -20,6 +20,9 @@ msgstr "Days"
 msgid "history.start"
 msgstr "Period start"
 
+msgid "history.openInCalendar"
+msgstr "Open {date} in Calendar"
+
 msgid "history.length"
 msgstr "Length"
 
@@ -406,6 +409,27 @@ msgstr "Month"
 
 msgid "calendar.year"
 msgstr "Year"
+
+msgid "calendar.expectedBleeding"
+msgstr "Expected bleeding"
+
+msgid "calendar.startRange"
+msgstr "Your period may start between {from} and {to}."
+
+msgid "calendar.startRangeFallback"
+msgstr "Your period may start between {from} and {to}, based on a typical 28-day cycle."
+
+msgid "calendar.filterDetails"
+msgstr "Filter details"
+
+msgid "calendar.filterAllDetails"
+msgstr "All details"
+
+msgid "calendar.filterMatch"
+msgstr "matches details filter"
+
+msgid "calendar.filterMatches"
+msgstr "{count, plural, =0 {No matching entries on these dates} one {{count} matching day} other {{count} matching days}}"
 
 msgid "calendar.tapHelp"
 msgstr "Tap a day to view or edit it."

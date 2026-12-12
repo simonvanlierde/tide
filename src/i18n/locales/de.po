@@ -20,6 +20,9 @@ msgstr "Tage"
 msgid "history.start"
 msgstr "Periodenbeginn"
 
+msgid "history.openInCalendar"
+msgstr "{date} im Kalender öffnen"
+
 msgid "history.length"
 msgstr "Länge"
 
@@ -406,6 +409,27 @@ msgstr "Monat"
 
 msgid "calendar.year"
 msgstr "Jahr"
+
+msgid "calendar.expectedBleeding"
+msgstr "Erwartete Blutung"
+
+msgid "calendar.startRange"
+msgstr "Deine Periode kann zwischen dem {from} und dem {to} beginnen."
+
+msgid "calendar.startRangeFallback"
+msgstr "Deine Periode kann zwischen dem {from} und dem {to} beginnen. Die Schätzung basiert auf einem typischen 28-Tage-Zyklus."
+
+msgid "calendar.filterDetails"
+msgstr "Details filtern"
+
+msgid "calendar.filterAllDetails"
+msgstr "Alle Details"
+
+msgid "calendar.filterMatch"
+msgstr "entspricht dem Filter"
+
+msgid "calendar.filterMatches"
+msgstr "{count, plural, =0 {Keine passenden Einträge an diesen Tagen} one {{count} passender Tag} other {{count} passende Tage}}"
 
 msgid "calendar.tapHelp"
 msgstr "Tippe auf einen Tag, um ihn anzusehen oder zu bearbeiten."
