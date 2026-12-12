@@ -80,7 +80,11 @@ export async function saveFile(text: string, filename: string, type = "applicati
 
 // Save the current state as a JSON file the user can keep as a backup.
 export function exportAppState(state: AppState) {
-  return saveFile(JSON.stringify(toBackupFile(state), null, 2), exportFilename());
+  return saveFile(serializeBackup(state, 2), exportFilename());
+}
+
+export function serializeBackup(state: AppState, indent?: number) {
+  return JSON.stringify(toBackupFile(state), null, indent);
 }
 
 const rawFilename = () => `tide-raw-${getTodayIsoDate()}.json`;

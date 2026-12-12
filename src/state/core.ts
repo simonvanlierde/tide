@@ -2,7 +2,7 @@ import { isIsoDate, updateLoggedDays } from "../data/schema";
 import { forecast, getCycleHistory } from "../domain/cycle";
 import { type DailyDetails, hasDailyDetails, normalizeDailyDetails } from "../domain/diary";
 import { getPeriodRange, getPredictionDays } from "../domain/flow";
-import type { AppSettings, AppState, FlowIntensity, IsoDate } from "../domain/types";
+import type { AppSettings, AppState, FlowIntensity, IsoDate, LoggedFlow } from "../domain/types";
 
 // One action per settings field, typed so each key only takes its own value.
 type SetSettingAction = {
@@ -15,15 +15,15 @@ type SetSettingAction = {
 
 export type AppStateAction =
   | { type: "setDayDetails"; day: IsoDate; details: DailyDetails; today: IsoDate }
-  | { type: "togglePeriodDay"; day: IsoDate; today: IsoDate }
   | {
       type: "setDayIntensity";
       day: IsoDate;
       intensity: FlowIntensity;
       today: IsoDate;
     }
-  | { type: "logPeriodRange"; from: IsoDate; to: IsoDate; today: IsoDate }
-  | { type: "toggleIncompleteCycle"; start: IsoDate; today: IsoDate }
+  | { type: "logPeriodRange"; from: IsoDate; to: IsoDate; today: IsoDate; flow?: LoggedFlow }
+  | { type: "removePeriodDays"; days: IsoDate[]; onlyUnspecified?: boolean }
+  | { type: "setIncompleteCycle"; start: IsoDate; end: IsoDate; incomplete: boolean; today: IsoDate }
   | { type: "dismissReminder"; today: IsoDate }
   | SetSettingAction
   | { type: "importState"; state: AppState };
@@ -48,29 +48,6 @@ export function appStateReducer(state: AppState, action: AppStateAction): AppSta
       else delete detailsByDay[action.day];
       return { ...(hasDailyDetails(details) ? dismissOnboarding(state) : state), detailsByDay };
     }
-    case "togglePeriodDay": {
-      if (!isIsoDate(action.day)) return state;
-      const hasLoggedDay = action.day in state.intensityByDay;
-
-      // Never log a future-dated day; always allow removing an existing one
-      // (e.g. a stale entry left after the device clock moved backwards).
-      if (!hasLoggedDay && action.day > action.today) {
-        return state;
-      }
-
-      // A one-tap log records the day with no flow level: the user said they
-      // bled, not how much. Removing drops the entry (the map is the set of
-      // logged days, so no separate list to keep in sync).
-      const intensityByDay = { ...state.intensityByDay };
-      if (hasLoggedDay) {
-        delete intensityByDay[action.day];
-      } else {
-        intensityByDay[action.day] = null;
-      }
-
-      return updateLoggedDays(hasLoggedDay ? state : dismissOnboarding(state), intensityByDay);
-    }
-
     case "setDayIntensity": {
       if (!isIsoDate(action.day)) return state;
       // The gauge only appears once a day is logged, but stay robust: never set
@@ -87,27 +64,40 @@ export function appStateReducer(state: AppState, action: AppStateAction): AppSta
     }
 
     case "logPeriodRange": {
+      if (!isIsoDate(action.from) || !isIsoDate(action.to)) return state;
       const intensityByDay = { ...state.intensityByDay };
       let changed = false;
       for (const day of getPeriodRange(action.from, action.to) ?? []) {
         if (day <= action.today && !(day in intensityByDay)) {
-          intensityByDay[day] = null;
+          intensityByDay[day] = action.flow ?? null;
           changed = true;
         }
       }
       return changed ? updateLoggedDays(dismissOnboarding(state), intensityByDay) : state;
     }
 
-    case "toggleIncompleteCycle": {
+    case "removePeriodDays": {
+      const days = action.days.filter((day) => {
+        const flow = state.intensityByDay[day];
+        return flow !== undefined && (!action.onlyUnspecified || flow === null);
+      });
+      if (days.length === 0) return state;
+      const intensityByDay = { ...state.intensityByDay };
+      for (const day of days) delete intensityByDay[day];
+      return updateLoggedDays(state, intensityByDay);
+    }
+
+    case "setIncompleteCycle": {
+      const { start, end, incomplete } = action;
+      const marked = state.incompleteCycleStarts.includes(start);
+      if (marked === incomplete) return state;
       const completed = selectCycleHistory(state, action.today);
-      if (!completed.some((cycle) => cycle.start === action.start)) {
-        return state;
-      }
+      if (!completed.some((cycle) => cycle.start === start && cycle.end === end)) return state;
       return {
         ...state,
-        incompleteCycleStarts: state.incompleteCycleStarts.includes(action.start)
-          ? state.incompleteCycleStarts.filter((start) => start !== action.start)
-          : [...state.incompleteCycleStarts, action.start].sort(),
+        incompleteCycleStarts: incomplete
+          ? [...state.incompleteCycleStarts, start].sort()
+          : state.incompleteCycleStarts.filter((day) => day !== start),
       };
     }
 

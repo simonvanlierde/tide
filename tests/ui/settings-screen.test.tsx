@@ -1,12 +1,14 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
+import { ErrorBoundary } from "../../src/app/ErrorBoundary";
 import { SCHEMA_VERSION } from "../../src/data/schema";
-import { loadStoredState, STORAGE_KEY, saveAppState } from "../../src/data/storage";
+import { BACKUP_KEY, loadStoredState, STORAGE_KEY, saveAppState } from "../../src/data/storage";
 import { getPeriodDays } from "../../src/domain/flow";
 import { BackupReminder } from "../../src/features/reminders/BackupReminder";
 import { SettingsScreen } from "../../src/features/settings/SettingsScreen";
+import { AppStateProvider } from "../../src/state/provider";
 import { createAppState, renderWithAppState } from "../support/app";
 
 function renderSettings(state = createAppState()) {
@@ -177,6 +179,30 @@ describe("SettingsScreen", () => {
       expect(loadStoredState().state.settings.lastBackupOn).toBeNull();
     });
 
+    it("keeps backup-first available when another tab adds history during sharing", async () => {
+      let finishShare!: () => void;
+      stubShare(
+        () =>
+          new Promise<void>((resolve) => {
+            finishShare = resolve;
+          }),
+      );
+      renderSettings(createAppState({ periodDays: ["2026-04-02"] }));
+      fireEvent.click(screen.getByRole("button", { name: /delete all data/i }));
+      const dialog = within(screen.getByRole("dialog"));
+      fireEvent.click(dialog.getByRole("button", { name: "Download a backup first" }));
+      const file = vi.mocked(navigator.share).mock.calls[0]?.[0]?.files?.[0] as File;
+      expect(JSON.parse(await file.text()).days).toEqual({ "2026-04-02": "medium" });
+
+      const changed = createAppState({ periodDays: ["2026-04-02", "2026-04-15"] });
+      saveAppState(changed);
+      await act(async () => finishShare());
+
+      expect(loadStoredState().state).toEqual(changed);
+      expect(dialog.queryByRole("status")).not.toBeInTheDocument();
+      expect(dialog.getByRole("button", { name: "Download a backup first" })).toBeVisible();
+    });
+
     it("says a shared calendar file is ready to save or send", async () => {
       const user = userEvent.setup();
       stubShare(async () => {});
@@ -270,6 +296,82 @@ describe("SettingsScreen", () => {
     expect(ics.match(/^UID:fertile-\d+-/gm)).toEqual(["UID:fertile-4-", "UID:fertile-5-"]);
     expect(screen.getByRole("status")).toHaveTextContent(/expected periods and their fertile windows/);
   });
+
+  it("uses the forecast, calendar id and fertility choice another tab just saved", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const download = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-calendar");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    renderWithAppState(<SettingsScreen today="2026-04-18" />, {
+      state: createAppState({ periodDays: ["2026-03-05", "2026-04-02"], settings: { showFertility: true } }),
+    });
+    await user.click(screen.getByRole("switch", { name: "Fertile windows" }));
+    const calendarId = "4978e467-2b89-424f-8794-d7d3fd8d0d83";
+    saveAppState(
+      createAppState({
+        periodDays: ["2026-03-15", "2026-04-12"],
+        settings: { calendarId, showFertility: false },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /add to calendar/i }));
+
+    await waitFor(() => expect(download).toHaveBeenCalledOnce());
+    const blob = download.mock.calls[0]?.[0] as Blob;
+    const calendar = await blob.text();
+    expect(calendar).toContain(`UID:period-3-${calendarId}`);
+    expect(calendar).toContain("DTSTART;VALUE=DATE:20260505");
+    expect(calendar).not.toContain("UID:fertile-");
+    expect(loadStoredState().state.settings.calendarId).toBe(calendarId);
+  });
+
+  it("downloads no calendar when another tab has removed the forecast", async () => {
+    const download = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-calendar");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    renderWithAppState(<SettingsScreen today="2026-04-18" />, {
+      state: createAppState({ periodDays: ["2026-04-02"] }),
+    });
+    saveAppState(createAppState());
+
+    fireEvent.click(screen.getByRole("button", { name: /add to calendar/i }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /add to calendar/i })).not.toBeInTheDocument());
+    expect(download).not.toHaveBeenCalled();
+    expect(loadStoredState().state.settings.calendarId).toBeNull();
+  });
+
+  it.each([/^export$/i, /add to calendar/i])(
+    "offers raw recovery before exporting from damaged storage (%s)",
+    async (name) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+      const download = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      const state = createAppState({ periodDays: ["2026-04-02"] });
+      render(
+        <ErrorBoundary>
+          <AppStateProvider initialState={state}>
+            <SettingsScreen today="2026-04-18" />
+          </AppStateProvider>
+        </ErrorBoundary>,
+      );
+      const raw = "{ not JSON";
+      window.localStorage.setItem(STORAGE_KEY, raw);
+      const setItem = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+        if (key === BACKUP_KEY) throw new DOMException("Storage is full", "QuotaExceededError");
+        setItem.call(this, key, value);
+      });
+
+      fireEvent.click(screen.getByRole("button", { name }));
+
+      expect(await screen.findByRole("button", { name: /download raw data/i })).toBeInTheDocument();
+      expect(download).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
+    },
+  );
 
   it("adds a reminder to the calendar file only when switched on", async () => {
     const user = userEvent.setup();
@@ -568,26 +670,47 @@ describe("SettingsScreen", () => {
     expect(within(dialog).getByText(/this file holds 2 logged days/i)).toBeInTheDocument();
   });
 
-  it("keeps a day another tab saved while the Clue dialog was open", async () => {
+  it.each([true, false])(
+    "keeps a day another tab saved while the Clue dialog was open (notified: %s)",
+    async (notified) => {
+      const user = userEvent.setup();
+      renderSettings(createAppState({ periodDays: ["2026-03-02"] }));
+      const clue = [{ date: "2026-03-01", type: "period", value: {} }];
+      await user.upload(
+        screen.getByLabelText(/import data file/i),
+        new File([JSON.stringify(clue)], "measurements.json", {
+          type: "application/json",
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+
+      saveAppState(createAppState({ periodDays: ["2026-03-02", "2026-03-10"] }));
+      if (notified) act(() => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })));
+      await user.click(within(dialog).getByRole("button", { name: /^add$/i }));
+
+      expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-03-01", "2026-03-02", "2026-03-10"]);
+      expect(screen.getByRole("status")).toHaveTextContent(/imported 1 logged day\./i);
+    },
+  );
+
+  it("asks again before replacing history that changed while the backup dialog was open", async () => {
     const user = userEvent.setup();
-    renderSettings(createAppState({ periodDays: ["2026-03-02"] }));
-    const clue = [{ date: "2026-03-01", type: "period", value: {} }];
+    renderSettings(createAppState({ periodDays: ["2026-03-01"] }));
     await user.upload(
       screen.getByLabelText(/import data file/i),
-      new File([JSON.stringify(clue)], "measurements.json", {
-        type: "application/json",
-      }),
+      new File([JSON.stringify({ days: { "2026-04-02": "light" } })], "backup.json", { type: "application/json" }),
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/replaces the 1 day logged on this device/i)).toBeInTheDocument();
 
-    saveAppState(createAppState({ periodDays: ["2026-03-02", "2026-03-10"] }));
-    act(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
-    });
-    await user.click(within(dialog).getByRole("button", { name: /^add$/i }));
+    saveAppState(createAppState({ periodDays: ["2026-03-01", "2026-03-10"] }));
+    await user.click(dialog.getByRole("button", { name: /^replace$/i }));
 
-    expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-03-01", "2026-03-02", "2026-03-10"]);
-    expect(screen.getByRole("status")).toHaveTextContent(/imported 1 logged day\./i);
+    expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-03-01", "2026-03-10"]);
+    const updatedDialog = within(await screen.findByRole("dialog"));
+    expect(updatedDialog.getByText(/replaces the 2 days logged on this device/i)).toBeInTheDocument();
+    await user.click(updatedDialog.getByRole("button", { name: /^replace$/i }));
+    expect(loadStoredState().state.intensityByDay).toEqual({ "2026-04-02": "light" });
   });
 
   it("says a file is too large instead of reading it", async () => {
@@ -635,6 +758,39 @@ describe("SettingsScreen", () => {
     expect(screen.queryByText("All data deleted.")).not.toBeInTheDocument();
     expect(getPeriodDays(loadStoredState().state.intensityByDay)).toEqual(["2026-03-01"]);
   });
+
+  it.each(["deleting data", "selecting another backup"])(
+    "ignores an earlier file read after %s",
+    async (interruption) => {
+      const user = userEvent.setup();
+      const deleting = interruption === "deleting data";
+      renderSettings(createAppState({ periodDays: deleting ? ["2026-04-02"] : [] }));
+      let finishReading!: (text: string) => void;
+      const first = new File([], "first.json", { type: "application/json" });
+      vi.spyOn(first, "text").mockReturnValue(
+        new Promise((resolve) => {
+          finishReading = resolve;
+        }),
+      );
+      const input = screen.getByLabelText(/import data file/i);
+      await user.upload(input, first);
+      if (deleting) {
+        await user.click(screen.getByRole("button", { name: /^delete all data$/i }));
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^delete all data$/i }));
+      } else {
+        await user.upload(
+          input,
+          new File([JSON.stringify({ days: { "2026-04-05": "light" } })], "second.json", { type: "application/json" }),
+        );
+        await screen.findByText("Imported 1 logged day.");
+      }
+
+      await act(async () => finishReading(JSON.stringify({ days: { "2026-04-03": "heavy" } })));
+
+      expect(loadStoredState().state.intensityByDay).toEqual(deleting ? {} : { "2026-04-05": "light" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
 
   it("offers a backup inside the delete dialog, and marks its confirm as destructive", async () => {
     const user = userEvent.setup();
@@ -766,27 +922,37 @@ describe("SettingsScreen", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
   });
 
-  it("exports the stored data untouched while a newer build owns it", async () => {
-    const user = userEvent.setup();
-    const raw = JSON.stringify({
-      schemaVersion: SCHEMA_VERSION + 1,
-      intensityByDay: { "2026-04-02": "heavy" },
-      fieldFromTheFuture: { kept: true },
-    });
-    window.localStorage.setItem(STORAGE_KEY, raw);
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    window.history.replaceState(null, "", "/settings");
-    renderWithAppState(<App />);
+  it.each(["known history", "new history format", "queued storage event"])(
+    "exports newer stored data untouched with %s",
+    async (scenario) => {
+      const user = userEvent.setup();
+      const raw = JSON.stringify({
+        schemaVersion: SCHEMA_VERSION + 1,
+        ...(scenario === "known history" ? { intensityByDay: { "2026-04-02": "heavy" } } : {}),
+        fieldFromTheFuture: { kept: true },
+      });
+      const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:tide-backup");
+      vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+      window.history.replaceState(null, "", "/settings");
+      if (scenario === "queued storage event") {
+        renderWithAppState(<App />, { state: createAppState({ periodDays: ["2026-04-02"] }) });
+        window.localStorage.setItem(STORAGE_KEY, raw);
+      } else {
+        window.localStorage.setItem(STORAGE_KEY, raw);
+        renderWithAppState(<App />);
+      }
 
-    await user.click(screen.getByRole("button", { name: /^export$/i }));
+      const exportButton = screen.getByRole("button", { name: /^export$/i });
+      expect(exportButton).toBeEnabled();
+      await user.click(exportButton);
 
-    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
-    expect(await blob.text()).toBe(raw);
-    expect(screen.getByText(/backup saved to your downloads/i)).toBeInTheDocument();
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
-  });
+      const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+      expect(await blob.text()).toBe(raw);
+      expect(screen.getByText(/backup saved to your downloads/i)).toBeInTheDocument();
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(raw);
+    },
+  );
 
   it("downloads nothing from a read-only tab once the stored data is gone", async () => {
     const user = userEvent.setup();
@@ -821,13 +987,13 @@ describe("SettingsScreen", () => {
   });
 
   it.each([
-    { schemaVersion: SCHEMA_VERSION, diaryOnly: false },
-    { schemaVersion: SCHEMA_VERSION, diaryOnly: true },
-    { schemaVersion: SCHEMA_VERSION + 1, diaryOnly: false },
-    { schemaVersion: SCHEMA_VERSION + 1, diaryOnly: true },
+    { schemaVersion: SCHEMA_VERSION, diaryOnly: false, notified: true },
+    { schemaVersion: SCHEMA_VERSION, diaryOnly: true, notified: false },
+    { schemaVersion: SCHEMA_VERSION + 1, diaryOnly: false, notified: false },
+    { schemaVersion: SCHEMA_VERSION + 1, diaryOnly: true, notified: true },
   ])(
-    "checks current data after reading a backup (schema $schemaVersion, diary-only $diaryOnly)",
-    async ({ schemaVersion, diaryOnly }) => {
+    "checks current data after reading a backup (schema $schemaVersion, diary-only $diaryOnly, notified $notified)",
+    async ({ schemaVersion, diaryOnly, notified }) => {
       const user = userEvent.setup();
       renderSettings();
       let finishReading!: (text: string) => void;
@@ -843,7 +1009,7 @@ describe("SettingsScreen", () => {
         : createAppState({ periodDays: ["2026-03-01"] });
       const raw = JSON.stringify({ schemaVersion, ...history });
       window.localStorage.setItem(STORAGE_KEY, raw);
-      act(() => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })));
+      if (notified) act(() => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY })));
 
       await act(async () => finishReading(JSON.stringify(createAppState({ periodDays: ["2026-04-02"] }))));
 

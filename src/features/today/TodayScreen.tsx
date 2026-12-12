@@ -72,8 +72,8 @@ export function TodayScreen(props: TodayScreenProps) {
       setFocusPending(false);
     }
   }, [focusPending]);
-  const toggleToday = () => {
-    actions.togglePeriodDay(today, today);
+  const logToday = () => {
+    actions.logPeriodRange(today, today, today);
     setEditorSection("bleeding");
   };
   const isTodayLogged = today in state.intensityByDay;
@@ -200,7 +200,7 @@ export function TodayScreen(props: TodayScreenProps) {
             <div className="today-screen__logging">
               {reminderState.shouldPrompt ? (
                 <ReminderPrompt
-                  onLog={toggleToday}
+                  onLog={logToday}
                   onDismiss={() => {
                     setFocusPending(true);
                     actions.dismissReminder(today);
@@ -213,7 +213,7 @@ export function TodayScreen(props: TodayScreenProps) {
                   isLogged={isTodayLogged}
                   intensity={state.intensityByDay[today]}
                   variant={logVariant}
-                  onToggle={toggleToday}
+                  onLog={logToday}
                   onEdit={() => setEditorSection("bleeding")}
                   autoFocus={focusPending}
                   aside={details}

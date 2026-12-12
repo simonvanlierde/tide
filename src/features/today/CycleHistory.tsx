@@ -91,7 +91,9 @@ export function CycleHistory({ today }: { today: IsoDate }) {
                           disabled={readOnly}
                           aria-label={t("history.incompleteFor", { date: formatLongDate(cycle.start, locale) })}
                           aria-describedby={hintId ? `${helpId} ${hintId}` : helpId}
-                          onChange={() => actions.toggleIncompleteCycle(cycle.start, today)}
+                          onChange={(event) =>
+                            actions.setIncompleteCycle(cycle.start, cycle.end, event.currentTarget.checked, today)
+                          }
                         />
                         <span>{t("history.incomplete")}</span>
                       </label>

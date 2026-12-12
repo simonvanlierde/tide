@@ -60,6 +60,19 @@ describe("explainForecast", () => {
     });
   });
 
+  it("explains the actual ovulation offset for a short cycle", () => {
+    const f = forecast({
+      today: TODAY,
+      periodDays: startsEndingOn("2026-04-01", [10]),
+      fertility: true,
+    });
+
+    expect(explainForecast(f)).toMatchObject({
+      nextPeriod: "2026-04-11",
+      fertility: { ovulation: "2026-04-02", lutealDays: 9 },
+    });
+  });
+
   // One case per row of RANGE_HALF_WIDTH_DAYS; the point estimate stays the median's.
   it.each([
     { lengths: [], next: "2026-04-29", days: 6 },

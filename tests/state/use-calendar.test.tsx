@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadStoredState, saveAppState } from "../../src/data/storage";
 import { useCalendar } from "../../src/features/calendar/useCalendar";
 import { AppStateProvider } from "../../src/state/provider";
 import { createAppState, createLearnedCycleState } from "../support/app";
@@ -45,6 +46,27 @@ describe("useCalendar", () => {
     logRange(() => result.current.log, "2026-04-16");
     expect(receipts.length).toBeGreaterThan(0);
     expect(receipts.every(Boolean)).toBe(true);
+  });
+
+  it("only undoes days the range added that still have no flow level", () => {
+    const { result } = renderHook(() => useCalendar("2026-04-18"), { wrapper });
+    act(() => result.current.log.startRangePick());
+    act(() => result.current.log.selectRangeDay("2026-04-04"));
+    const before = loadStoredState().state;
+    saveAppState({ ...before, intensityByDay: { ...before.intensityByDay, "2026-04-05": "heavy" } });
+
+    act(() => result.current.log.selectRangeDay("2026-04-07"));
+    expect(result.current.log.justLoggedRange?.added).toEqual(["2026-04-04", "2026-04-06", "2026-04-07"]);
+    const logged = loadStoredState().state;
+    saveAppState({ ...logged, intensityByDay: { ...logged.intensityByDay, "2026-04-06": "light" } });
+
+    act(() => result.current.log.undoJustLogged());
+
+    const days = loadStoredState().state.intensityByDay;
+    expect(days["2026-04-04"]).toBeUndefined();
+    expect(days["2026-04-05"]).toBe("heavy");
+    expect(days["2026-04-06"]).toBe("light");
+    expect(days["2026-04-07"]).toBeUndefined();
   });
 
   it("expires a range receipt without changing its logged days", () => {

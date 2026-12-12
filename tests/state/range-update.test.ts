@@ -60,7 +60,9 @@ describe("range logging reconciles history once", () => {
           const today: IsoDate = "2026-03-15";
           const expected = (getPeriodRange(from, to) ?? []).reduce(
             (next, day) =>
-              day in next.intensityByDay ? next : appStateReducer(next, { type: "togglePeriodDay", day, today }),
+              day <= today && !(day in next.intensityByDay)
+                ? updateLoggedDays(next, { ...next.intensityByDay, [day]: null })
+                : next,
             state,
           );
           const actual = appStateReducer(state, { type: "logPeriodRange", from, to, today });

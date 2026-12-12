@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { getPeriodRange } from "../../domain/flow";
 import type { IsoDate } from "../../domain/types";
+import { selectForecast } from "../../state/core";
 import { useAppState, useAppStateActions, useForecast, useLocale } from "../../state/provider";
 import { addMonths, formatMonthLabel } from "../../utils/date";
 import { buildCalendarCells, buildMonthDays } from "./calendar";
@@ -145,17 +146,13 @@ function useDayLog(today: IsoDate, nextPeriodDate: IsoDate | null) {
       setRangePick({ from, tooLong: true });
       return;
     }
-    setForecastBeforeLog(nextPeriodDate);
-    actions.logPeriodRange(from, day, today);
-    if (range.some((entry) => entry <= today && !isLogged(entry))) {
-      actions.setSetting("calendarHelpDismissed", true);
-    }
+    const before = actions.logPeriodRange(from, day, today);
     setRangePick(null);
-    setJustLoggedRange({
-      from: range[0] as IsoDate,
-      to: range.at(-1) as IsoDate,
-      added: range.filter((entry) => !isLogged(entry) && entry <= today),
-    });
+    if (before.readOnly || before.recoveryRequired) return;
+    const added = range.filter((entry) => entry <= today && !(entry in before.state.intensityByDay));
+    setForecastBeforeLog(before.state === state ? nextPeriodDate : selectForecast(before.state, today).nextPeriod.date);
+    if (added.length > 0) actions.setSetting("calendarHelpDismissed", true);
+    setJustLoggedRange({ from: range[0] as IsoDate, to: range.at(-1) as IsoDate, added });
   }
 
   return {
@@ -187,13 +184,8 @@ function useDayLog(today: IsoDate, nextPeriodDate: IsoDate | null) {
       setSelectedDay(null);
     },
     undoJustLogged() {
-      // One undo for the whole range: only the days it added, so days that
-      // were logged before keep their flow.
-      for (const day of justLoggedRange?.added ?? []) {
-        if (isLogged(day)) {
-          actions.togglePeriodDay(day, today);
-        }
-      }
+      // Keep days already logged before the range and days whose flow changed since.
+      if (justLoggedRange?.added.length) actions.undoPeriodRange(justLoggedRange.added);
       setJustLoggedRange(null);
       setFeedbackPaused(false);
     },

@@ -9,6 +9,7 @@ import {
   mergeImportedDays,
   readImportFile,
   type SaveOutcome,
+  serializeBackup,
 } from "../../data/transfer";
 import { hasHistory } from "../../domain/flow";
 import type { AppState, IsoDate } from "../../domain/types";
@@ -36,12 +37,14 @@ const KIND_LABELS = new Map([["point_events_manual_v2", "settings.importKindSymp
 /** What the last export, import or delete did, so none happens in silence. */
 type DataStatus =
   | { kind: "imported"; days: number }
-  | { kind: "exported"; shared: boolean }
+  | { kind: "exported"; shared: boolean; snapshot: string | null }
   | { kind: "calendar"; periods: number; fertile: boolean; shared: boolean }
   | { kind: "reset" };
 
 /** The Data card's jobs; feedback shows under the one that caused it. */
 type DataGroup = "history" | "calendar";
+
+type RestoreConfirmation = { next: AppState; fileDays: number; target: string; attempt: number };
 
 interface DataSectionProps {
   /** Another app's days after this one are dropped on import. */
@@ -56,17 +59,15 @@ export function DataSection({ today }: DataSectionProps) {
   // A newer build saved the data and this tab never saves, so an import would
   // vanish on reload and a delete would wipe data this build can't read.
   const readOnly = useIsReadOnly();
-  // Another tab can save while a file or its import reader is loading.
-  const latest = useRef({ state, readOnly });
-  latest.current = { state, readOnly };
   const fileInput = useRef<HTMLInputElement>(null);
+  const importRequest = useRef(0);
   const [error, setError] = useState<{ group: DataGroup; text: string } | null>(null);
   const [status, setStatus] = useState<DataStatus | null>(null);
   // A parsed import waiting for the user to agree. A Tide backup replaces
   // what's here. Another app's days merge into the state at confirm time, so
   // a save from another tab while the dialog is open is kept.
   const [pendingImport, setPendingImport] = useState<
-    ({ fileDays: number } & ({ next: AppState } | OtherAppImport)) | null
+    RestoreConfirmation | (OtherAppImport & { fileDays: number }) | null
   >(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const loggedDayCount = Object.keys(state.intensityByDay).length;
@@ -88,14 +89,26 @@ export function DataSection({ today }: DataSectionProps) {
   // new days of a merge. The backup dates describe this device, not the file,
   // so an import keeps them and Calendar guidance. A successful import
   // completes the first-run introduction.
-  function applyImport(next: AppState, merged = false) {
-    if (latest.current.readOnly) return;
-    const current = latest.current.state;
-    actions.importState(keepDeviceSettings(current, next));
+  function finishImport(current: AppState, next: AppState, days: number) {
+    setPendingImport(null);
     setError(null);
-    setStatus({
-      kind: "imported",
-      days: Object.keys(next.intensityByDay).length - (merged ? Object.keys(current.intensityByDay).length : 0),
+    setStatus({ kind: "imported", days });
+    return keepDeviceSettings(current, next);
+  }
+
+  function restoreBackup(next: AppState, confirmation?: RestoreConfirmation) {
+    actions.importState((current) => {
+      const fileDays = Object.keys(next.intensityByDay).length;
+      // Backup dates can change in the dialog. Only compare what a restore can replace.
+      if (confirmation || hasHistory(current)) {
+        const target = serializeBackup(current);
+        if (target !== confirmation?.target) {
+          setStatus(null);
+          setPendingImport({ next, fileDays, target, attempt: (confirmation?.attempt ?? 0) + 1 });
+          return null;
+        }
+      }
+      return finishImport(current, next, fileDays);
     });
   }
 
@@ -107,41 +120,38 @@ export function DataSection({ today }: DataSectionProps) {
       return;
     }
 
+    const request = ++importRequest.current;
+    setPendingImport(null);
     const result = await readImportFile(file, today);
-    if (latest.current.readOnly) return;
-    switch (result.kind) {
-      case "error":
+    if (request !== importRequest.current) return;
+    if (result.kind === "backup") {
+      restoreBackup(result.next);
+    } else if (!actions.syncState().readOnly) {
+      if (result.kind === "error") {
         fail("history", t(IMPORT_ERRORS[result.reason]));
-        return;
-      case "merge": {
-        // Always confirm: the file's format is a guess, so the user checks the
-        // day count and what was left out before anything is written.
+      } else {
+        // Confirm the detected format and show what the reader left out.
         const { kind: _, ...other } = result;
         setPendingImport({ ...other, fileDays: Object.keys(result.days).length });
-        return;
       }
-      case "backup":
-        // Import replaces everything and there is no undo, so ask first, but
-        // only when there is something to lose.
-        if (hasHistory(latest.current.state)) {
-          setPendingImport({ next: result.next, fileDays: Object.keys(result.next.intensityByDay).length });
-          return;
-        }
-        applyImport(result.next);
     }
   }
 
   async function handleExport() {
+    const current = actions.syncState();
+    if (current.recoveryRequired) return;
+    const rawExport = readOnly || current.readOnly;
+    const snapshot = rawExport ? null : serializeBackup(current.state);
     let outcome: SaveOutcome;
     try {
-      if (readOnly) {
+      if (rawExport) {
         // A newer build wrote the stored data: export it as saved, so the
         // fields this build doesn't know survive a restore into that build.
         const raw = loadRawAppState();
         if (raw === null) throw new Error("Stored data unreadable");
         outcome = await exportRawState(raw);
       } else {
-        outcome = await exportAppState(state);
+        outcome = await exportAppState(current.state);
       }
     } catch {
       fail("history", t("backup.error"));
@@ -149,12 +159,16 @@ export function DataSection({ today }: DataSectionProps) {
     }
     // A closed share sheet saved nothing, so it changes nothing.
     if (outcome === "cancelled") return;
-    if (!readOnly) {
-      actions.setSetting("lastBackupOn", today);
-      actions.setSetting("backupReminderDismissedOn", null);
+    if (snapshot !== null) {
+      const latest = actions.syncState();
+      if (latest.recoveryRequired) return;
+      if (!latest.readOnly && serializeBackup(latest.state) === snapshot) {
+        actions.setSetting("lastBackupOn", today);
+        actions.setSetting("backupReminderDismissedOn", null);
+      }
     }
     setError(null);
-    setStatus({ kind: "exported", shared: outcome === "shared" });
+    setStatus({ kind: "exported", shared: outcome === "shared", snapshot });
   }
 
   function feedback(group: DataGroup) {
@@ -188,7 +202,10 @@ export function DataSection({ today }: DataSectionProps) {
 
   // Offered inside the dialogs that cannot be undone, so the safe path is
   // one tap away rather than a cancel and a scroll.
-  const saved = status?.kind === "exported" ? status : null;
+  const saved =
+    status?.kind === "exported" && status.snapshot !== null && status.snapshot === serializeBackup(state)
+      ? status
+      : null;
   const backupFirst = (
     <>
       {/* Button and chip share one grid cell, so the slot keeps the taller of the two and the
@@ -217,11 +234,13 @@ export function DataSection({ today }: DataSectionProps) {
   const { lastBackupOn } = state.settings;
   // When the last backup was, on the button that makes one. Nothing to back up
   // yet means nothing to remind about.
-  const backupHint = !hasData
-    ? t("settings.exportEmpty")
-    : lastBackupOn
+  const backupHint = hasData
+    ? lastBackupOn
       ? t("settings.lastBackup", { date: formatMonthDay(lastBackupOn, locale) })
-      : t("settings.noBackup");
+      : t("settings.noBackup")
+    : readOnly
+      ? null
+      : t("settings.exportEmpty");
 
   return (
     <article className="utility-card utility-card--slim">
@@ -246,8 +265,8 @@ export function DataSection({ today }: DataSectionProps) {
             <button
               type="button"
               className="secondary-action secondary-action--hinted"
-              disabled={!hasData}
-              aria-describedby="export-hint"
+              disabled={!hasData && !readOnly}
+              aria-describedby={backupHint ? "export-hint" : undefined}
               onClick={handleExport}
             >
               <span className="button-label">
@@ -255,9 +274,11 @@ export function DataSection({ today }: DataSectionProps) {
                 <span>{t("settings.export")}</span>
               </span>
               {/* Hidden from the name, so it matches the visible label; read as the description. */}
-              <span id="export-hint" className="button-hint" aria-hidden="true">
-                {backupHint}
-              </span>
+              {backupHint ? (
+                <span id="export-hint" className="button-hint" aria-hidden="true">
+                  {backupHint}
+                </span>
+              ) : null}
             </button>
             <button
               id="import"
@@ -319,6 +340,7 @@ export function DataSection({ today }: DataSectionProps) {
 
       {pendingImport && !readOnly ? (
         <ConfirmDialog
+          key={"next" in pendingImport ? pendingImport.attempt : "merge"}
           title={
             "source" in pendingImport
               ? t("settings.importMergeTitle", { source: pendingImport.source })
@@ -362,9 +384,15 @@ export function DataSection({ today }: DataSectionProps) {
           confirmLabel={t("source" in pendingImport ? "settings.importMergeAction" : "settings.importConfirmAction")}
           destructive={"next" in pendingImport}
           onConfirm={() => {
-            const merged = "source" in pendingImport;
-            applyImport(merged ? mergeImportedDays(state, pendingImport.days) : pendingImport.next, merged);
-            setPendingImport(null);
+            if ("next" in pendingImport) {
+              restoreBackup(pendingImport.next, pendingImport);
+              return;
+            }
+            actions.importState((current) => {
+              const next = mergeImportedDays(current, pendingImport.days);
+              const days = Object.keys(next.intensityByDay).length - Object.keys(current.intensityByDay).length;
+              return finishImport(current, next, days);
+            });
           }}
           onCancel={() => setPendingImport(null)}
         />
@@ -388,6 +416,7 @@ export function DataSection({ today }: DataSectionProps) {
               fail("history", t("app.storageError"));
               return;
             }
+            importRequest.current++;
             setError(null);
             setStatus({ kind: "reset" });
           }}

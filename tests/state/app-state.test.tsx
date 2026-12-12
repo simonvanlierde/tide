@@ -23,13 +23,13 @@ function Probe({ label = "probe" }: { label?: string }) {
       <output aria-label={`storage-error-${label}`}>{String(storageError)}</output>
       <output aria-label={`period-days-${label}`}>{getPeriodDays(state.intensityByDay).join(",")}</output>
       <output aria-label={`dismissed-for-${label}`}>{state.settings.dismissedOn ?? ""}</output>
-      <button type="button" onClick={() => actions.togglePeriodDay("2026-04-05", "2026-04-18")}>
+      <button type="button" onClick={() => actions.logPeriodRange("2026-04-05", "2026-04-05", "2026-04-18")}>
         toggle {label}
       </button>
       <button type="button" onClick={() => actions.dismissReminder("2026-04-18")}>
         dismiss {label}
       </button>
-      <button type="button" onClick={() => actions.importState(createAppState({ periodDays: ["2026-05-01"] }))}>
+      <button type="button" onClick={() => actions.importState(() => createAppState({ periodDays: ["2026-05-01"] }))}>
         import {label}
       </button>
     </>
@@ -396,7 +396,7 @@ describe("app state", () => {
       ),
     );
     expect(result.current.forecast).toBe(initial);
-    act(() => result.current.actions.togglePeriodDay("2026-04-18", "2026-04-18"));
+    act(() => result.current.actions.logPeriodRange("2026-04-18", "2026-04-18", "2026-04-18"));
     expect(result.current.forecast).not.toBe(initial);
     expect(result.current.forecast.cycleDay).toBe(1);
   });

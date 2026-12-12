@@ -17,8 +17,8 @@ describe("daily details actions", () => {
     expect(next.detailsByDay[day]).toEqual(details);
     expect(next.intensityByDay).toEqual({});
     expect(selectForecast(next, day)).toMatchObject({ ...selectForecast(state, day), dayInfo: expect.any(Function) });
-    const bleeding = appStateReducer(next, { type: "togglePeriodDay", day, today: day });
-    expect(appStateReducer(bleeding, { type: "togglePeriodDay", day, today: day }).detailsByDay).toEqual(
+    const bleeding = appStateReducer(next, { type: "logPeriodRange", from: day, to: day, today: day });
+    expect(appStateReducer(bleeding, { type: "removePeriodDays", days: [day] }).detailsByDay).toEqual(
       next.detailsByDay,
     );
   });

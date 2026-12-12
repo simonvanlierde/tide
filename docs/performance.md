@@ -57,6 +57,15 @@ in both orders, because 0.5.0 also builds the timeline and statistics that 0.4.0
 One-year operations stayed under 0.3 ms. Both versions passed the same assertions. This confirms
 the faster duration and the slower range logging; it doesn't measure browser or phone latency.
 
+## 0.7.0 compared with 0.6.0
+
+The forecast now reuses the same pass over logged periods to find cycle starts and
+calculate period length. With 20 years of synthetic history, the median forecast
+took 3.46–5.31 ms on the 0.7.0 candidate and 11.7–16.4 ms on 0.6.0.
+Each range gives the medians from two runs, with the versions run in the opposite
+order on the same logical CPU. The shared host was busy and the timings varied.
+These runs measure the model in Node, so they give no timing for the browser or a phone.
+
 ## Known costs
 
 Range logging reconciles the history once, however many days it adds; a test checks that.

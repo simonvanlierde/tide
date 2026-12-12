@@ -11,33 +11,58 @@ const state = () =>
   });
 
 describe("incomplete cycle state", () => {
-  it("toggles only completed intervals as of today and restores their estimates", () => {
+  it("sets markers only on completed intervals as of today and restores their estimates", () => {
     const initial = state();
     expect(selectForecast(initial, "2026-04-25").stats.recentCycleLengths).toEqual([28, 28]);
     const restored = appStateReducer(initial, {
-      type: "toggleIncompleteCycle",
+      type: "setIncompleteCycle",
       start: "2026-01-29",
+      end: "2026-03-26",
+      incomplete: false,
       today: "2026-04-25",
     });
     expect(restored.incompleteCycleStarts).toEqual([]);
     expect(selectForecast(restored, "2026-04-25").stats.recentCycleLengths).toEqual([28, 56, 28]);
     for (const start of ["2026-04-23", "2026-01-02"] as const) {
-      expect(appStateReducer(initial, { type: "toggleIncompleteCycle", start, today: "2026-04-25" })).toBe(initial);
+      expect(
+        appStateReducer(initial, {
+          type: "setIncompleteCycle",
+          start,
+          end: "2026-04-24",
+          incomplete: true,
+          today: "2026-04-25",
+        }),
+      ).toBe(initial);
     }
-    expect(appStateReducer(initial, { type: "toggleIncompleteCycle", start: "2026-01-29", today: "2026-02-01" })).toBe(
-      initial,
-    );
+    expect(
+      appStateReducer(initial, {
+        type: "setIncompleteCycle",
+        start: "2026-01-29",
+        end: "2026-03-26",
+        incomplete: false,
+        today: "2026-02-01",
+      }),
+    ).toBe(initial);
   });
 
   it("drops a marker when logging changes either interval boundary", () => {
     for (const day of ["2026-01-29", "2026-03-26", "2026-02-20"] as const) {
-      const changed = appStateReducer(state(), { type: "togglePeriodDay", day, today: "2026-04-25" });
+      const initial = state();
+      const changed =
+        day in initial.intensityByDay
+          ? appStateReducer(initial, { type: "removePeriodDays", days: [day] })
+          : appStateReducer(initial, { type: "logPeriodRange", from: day, to: day, today: "2026-04-25" });
       expect(changed.incompleteCycleStarts).toEqual([]);
     }
   });
 
   it("keeps a marker when a log inside the same bleed leaves its boundaries unchanged", () => {
-    const changed = appStateReducer(state(), { type: "togglePeriodDay", day: "2026-01-30", today: "2026-04-25" });
+    const changed = appStateReducer(state(), {
+      type: "logPeriodRange",
+      from: "2026-01-30",
+      to: "2026-01-30",
+      today: "2026-04-25",
+    });
     expect(changed.incompleteCycleStarts).toEqual(["2026-01-29"]);
   });
 

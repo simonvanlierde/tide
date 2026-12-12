@@ -51,6 +51,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   crawlers that collect text for AI training.
 - Updates download less: React is cached apart from the app, and the icons, install screenshots
   and link preview image are smaller.
+- Tide works out the forecast faster for long histories. The median for a synthetic 20-year
+  history fell from 12–16 ms to 3–5 ms in the [model benchmark](docs/performance.md#070-compared-with-060).
 - The accessibility statement counts the ten-second Undo on Calendar as meeting WCAG's timing
   rule, since every logged day stays editable afterwards.
 - Before adding days from Clue or Flo, the import dialog lists what it leaves out, such as pain
@@ -77,9 +79,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   words with a hyphen on a phone, and spell the app's name Tide.
 - If the app crashes, the recovery page keeps the app's column and name instead of filling the
   whole window.
-- Export from a tab that a newer version of Tide has made read-only now downloads the stored data
-  as saved. Before, it wrote a backup without the fields only the newer version knows, so restoring
-  it there lost them.
+- Export saves the original backup data when another tab has written it with a newer version of Tide.
+  You can still export when this tab cannot show any of the newer entries.
 - Importing a file with more than 20,000 logged days now stops at once with a message that the file
   is too large, instead of freezing the tab for seconds. A file over 5 MB gets the same message.
 - Where two cycles in a Flo export overlap, a day keeps its heavier flow.
@@ -92,7 +93,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - When Tide can't save (storage full or blocked), switching to another app and back no longer undoes
   the changes it couldn't save, so you can still export a backup from Settings.
 - With Tide open in two windows, a change in one no longer overwrites what the other saved a moment
-  before.
+  before. Adding days from another app keeps the latest entries. Restoring a Tide backup asks again
+  for confirmation if the data it would replace has changed.
+- Logging and undoing bleeding in one tab preserves days and flow levels already saved in another.
+  Calendar exports use the latest dates, fertility choice and calendar ID.
+- For a short cycle, the ovulation explanation now uses the same dates as the estimate.
 - Coming back to Tide no longer re-reads and re-saves your whole history when nothing changed.
 - Buttons and calendar text use their designed type again: the month name is bold, unselected
   tabs are muted, and days you can't log yet show a not-allowed cursor.
