@@ -32,6 +32,10 @@ og-card:
     pnpm exec playwright screenshot --viewport-size=1200,630 "file://$PWD/docs/og-card.html" "$PWD/public/og.png"
     sed -E -i.bak "s/og\.png(\?v=[0-9a-f]+)?\"/og.png?v=$(shasum -a 256 public/og.png | cut -c1-8)\"/" index.html && rm index.html.bak
 
+# Check the headers, robots.txt and sitemap served by production.
+live-headers:
+    node .github/scripts/check-live-headers.mjs
+
 # Release X.Y.Z. First run: set package.json's version, cut CHANGELOG's [Unreleased] into [X.Y.Z] and commit both; merge that to main. Second run, on up-to-date main: sign and push tag vX.Y.Z.
 release version:
     #!/usr/bin/env bash

@@ -107,9 +107,10 @@ it as is. A fork needs nothing else.
 static assets, configured in [`wrangler.jsonc`](wrangler.jsonc). Every push to `main` deploys the
 build the checks ran on. [`public/_headers`](public/_headers) sets the response headers, including
 the Content-Security-Policy the e2e tests run under.
-The weekly `live headers` workflow fetches the live site and fails on any header that file
-doesn't set, or a `robots.txt` that isn't `public/robots.txt`. Cloudflare zone settings can add
-either without a commit.
+Run `just live-headers` from an up-to-date checkout after a deploy that changes routing or headers,
+or after a Cloudflare zone change. The check compares the live headers and `robots.txt` with
+the files in this repo and confirms that the sitemap and legal pages are served.
+Run it from a host that can reach the site. Cloudflare challenges requests from GitHub-hosted runners.
 
 One-time setup, for production and previews:
 
