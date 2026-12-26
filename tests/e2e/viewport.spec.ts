@@ -140,10 +140,10 @@ const SCREENS: Screen[] = [
   {
     name: "settings import dialog",
     path: "/settings",
-    open: (page) =>
+    open: async (page) => {
       // Picks a one-day Clue export, built in the page so no file is needed. The pain
       // entry and the impossible date fill the summary's skipped and unclear lines.
-      page.locator('input[type="file"]').evaluate((input: HTMLInputElement) => {
+      await page.locator('input[type="file"]').evaluate((input: HTMLInputElement) => {
         const clue = [
           { date: "2026-03-01", type: "period", value: {} },
           { date: "2026-03-01", type: "pain", value: {} },
@@ -157,7 +157,10 @@ const SCREENS: Screen[] = [
         );
         input.files = files.files;
         input.dispatchEvent(new Event("change", { bubbles: true }));
-      }),
+      });
+      // The dialog opens only after the file is read and the importer chunk loads.
+      await page.getByRole("dialog").waitFor();
+    },
   },
 ];
 
@@ -486,7 +489,8 @@ test.describe("theme segmented control", () => {
   async function isStacked(page: import("@playwright/test").Page) {
     const label = await page.locator("#theme-label").boundingBox();
     const control = await page.locator(".theme-field .segmented").boundingBox();
-    return (control?.y ?? 0) >= (label?.y ?? 0) + (label?.height ?? 0);
+    if (!label || !control) throw new Error("theme label or control not rendered");
+    return control.y >= label.y + label.height;
   }
 
   test("stacks under its label on very narrow viewports, words intact", async ({ page }) => {
@@ -524,7 +528,9 @@ const DESKTOP = [
 // Tab stops inside main, in Tab order, each marked 0 for the left column and 1 for the right.
 function columnsInTabOrder(page: Page, side: string) {
   return page.evaluate((side) => {
-    const split = document.querySelector(side)?.getBoundingClientRect().left ?? Number.POSITIVE_INFINITY;
+    const column = document.querySelector(side);
+    if (!column) throw new Error(`${side} not rendered`);
+    const split = column.getBoundingClientRect().left;
     return [
       ...document.querySelectorAll<HTMLElement>("#main a, #main button, #main input, #main summary, #main [tabindex]"),
     ]
@@ -581,9 +587,9 @@ for (const size of DESKTOP) {
       const month = await page.locator(".calendar-swipe").boundingBox();
       const editor = await page.locator(".day-editor").boundingBox();
       expect(editor?.x ?? 0).toBeGreaterThan((month?.x ?? 0) + (month?.width ?? 0));
-      expect(await columnsInTabOrder(page, ".calendar__side")).toEqual(
-        [...(await columnsInTabOrder(page, ".calendar__side"))].sort(),
-      );
+      const order = await columnsInTabOrder(page, ".calendar__side");
+      expect(order).toContain(1);
+      expect(order).toEqual([...order].sort());
     });
 
     test("Today puts the dial and log beside the fertility and insights card", async ({ page }) => {

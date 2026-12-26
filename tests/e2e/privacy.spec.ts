@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { builtPolicy, servePolicy } from "./csp";
 import { translate } from "./i18n";
 import { ROUTES } from "./routes";
 import { FIXED_NOW, readStored, seedAppState } from "./seed";
@@ -62,13 +63,16 @@ for (const path of ROUTES) {
 }
 
 // The route loop sees first visits only. The forecast explainer, the calendar file and
-// the other-app import are separate chunks loaded on first use, so they run here.
+// the other-app import are separate chunks loaded on first use, so they run here, under the
+// built Content-Security-Policy; csp.spec.ts does not open them.
 test("logging, exporting, importing and deleting keep to the same storage and origin", async ({ page, context }) => {
   const origins = captureOrigins(context);
+  const { policy } = await builtPolicy(page);
+  const violations = await servePolicy(page, policy);
   const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
   const button = (key: Parameters<typeof translate>[1]) => page.getByRole("button", { name: en(key), exact: true });
   await page.clock.setFixedTime(FIXED_NOW);
-  await page.goto("/");
+  expect((await page.goto("/"))?.headers()["content-security-policy"]).toBe(policy);
 
   await page.getByRole("button", { name: /log bleeding today/i }).click();
   await page.getByText(en("dayEditor.moreDetails"), { exact: true }).click();
@@ -112,6 +116,7 @@ test("logging, exporting, importing and deleting keep to the same storage and or
 
   await page.waitForTimeout(SETTLE_MS);
   await expectOnlyOwnTraces(page, context, origins);
+  expect(violations).toEqual([]);
 });
 
 // Headless Chromium on Linux has no Web Share, so a stub stands in for the phone's share
