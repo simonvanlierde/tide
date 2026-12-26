@@ -1,5 +1,6 @@
 // biome-ignore lint/correctness/noNodejsModules: this check runs in Node, outside the browser.
 import { readFileSync } from "node:fs";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   defaultAppState,
@@ -21,21 +22,27 @@ afterEach(() => {
   localStorage.clear();
 });
 
+const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
+
+// The text of the file the exporter hands to the browser as a download.
+async function exportedText(state: AppState): Promise<string> {
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup-example");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  await exportAppState(state);
+  const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+  return blob.text();
+}
+
 it("exports and restores the documented schema 5 example without losing persistent data", async () => {
-  const example = JSON.parse(readFileSync("docs/backup-example.json", "utf8"));
+  const example = readJson("docs/backup-example.json");
   const state = {
     intensityByDay: example.days,
     detailsByDay: example.detailsByDay,
     incompleteCycleStarts: example.incompleteCycleStarts,
     settings: { ...defaultAppState.settings, ...example.settings },
   };
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup-example");
-  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-
-  exportAppState(state);
-  const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
-  const text = await blob.text();
+  const text = await exportedText(state);
   expect(JSON.parse(text)).toEqual(example);
   const restored = parseImportedState(text, "2026-03-01");
   const restoredState = {
@@ -47,29 +54,69 @@ it("exports and restores the documented schema 5 example without losing persiste
   expect(loadStoredState()).toEqual({ state: restoredState, readOnly: false });
 });
 
-// No validator is installed, so this pins the schema's enums, bounds and key sets to what the
-// parser checks; the first test pins the example's keys to what the exporter writes.
-it("publishes a JSON Schema that matches the current backup parser", () => {
-  const schema = JSON.parse(readFileSync("docs/backup.schema.json", "utf8"));
-  const example = JSON.parse(readFileSync("docs/backup-example.json", "utf8"));
-  const { properties: top, $defs } = schema;
-  const details = top.detailsByDay.additionalProperties;
-  const settings = top.settings.properties;
-  const sorted = (keys: string[]) => [...keys].sort();
+const schema = readJson(`docs/backup-v${SCHEMA_VERSION}.schema.json`);
 
-  expect(top.schemaVersion.const).toBe(SCHEMA_VERSION);
-  expect(sorted(Object.keys(top))).toEqual(sorted(Object.keys(example)));
-  expect(sorted(Object.keys(settings))).toEqual(sorted(Object.keys(example.settings)));
-  expect($defs.date.pattern).toBe(ISO_DATE_RE.source);
-  expect(top.days.additionalProperties.enum).toEqual([null, ...FLOW_INTENSITIES]);
-  expect(top.days.maxProperties).toBe(MAX_IMPORT_DAYS);
-  expect(sorted(details.required)).toEqual(sorted(Object.keys(example.detailsByDay["2026-01-03"])));
-  expect(details.properties.symptoms.items.enum).toEqual(SYMPTOMS);
-  expect(details.properties.mood.enum).toEqual([null, ...MOODS]);
-  expect(details.properties.note.maxLength).toBe(MAX_NOTE_LENGTH);
-  expect(settings.theme.enum).toEqual(THEME_PREFERENCES);
-  expect(settings.language.enum).toEqual(LANGUAGE_PREFERENCES);
-  expect(settings.calendarId.anyOf[1].pattern).toBe(UUID_RE.source);
+describe("published JSON Schema", () => {
+  // Checks the date's shape only; whether the date exists is the parser's check.
+  const validate = new Ajv2020({ formats: { date: true } }).compile(schema);
+  const errors = (data: unknown) => (validate(data) ? [] : validate.errors);
+  const example = readJson("docs/backup-example.json");
+
+  it.each(["docs/backup-example.json", "tests/fixtures/backup-v5.json"])("accepts %s", (file) => {
+    expect(errors(readJson(file))).toEqual([]);
+  });
+
+  it("accepts an exported backup with every nullable value null", async () => {
+    const text = await exportedText({
+      ...defaultAppState,
+      intensityByDay: { "2026-01-02": null },
+      detailsByDay: { "2026-01-02": { symptoms: null, mood: null, note: "" } },
+    });
+    const backup = JSON.parse(text);
+    expect(backup.settings).toMatchObject({ showFertility: null, calendarId: null });
+    expect(errors(backup)).toEqual([]);
+  });
+
+  it("accepts settings a later build may add", () => {
+    const settings = { ...example.settings, theme: "sepia", language: "it", weekStart: "monday" };
+    expect(errors({ ...example, settings })).toEqual([]);
+  });
+
+  it.each([
+    ["an older backup", readJson("tests/fixtures/backup-v4.json"), "/schemaVersion", "const"],
+    ["an unknown flow level", { ...example, days: { "2026-01-02": "flood" } }, "/days/2026-01-02", "enum"],
+    ["days as a list", { ...example, days: ["2026-01-02"] }, "/days", "type"],
+    ["missing days", { ...example, days: undefined }, "", "required"],
+    ["a missing version", { ...example, schemaVersion: undefined }, "", "required"],
+    [
+      "a diary entry without a note",
+      { ...example, detailsByDay: { "2026-01-02": { symptoms: null, mood: null } } },
+      "/detailsByDay/2026-01-02",
+      "required",
+    ],
+  ])("rejects %s", (_name, data, instancePath, keyword) => {
+    expect(errors(data)).toEqual([expect.objectContaining({ instancePath, keyword })]);
+  });
+
+  it("holds the values and limits the parser uses", () => {
+    const { properties: top, $defs } = schema;
+    const details = top.detailsByDay.additionalProperties.properties;
+    const settings = top.settings.properties;
+
+    expect(schema.$id.endsWith(`/docs/backup-v${SCHEMA_VERSION}.schema.json`)).toBe(true);
+    expect(top.schemaVersion.const).toBe(SCHEMA_VERSION);
+    expect($defs.date.pattern).toBe(ISO_DATE_RE.source);
+    expect(top.days.additionalProperties.enum).toEqual([null, ...FLOW_INTENSITIES]);
+    expect(top.days.maxProperties).toBe(MAX_IMPORT_DAYS);
+    expect(details.symptoms.items.enum).toEqual(SYMPTOMS);
+    expect(details.mood.enum).toEqual([null, ...MOODS]);
+    expect(details.note.maxLength).toBe(MAX_NOTE_LENGTH);
+    // Settings are open to new keys, so validation cannot notice one the schema does not list.
+    expect(Object.keys(settings).sort()).toEqual(Object.keys(example.settings).sort());
+    expect(settings.theme.examples).toEqual(THEME_PREFERENCES);
+    expect(settings.language.examples).toEqual(LANGUAGE_PREFERENCES);
+    expect(settings.calendarId.anyOf[1].pattern).toBe(UUID_RE.source);
+  });
 });
 
 // Each file is one history exported (backup-*) and saved (stored-*) by the build that introduced its

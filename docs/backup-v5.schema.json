@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup.schema.json",
+  "$id": "https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup-v5.schema.json",
   "title": "Tide backup, schema 5",
-  "description": "A Tide JSON backup (tide-backup-YYYY-MM-DD.json) as the current version writes it. A file that matches imports with nothing dropped, except dates after the importing device's today and incomplete-cycle markers that do not start a logged cycle interval. Tide also imports older backups (schemaVersion 0 to 4, or none) and migrates them on import; this schema does not describe them. A backup with a higher schemaVersion is refused. Field meanings: docs/backups.md.",
+  "description": "A Tide JSON backup (tide-backup-YYYY-MM-DD.json) with schemaVersion 5. A match alone does not guarantee a complete import. Tide also checks that every date exists (turn on date-format checking in your validator), counts note length in UTF-16 code units and refuses a file over 5,000,000 bytes. It drops dates after the importing device's today, incomplete-cycle markers that do not start a completed cycle interval, empty diary entries and settings it does not know. Setting keys and values may grow within schema 5, so readers should ignore settings they do not know. Tide migrates older backups on import; this schema does not describe them. Field meanings: docs/backups.md.",
   "type": "object",
   "required": ["schemaVersion", "days"],
   "additionalProperties": false,
@@ -44,14 +44,21 @@
       "items": { "$ref": "#/$defs/date" }
     },
     "settings": {
-      "description": "A missing or invalid setting takes its default on import.",
+      "description": "Open to new keys, themes and languages: ignore what you do not know. A missing or invalid setting takes its default on import.",
       "type": "object",
-      "additionalProperties": false,
       "properties": {
         "showFertility": { "description": "null means not answered yet.", "type": ["boolean", "null"] },
         "showCycleDayNumbers": { "type": "boolean" },
-        "theme": { "enum": ["system", "light", "dark"] },
-        "language": { "enum": ["system", "en", "nl", "de", "fr", "es"] },
+        "theme": {
+          "description": "The examples are all current values.",
+          "type": "string",
+          "examples": ["system", "light", "dark"]
+        },
+        "language": {
+          "description": "The examples are all current values.",
+          "type": "string",
+          "examples": ["system", "en", "nl", "de", "fr", "es"]
+        },
         "calendarId": {
           "description": "Identity of exported calendar events, a lower-case UUID.",
           "anyOf": [
@@ -64,7 +71,7 @@
   },
   "$defs": {
     "date": {
-      "description": "A local calendar date, no time or timezone. Tide also refuses dates that do not exist, such as 2023-02-29.",
+      "description": "A local calendar date, no time or timezone. A date that does not exist, such as 2023-02-29, is dropped from days and incompleteCycleStarts; in detailsByDay it makes Tide refuse the file.",
       "type": "string",
       "format": "date",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
