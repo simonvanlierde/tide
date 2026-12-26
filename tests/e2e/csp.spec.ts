@@ -1,39 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
-import { BASE } from "./base";
+import { expect, test } from "@playwright/test";
+import { builtPolicy, servePolicy } from "./csp";
 import { ROUTES } from "./routes";
 import { seedAppState } from "./seed";
 
-// vite preview sends no headers, so apply the Content-Security-Policy from the
-// built _headers file, the one the Cloudflare Worker serves, and fail on any violation.
 // A service worker would answer later navigations from its cache, past the
 // route that adds the header.
 test.use({ serviceWorkers: "block" });
-
-async function builtPolicy(page: Page) {
-  const headersFile = await (await page.request.get(`${BASE}_headers`)).text();
-  return { headersFile, policy: headersFile.match(/Content-Security-Policy:\s*(.+)/)?.[1] as string };
-}
-
-async function servePolicy(page: Page, policy: string) {
-  // The context's route also covers the service worker's own requests, not just the page's.
-  await page.context().route("**/*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      headers: { ...response.headers(), "content-security-policy": policy },
-    });
-  });
-  const violations: string[] = [];
-  await page.exposeFunction("reportViolation", (text: string) => violations.push(text));
-  await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      (window as unknown as { reportViolation: (t: string) => void }).reportViolation(
-        `${event.violatedDirective} ${event.blockedURI}`,
-      );
-    });
-  });
-  return violations;
-}
 
 test("the built app runs under its own Content-Security-Policy", async ({ page }) => {
   const { headersFile, policy } = await builtPolicy(page);
