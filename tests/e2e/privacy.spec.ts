@@ -21,7 +21,7 @@ const SETTLE_MS = 3_000;
 // docs/privacy.md has to say the same.
 const OWN_STORAGE = { localStorage: ["tide.period-tracker.state.v1"], cachePrefix: "workbox-precache" };
 
-/** Record the origin of every request, on the context so workers and service workers count too. */
+/** Record the origin of every request, on the context so workers count too (service workers in Chromium only). */
 function captureOrigins(context: BrowserContext) {
   const origins = new Set<string>();
   context.on("request", (request) => {
