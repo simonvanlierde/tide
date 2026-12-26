@@ -46,6 +46,7 @@ Copier template (`.copier-answers.yml`). `copier update` brings in its CI and to
 - New e2e tests seed storage explicitly (`tests/e2e/seed.ts`). The preview server never reuses a running one, and a cold build can take up to 180 s.
 - The e2e preview server listens on port 4179. Set `E2E_PORT` to another port to run e2e in two worktrees at once.
 - CI runs e2e in the Playwright image that matches the `@playwright/test` version in the lockfile, so a Playwright bump needs no workflow edit.
+- The core flows also run in WebKit, in `.github/workflows/webkit.yml`, which is not a required check. Locally: `pnpm exec playwright install webkit` once, then `WEBKIT=1 pnpm run test:e2e --project=webkit`. The spec list is the `webkit` project in `playwright.config.ts`.
 
 ## Accessibility checks
 
