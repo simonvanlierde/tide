@@ -18,7 +18,7 @@ The Hive: University of Utah Research Data Repository (Najmabadi, Stanford et al
   dataset README says: "CC BY NC - Allows others to use and share your data non-commercially
   and with attribution."
 - The data is not committed here: Tide is MIT-licensed, and the non-commercial term would not
-  carry over. `scripts/backtestPredictor.mjs` downloads the CSV into `.cache/backtest/` (no
+  carry over. `scripts/backtestData.mjs` downloads the CSV into `.cache/backtest/` (no
   account needed) and stops if its SHA-256 differs from the one it expects.
 
 Other datasets considered:

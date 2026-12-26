@@ -1,75 +1,11 @@
-// Backtest the next-period prediction against real cycle histories.
-// Downloads the Utah Creighton Model dataset (CC BY-NC 3.0, not committed),
-// checks its hash, then walks each woman's cycles forward through the app's own
-// forecast. Results and limits: docs/backtest.md.
-import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+// Backtest the next-period prediction against real cycle histories: walks each woman's
+// cycles (scripts/backtestData.mjs) forward through the app's own forecast. Results and
+// limits: docs/backtest.md.
 import { runnerImport } from "vite";
 import { MISSED_LOG_BAND, missedLogRatio } from "../src/domain/missedLog.ts";
 import { RANGE_HALF_WIDTH_DAYS } from "../src/domain/rangeTable.ts";
-import { conformalHalfWidth, stratumIndex } from "./rangeScoring.mjs";
-
-const DATA_URL = "https://hive.utah.edu/records/3zhb1-48n69/files/CrMcyclelength_share.csv?download=1";
-const DATA_SHA256 =
-  // biome-ignore lint/security/noSecrets: a file checksum, not a secret
-  "ad67a3eed731a038d6502a1eb42a9dcddf8f6c69a607a61b85f3798198043dac";
-const BOM = /^\uFEFF/;
-const LINE_BREAK = /\r?\n/;
-const CACHE = new URL("../.cache/backtest/CrMcyclelength_share.csv", import.meta.url);
-
-function check(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-async function loadCsv() {
-  let bytes;
-  try {
-    bytes = await readFile(CACHE);
-  } catch {
-    const response = await fetch(DATA_URL);
-    if (!response.ok) {
-      throw new Error(`download failed: HTTP ${response.status}`);
-    }
-    bytes = Buffer.from(await response.arrayBuffer());
-    await mkdir(new URL(".", CACHE), { recursive: true });
-    await writeFile(CACHE, bytes);
-  }
-  const hash = createHash("sha256").update(bytes).digest("hex");
-  check(hash === DATA_SHA256, `dataset hash mismatch, delete ${CACHE.pathname}`);
-  return bytes.toString("utf8").replace(BOM, "");
-}
-
-// Dates are m/d/yy; the cohorts span 1990-2013, so yy < 50 is 20yy.
-function toIso(value) {
-  const [month, day, year] = value.split("/").map(Number);
-  const fullYear = year < 50 ? 2000 + year : 1900 + year;
-  return `${fullYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-// One array of cycles per unbroken stretch of a woman's record. The file skips
-// cycle numbers in places (186 gaps); a gap would read as one very long cycle,
-// so each stretch is backtested as its own history.
-function parseStretches(csv) {
-  const stretches = [];
-  let previous;
-  for (const line of csv.trim().split(LINE_BREAK).slice(1)) {
-    const [id, , number, start, , length] = line.split(",");
-    const cycle = {
-      id,
-      number: Number(number),
-      start: toIso(start),
-      length: length ? Number(length) : null,
-    };
-    if (previous?.id !== id || cycle.number !== previous.number + 1) {
-      stretches.push([]);
-    }
-    stretches.at(-1).push(cycle);
-    previous = cycle;
-  }
-  return stretches;
-}
+import { check, isHoldout, loadStretches, SPLIT_SIZES } from "./backtestData.mjs";
+import { conformalHalfWidth, errorTails, historyStrata, rangeCoverage, stratumIndex } from "./rangeScoring.mjs";
 
 const { module: cycle } = await runnerImport("/src/domain/cycle.ts", {
   configFile: false,
@@ -80,9 +16,8 @@ const { module: date } = await runnerImport("/src/utils/date.ts", {
 const { forecast, explainForecast, getCompletedCycleLengths, DEFAULT_CYCLE_LENGTH } = cycle;
 const { addDays, differenceInDays } = date;
 
-const stretches = parseStretches(await loadCsv());
+const stretches = await loadStretches();
 const women = new Set(stretches.map((s) => s[0].id)).size;
-check(women === 581 && stretches.flat().length === 3324, "unexpected row count");
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -117,9 +52,6 @@ check(
 check(estimators.median6([27, 28, 45, 28, 29]) === 28, "frozen median lost outlier resistance");
 check(estimators.median6([40, 27, 30, 28, 29, 31, 26]) === 28.5, "frozen window changed");
 check(estimators.prior28([40]) === 34 && estimators.prior28([40, 40]) === 40, "prior weighting changed");
-
-// A participant's separate stretches must never straddle the two groups.
-const isHoldout = (id) => createHash("sha256").update(id).digest()[0] < 51;
 
 // Each record: errors in days (predicted minus actual start) and how many
 // completed cycles the app had learned from when it predicted.
@@ -221,7 +153,10 @@ const candidates = Object.keys(estimators).filter((name) => name !== "median6");
 const selected = candidates.reduce((best, name) =>
   meanAbsoluteError(development, name) < meanAbsoluteError(development, best) ? name : best,
 );
-check(development.length === 2450 && records.length - development.length === 694, "participant split changed");
+check(
+  development.length === SPLIT_SIZES.development && records.length - development.length === SPLIT_SIZES.holdout,
+  "participant split changed",
+);
 console.log("\nDevelopment comparison (participant SHA-256 first byte >= 51)");
 for (const method of ["median6", ...candidates]) {
   console.log(`  ${method.padEnd(10)} ${score(development.map((r) => r[method]))}`);
@@ -245,32 +180,6 @@ for (const [label, include] of [
 
 // Diagnostic metrics describe this cohort; they do not tune a candidate. The range's
 // half-widths are fitted on development participants only, below.
-function errorTails(errors) {
-  const sorted = errors.map(Math.abs).sort((a, b) => a - b);
-  return {
-    p90: sorted[Math.ceil(sorted.length * 0.9) - 1],
-    over7: sorted.filter((error) => error > 7).length / sorted.length,
-  };
-}
-check(errorTails([0, -1, 3, -10]).p90 === 10, "90th-percentile rank changed");
-check(errorTails([0, -1, 3, -10]).over7 === 0.25, "large-error threshold changed");
-
-function rangeCoverage(rows) {
-  const ranges = rows.map((row) => row.range).filter((range) => range !== null);
-  return {
-    count: ranges.length,
-    coverage: ranges.length ? ranges.filter((range) => range.contains).length / ranges.length : null,
-    width: ranges.length ? ranges.reduce((sum, range) => sum + range.width, 0) / ranges.length : null,
-  };
-}
-const rangeCheck = rangeCoverage([
-  { range: null },
-  { range: { contains: true, width: 5 } },
-  { range: { contains: false, width: 3 } },
-]);
-check(rangeCheck.count === 2 && rangeCheck.coverage === 0.5 && rangeCheck.width === 4, "range denominator changed");
-check(rangeCoverage([{ range: null }]).coverage === null, "absent ranges counted as misses");
-
 console.log("\nCurrent predictor diagnostics (same cohort; no candidate selection)");
 for (const [label, include] of [
   ["all", () => true],
@@ -303,17 +212,7 @@ for (const method of ["clean", "missing", "excluded"]) {
 // Calibrated ranges: fit one half-width per history stratum on development participants only,
 // pin it to the app's table, then score holdout once. Do not refit after reading holdout.
 const RANGE_LEVEL = 0.8;
-const strata = RANGE_HALF_WIDTH_DAYS.map((row, index) => {
-  const next = RANGE_HALF_WIDTH_DAYS[index + 1];
-  return {
-    label: next
-      ? next.minCycles - row.minCycles === 1
-        ? `${row.minCycles}`
-        : `${row.minCycles}-${next.minCycles - 1}`
-      : `${row.minCycles}+`,
-    include: (r) => stratumIndex(RANGE_HALF_WIDTH_DAYS, r.history) === index,
-  };
-});
+const strata = historyStrata(RANGE_HALF_WIDTH_DAYS);
 const fitted = strata.map(({ include }) =>
   conformalHalfWidth(
     development.filter(include).map((r) => r.tide),
