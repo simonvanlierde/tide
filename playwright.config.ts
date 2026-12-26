@@ -22,6 +22,29 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // `just ts-shots` only: the normal run has no such project, so it skips tests/shots.
     ...(process.env.SHOTS ? [{ name: "shots", testDir: "tests/shots", use: { ...devices["Desktop Chrome"] } }] : []),
+    // `WEBKIT=1` only (the webkit workflow): the core flows in Safari's engine, which iOS installs
+    // run. The rest stay on chromium.
+    ...(process.env.WEBKIT
+      ? [
+          {
+            name: "webkit",
+            use: { ...devices["Desktop Safari"] },
+            testMatch: [
+              "app.spec.ts",
+              "onboarding.spec.ts",
+              "day-editor-sheet.spec.ts",
+              "dialog-steady.spec.ts",
+              "calendar-focus.spec.ts",
+              "calendar-feedback.spec.ts",
+              "diary.spec.ts",
+              "privacy.spec.ts",
+              "storage-isolation.spec.ts",
+              "pwa-update.spec.ts",
+              "pwa-offline.spec.ts",
+            ],
+          },
+        ]
+      : []),
   ],
   // The tests run against the production build, which is what the Cloudflare Worker serves.
   webServer: {

@@ -1,0 +1,64 @@
+name: webkit
+
+# The core flows in WebKit, Safari's engine, because the app installs from iOS Safari. A
+# workflow of its own and not a required check, so a WebKit flake never blocks a merge or
+# a deploy. The project and its spec list are in playwright.config.ts.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["*.md", ".github/**/*.md"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Docs-only means Markdown at the repo root or under .github/, as in ts.yml: the app
+    # builds docs/ into its pages.
+    paths-ignore: ["*.md", ".github/**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e (webkit)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      # Restores the store ts.yml's check job saves on main. Never saved here.
+      - id: pnpm-store
+        run: |
+          store=$(pnpm store path --silent)
+          echo "path=$store" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-check-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-check-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile
+      # WebKit and its system libraries, at the locked Playwright's revision.
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: pnpm run test:e2e --project=webkit
+        env:
+          WEBKIT: "1"
+
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-webkit
+          path: playwright-report/
+          retention-days: 7
