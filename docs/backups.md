@@ -12,7 +12,22 @@ The file contains sensitive health information in plain text. Tide does not encr
 ## Schema 5
 
 [`backup-example.json`](backup-example.json) is a complete synthetic backup.
-Run its export, parse and storage round trip with:
+[`backup-v5.schema.json`](backup-v5.schema.json) is a JSON Schema (draft 2020-12) for schema 5, so another app can validate and
+read a backup without Tide's code. Its stable address is
+`https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup-v5.schema.json`.
+Each schema version keeps its own file, so a later version does not change this one. Versions before 5 have none: Tide migrates those backups on import.
+
+A match alone does not guarantee a complete import. Tide also:
+
+- checks that every date exists. Turn on date-format checking in your validator; ajv needs `ajv-formats` for this,
+  and in its default strict mode does not compile the schema without a `date` format.
+- counts the note limit in UTF-16 code units, where JSON Schema counts code points.
+- refuses a file larger than 5,000,000 bytes.
+- drops future dates, incomplete markers that do not start a completed cycle interval, empty diary entries and unknown settings.
+
+Setting keys and values may grow within schema 5, so readers should ignore settings they do not know.
+
+Run the example's export, parse and storage round trip, and the schema checks, with:
 
 ```sh
 just ts-test tests/data/backup-contract.test.ts

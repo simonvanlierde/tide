@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup-v5.schema.json",
+  "title": "Tide backup, schema 5",
+  "description": "A Tide JSON backup (tide-backup-YYYY-MM-DD.json) with schemaVersion 5. A match alone does not guarantee a complete import. Tide also checks that every date exists (turn on date-format checking in your validator), counts note length in UTF-16 code units and refuses a file over 5,000,000 bytes. It drops dates after the importing device's today, incomplete-cycle markers that do not start a completed cycle interval, empty diary entries and settings it does not know. Setting keys and values may grow within schema 5, so readers should ignore settings they do not know. Tide migrates older backups on import; this schema does not describe them. Field meanings: docs/backups.md.",
+  "type": "object",
+  "required": ["schemaVersion", "days"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 5 },
+    "days": {
+      "description": "Logged bleeding days. A date that is missing was not logged; null is a period day with no flow level chosen. spotting does not start a cycle.",
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": { "$ref": "#/$defs/date" },
+      "additionalProperties": { "enum": [null, "spotting", "light", "medium", "heavy"] }
+    },
+    "detailsByDay": {
+      "description": "Diary entries, independent of bleeding. An entry with symptoms null, mood null and an empty note is dropped on import.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/date" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["symptoms", "mood", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "symptoms": {
+            "description": "null means none logged. An empty list loads as null; duplicates are merged.",
+            "type": ["array", "null"],
+            "items": { "enum": ["cramps", "headache", "bloating", "breastTenderness", "fatigue"] }
+          },
+          "mood": { "enum": [null, "low", "okay", "good"] },
+          "note": {
+            "description": "Tide counts the limit in UTF-16 code units; JSON Schema counts code points, so a note with characters outside the Basic Multilingual Plane can pass here and still be refused.",
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "incompleteCycleStarts": {
+      "description": "Start dates of completed cycle intervals marked incomplete; they do not count toward predictions.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/date" }
+    },
+    "settings": {
+      "description": "Open to new keys, themes and languages: ignore what you do not know. A missing or invalid setting takes its default on import.",
+      "type": "object",
+      "properties": {
+        "showFertility": { "description": "null means not answered yet.", "type": ["boolean", "null"] },
+        "showCycleDayNumbers": { "type": "boolean" },
+        "theme": {
+          "description": "The examples are all current values.",
+          "type": "string",
+          "examples": ["system", "light", "dark"]
+        },
+        "language": {
+          "description": "The examples are all current values.",
+          "type": "string",
+          "examples": ["system", "en", "nl", "de", "fr", "es"]
+        },
+        "calendarId": {
+          "description": "Identity of exported calendar events, a lower-case UUID.",
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "description": "A local calendar date, no time or timezone. A date that does not exist, such as 2023-02-29, is dropped from days and incompleteCycleStarts; in detailsByDay it makes Tide refuse the file.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  }
+}

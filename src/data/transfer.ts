@@ -103,7 +103,7 @@ const MAX_IMPORT_BYTES = 5_000_000;
 // More logged days than a lifetime of periods, even with every day logged for
 // 50 years. Checked before normalizing, which takes seconds on tens of
 // thousands of days.
-const MAX_IMPORT_DAYS = 20_000;
+export const MAX_IMPORT_DAYS = 20_000;
 
 class ImportTooLargeError extends Error {}
 
