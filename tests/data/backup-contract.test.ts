@@ -1,9 +1,19 @@
 // biome-ignore lint/correctness/noNodejsModules: this check runs in Node, outside the browser.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultAppState, LEGACY_STORAGE_KEY } from "../../src/data/schema";
+import {
+  defaultAppState,
+  ISO_DATE_RE,
+  LANGUAGE_PREFERENCES,
+  LEGACY_STORAGE_KEY,
+  SCHEMA_VERSION,
+  THEME_PREFERENCES,
+  UUID_RE,
+} from "../../src/data/schema";
 import { loadStoredState, saveAppState } from "../../src/data/storage";
-import { exportAppState, parseImportedState } from "../../src/data/transfer";
+import { exportAppState, MAX_IMPORT_DAYS, parseImportedState } from "../../src/data/transfer";
+import { MAX_NOTE_LENGTH, MOODS, SYMPTOMS } from "../../src/domain/diary";
+import { FLOW_INTENSITIES } from "../../src/domain/flow";
 import type { AppState } from "../../src/domain/types";
 
 afterEach(() => {
@@ -35,6 +45,31 @@ it("exports and restores the documented schema 5 example without losing persiste
   expect(restored).toEqual(restoredState);
   expect(saveAppState(restored)).toBe(true);
   expect(loadStoredState()).toEqual({ state: restoredState, readOnly: false });
+});
+
+// No validator is installed, so this pins the schema's enums, bounds and key sets to what the
+// parser checks; the first test pins the example's keys to what the exporter writes.
+it("publishes a JSON Schema that matches the current backup parser", () => {
+  const schema = JSON.parse(readFileSync("docs/backup.schema.json", "utf8"));
+  const example = JSON.parse(readFileSync("docs/backup-example.json", "utf8"));
+  const { properties: top, $defs } = schema;
+  const details = top.detailsByDay.additionalProperties;
+  const settings = top.settings.properties;
+  const sorted = (keys: string[]) => [...keys].sort();
+
+  expect(top.schemaVersion.const).toBe(SCHEMA_VERSION);
+  expect(sorted(Object.keys(top))).toEqual(sorted(Object.keys(example)));
+  expect(sorted(Object.keys(settings))).toEqual(sorted(Object.keys(example.settings)));
+  expect($defs.date.pattern).toBe(ISO_DATE_RE.source);
+  expect(top.days.additionalProperties.enum).toEqual([null, ...FLOW_INTENSITIES]);
+  expect(top.days.maxProperties).toBe(MAX_IMPORT_DAYS);
+  expect(sorted(details.required)).toEqual(sorted(Object.keys(example.detailsByDay["2026-01-03"])));
+  expect(details.properties.symptoms.items.enum).toEqual(SYMPTOMS);
+  expect(details.properties.mood.enum).toEqual([null, ...MOODS]);
+  expect(details.properties.note.maxLength).toBe(MAX_NOTE_LENGTH);
+  expect(settings.theme.enum).toEqual(THEME_PREFERENCES);
+  expect(settings.language.enum).toEqual(LANGUAGE_PREFERENCES);
+  expect(settings.calendarId.anyOf[1].pattern).toBe(UUID_RE.source);
 });
 
 // Each file is one history exported (backup-*) and saved (stored-*) by the build that introduced its

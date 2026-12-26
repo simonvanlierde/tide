@@ -12,7 +12,12 @@ The file contains sensitive health information in plain text. Tide does not encr
 ## Schema 5
 
 [`backup-example.json`](backup-example.json) is a complete synthetic backup.
-Run its export, parse and storage round trip with:
+[`backup.schema.json`](backup.schema.json) is a JSON Schema (draft 2020-12) for schema 5, so another app can validate and
+read a backup without Tide's code. Its stable address is
+`https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup.schema.json`.
+A file that matches it imports with nothing dropped, apart from future dates and incomplete markers that do not start a cycle interval.
+Older backups are not covered: Tide migrates them on import.
+Run the example's export, parse and storage round trip, and the check that pins the schema to the parser, with:
 
 ```sh
 just ts-test tests/data/backup-contract.test.ts

@@ -18,8 +18,8 @@ export const STORAGE_KEY = "tide.period-tracker.state.v1";
 // 5: local onboarding and calendar guidance dismissal.
 export const SCHEMA_VERSION = 5;
 
-const THEME_PREFERENCES: ThemePreference[] = ["system", "light", "dark"];
-const LANGUAGE_PREFERENCES: LanguagePreference[] = ["system", ...SUPPORTED_LANGUAGES];
+export const THEME_PREFERENCES: ThemePreference[] = ["system", "light", "dark"];
+export const LANGUAGE_PREFERENCES: LanguagePreference[] = ["system", ...SUPPORTED_LANGUAGES];
 
 export const defaultAppState: AppState = {
   intensityByDay: {},
@@ -39,10 +39,10 @@ export const defaultAppState: AppState = {
   },
 };
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // crypto.randomUUID's shape. It goes into calendar-file lines as is, so a
 // backup can't put anything else there.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isIsoDate(value: unknown): value is IsoDate {
   if (typeof value !== "string" || !ISO_DATE_RE.test(value)) {

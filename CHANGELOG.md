@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Import reads Mensinator's JSON export: its period days come in as bleeding days, at the level
   of its Heavy, Medium or Light flow symptom where one is logged. Other symptoms, ovulations and
   settings are listed as left out.
+- `docs/backup.schema.json` describes the backup file as a JSON Schema, so other apps can
+  validate and read a Tide backup without reading Tide's code.
 
 ### Changed
 

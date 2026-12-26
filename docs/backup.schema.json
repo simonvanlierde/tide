@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/simonvanlierde/tide/main/docs/backup.schema.json",
+  "title": "Tide backup, schema 5",
+  "description": "A Tide JSON backup (tide-backup-YYYY-MM-DD.json) as the current version writes it. A file that matches imports with nothing dropped, except dates after the importing device's today and incomplete-cycle markers that do not start a logged cycle interval. Tide also imports older backups (schemaVersion 0 to 4, or none) and migrates them on import; this schema does not describe them. A backup with a higher schemaVersion is refused. Field meanings: docs/backups.md.",
+  "type": "object",
+  "required": ["schemaVersion", "days"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 5 },
+    "days": {
+      "description": "Logged bleeding days. A date that is missing was not logged; null is a period day with no flow level chosen. spotting does not start a cycle.",
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": { "$ref": "#/$defs/date" },
+      "additionalProperties": { "enum": [null, "spotting", "light", "medium", "heavy"] }
+    },
+    "detailsByDay": {
+      "description": "Diary entries, independent of bleeding. An entry with symptoms null, mood null and an empty note is dropped on import.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/date" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["symptoms", "mood", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "symptoms": {
+            "description": "null means none logged. An empty list loads as null; duplicates are merged.",
+            "type": ["array", "null"],
+            "items": { "enum": ["cramps", "headache", "bloating", "breastTenderness", "fatigue"] }
+          },
+          "mood": { "enum": [null, "low", "okay", "good"] },
+          "note": {
+            "description": "Tide counts the limit in UTF-16 code units; JSON Schema counts code points, so a note with characters outside the Basic Multilingual Plane can pass here and still be refused.",
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "incompleteCycleStarts": {
+      "description": "Start dates of completed cycle intervals marked incomplete; they do not count toward predictions.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/date" }
+    },
+    "settings": {
+      "description": "A missing or invalid setting takes its default on import.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "showFertility": { "description": "null means not answered yet.", "type": ["boolean", "null"] },
+        "showCycleDayNumbers": { "type": "boolean" },
+        "theme": { "enum": ["system", "light", "dark"] },
+        "language": { "enum": ["system", "en", "nl", "de", "fr", "es"] },
+        "calendarId": {
+          "description": "Identity of exported calendar events, a lower-case UUID.",
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "description": "A local calendar date, no time or timezone. Tide also refuses dates that do not exist, such as 2023-02-29.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  }
+}
