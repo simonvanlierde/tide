@@ -9,7 +9,9 @@ test.use({ viewport: { width: 320, height: 640 } });
 for (const language of ["en", "nl", "de", "fr", "es"] as const) {
   test(`${language} navigation stays reachable with 200% text at 320 px`, async ({ page }) => {
     await seedAppState(page, language);
-    await page.goto("/settings");
+    await openApp(page, "/settings");
+    await expect(page.locator(".tab-item")).toHaveCount(3);
+    await expect(page.locator(".tab-item__label")).toHaveCount(3);
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     for (const tab of await page.locator(".tab-item").all()) {
       const bounds = await tab.evaluate((element) => {

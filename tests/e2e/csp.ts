@@ -10,7 +10,7 @@ export async function builtPolicy(page: Page) {
 }
 
 export async function servePolicy(page: Page, policy: string) {
-  // The context's route also covers the service worker's own requests, not just the page's.
+  // The context's route also covers the service worker's own requests, in Chromium only.
   await page.context().route("**/*", async (route) => {
     const response = await route.fetch();
     await route.fulfill({
