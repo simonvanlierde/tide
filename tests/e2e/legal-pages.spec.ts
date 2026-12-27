@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { BASE } from "./base";
 import { LEGAL_LINKED_FROM } from "./routes";
+import { openApp } from "./seed";
 
 /**
  * The pages in docs/, as the app renders them, the links to them from every route in
@@ -50,7 +51,8 @@ for (const [href] of PAGES) {
 // One reading surface, one body colour: grey paragraphs between ink bullets read as two kinds of text.
 for (const [href] of PAGES) {
   test(`${href} sets paragraphs and list items in one colour`, async ({ page }) => {
-    await page.goto(href);
+    // Past the static copy of the page, which the app removes before its own text loads.
+    await openApp(page, href);
     const article = page.locator("article");
     await expect(article.locator("li").first()).toBeVisible();
     const colours = await article
