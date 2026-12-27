@@ -29,6 +29,7 @@ pnpm dev                                # the app with live reload
 | `pnpm build` | Production build to `dist/` |
 | `pnpm benchmark` | Time the cycle model on long histories ([results](docs/performance.md)) |
 | `pnpm backtest` | Score predictions on a public cycle dataset ([results](docs/backtest.md)) |
+| `pnpm backtest:ranges [candidate.mjs ...]` | Compare candidate 80% ranges with the current one on the backtest's development group (usage in `scripts/rangeBenchmark.mjs`) |
 | `pnpm validate:sparse` | Stress-test predictions on synthetic sparse histories ([results](docs/sparse-history.md)) |
 
 The repo follows the [project-templates](https://github.com/simonvanlierde/project-templates)
