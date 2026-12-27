@@ -1,17 +1,20 @@
 // Score candidate 80% ranges against the app's current range on the backtest cohort and the
 // sparse stress set. A candidate leaves the point estimate alone and returns only a range:
 // `(record) => ({ lo, hi })`, in whole days after the last period start, both ends included.
-// A record holds `predicted` (days after that start), the current range as `lo`/`hi`, `history` (completed cycles behind the estimate), `irregular` (recent SD >= 5 d),
-// `previousLength` and the explainer's `spreadDays` and `tableDays`. The outcome is withheld.
+// It gets `predicted` (days after that start), the current range as `lo`/`hi`, `history`
+// (completed cycles behind the estimate), `irregular` (recent SD >= 5 d), `previousLength` and
+// the explainer's `spreadDays` and `tableDays`, never the outcome, participant or split.
 //
 // Usage: node scripts/rangeBenchmark.mjs [--holdout] [candidate.mjs ...]
 // Each candidate module default-exports its range function; it cannot import this file, which
-// is still running when it loads the module. Candidates are tuned on the
-// development split only; --holdout scores the holdout instead, once, after the candidate's
-// parameters are frozen and committed. That is the holdout's second use (the first scored the
-// current range in docs/backtest.md).
+// is still running when it loads the module. Candidates are tuned on the development split
+// only; --holdout scores the holdout instead, once, and refuses a candidate file that is not
+// committed as it stands. That is the holdout's second use (the first scored the current range
+// in docs/backtest.md).
 import check from "node:assert/strict";
-import { basename, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { realpathSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { runnerImport } from "vite";
@@ -26,14 +29,11 @@ const median = (sorted) => (sorted[Math.floor((sorted.length - 1) / 2)] + sorted
 
 export const current = (record) => ({ lo: record.lo, hi: record.hi });
 
-// The development records, unless the caller asks for the holdout by name.
-export const pickSplit = (records, { holdout = false } = {}) => records.filter((r) => r.holdout === holdout);
-
 // The candidate's range for each record, checked to be whole days around the unchanged point.
 function rangesOf(records, rangeOf) {
   return records.map((record) => {
-    // A copy without the outcome: a candidate can neither read it nor move the point estimate.
-    const { actual, ...visible } = record;
+    // A copy, so a candidate cannot move the point estimate or recognise a participant.
+    const { actual, id, holdout, ...visible } = record;
     const { lo, hi } = rangeOf(visible);
     check(
       Number.isInteger(lo) && Number.isInteger(hi) && lo <= record.predicted && record.predicted <= hi,
@@ -151,39 +151,11 @@ function toRecord(cycle, { id, today, periodDays, target }) {
   };
 }
 
-const STRATA = [
-  ["all", () => true],
-  ...historyStrata(RANGE_HALF_WIDTH_DAYS).map(({ label, include }) => [`${label} prior cycles`, include]),
-  ["recent SD >= 5 days", (r) => r.irregular],
-  ["previous cycle < 25 days", (r) => r.previousLength !== null && r.previousLength < 25],
-  ["previous cycle > 35 days", (r) => r.previousLength !== null && r.previousLength > 35],
-];
-
-const pct = (value) => `${(value * 100).toFixed(1)}%`;
-const formatRange = (s) =>
-  `coverage ${pct(s.coverage)}, width mean ${s.meanWidth.toFixed(1)} d, median ${s.medianWidth} d, misses >7 d outside ${s.missesOver7Outside}`;
-const formatInterval = ([lo, hi], scale, digits) =>
-  `[${(lo * scale).toFixed(digits)}, ${(hi * scale).toFixed(digits)}]`;
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2);
-  const holdout = args.includes("--holdout");
-  const paths = args.filter((arg) => arg !== "--holdout");
-  check(
-    paths.every((path) => !path.startsWith("-")),
-    "usage: node scripts/rangeBenchmark.mjs [--holdout] [candidate.mjs ...]",
-  );
-  const candidates = await Promise.all(
-    paths.map(async (path) => {
-      const module = await import(pathToFileURL(resolve(path)).href);
-      check(typeof module.default === "function", `${path} must default-export (record) => ({ lo, hi })`);
-      return [basename(path, ".mjs"), module.default];
-    }),
-  );
-
-  const { module: cycle } = await runnerImport("/src/domain/cycle.ts", { configFile: false });
-  const all = [];
-  for (const stretch of await loadStretches()) {
+// The records of the split `args` asks for: development, unless it holds --holdout. `sizes`
+// pins both splits, so a change to the cohort or the split stops the run.
+export function benchmarkRecords(cycle, stretches, args, sizes = SPLIT_SIZES) {
+  const splits = { development: [], holdout: [] };
+  for (const stretch of stretches) {
     for (let k = 0; k < stretch.length; k++) {
       const { id, start, length } = stretch[k];
       if (length === null) {
@@ -193,39 +165,98 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const periodDays = stretch.slice(0, k + 1).map((c) => c.start);
       const record = toRecord(cycle, { id, today: start, periodDays, target });
       check(record !== null && record.history === k, "every backtest prediction must have a range");
-      all.push({ ...record, holdout: isHoldout(id) });
+      splits[isHoldout(id) ? "holdout" : "development"].push(record);
     }
   }
   check(
-    pickSplit(all).length === SPLIT_SIZES.development &&
-      pickSplit(all, { holdout: true }).length === SPLIT_SIZES.holdout,
+    splits.development.length === sizes.development && splits.holdout.length === sizes.holdout,
     "participant split changed",
   );
-  const records = pickSplit(all, { holdout });
+  return args.includes("--holdout") ? splits.holdout : splits.development;
+}
+
+// Throws unless `file` is tracked and identical to its last commit. A module it imports is not
+// checked.
+function checkCommitted(file) {
+  const git = (...args) => execFileSync("git", args, { cwd: dirname(file), stdio: "pipe" });
+  try {
+    git("ls-files", "--error-unmatch", "--", file);
+    git("diff", "--quiet", "HEAD", "--", file);
+  } catch (cause) {
+    throw new Error(`--holdout needs a committed candidate: ${file} is untracked or modified`, { cause });
+  }
+}
+
+// [name, range function] for each candidate path in `args`.
+export async function loadCandidates(args) {
+  const paths = args.filter((arg) => arg !== "--holdout");
+  check(
+    paths.every((path) => !path.startsWith("-")),
+    "usage: node scripts/rangeBenchmark.mjs [--holdout] [candidate.mjs ...]",
+  );
+  const files = paths.map((path) => realpathSync(path));
+  if (args.includes("--holdout")) {
+    files.forEach(checkCommitted);
+  }
+  return await Promise.all(
+    files.map(async (file) => {
+      const module = await import(pathToFileURL(file).href);
+      check(typeof module.default === "function", `${file} must default-export (record) => ({ lo, hi })`);
+      return [basename(file, ".mjs"), module.default];
+    }),
+  );
+}
+
+export const STRATA = [
+  ["all", () => true],
+  ...historyStrata(RANGE_HALF_WIDTH_DAYS).map(({ label, include }) => [`${label} prior cycles`, include]),
+  ["1-5 prior cycles", (r) => r.history >= 1 && r.history <= 5],
+  ["recent SD >= 5 days", (r) => r.irregular],
+  ["previous cycle < 25 days", (r) => r.previousLength !== null && r.previousLength < 25],
+  ["previous cycle > 35 days", (r) => r.previousLength !== null && r.previousLength > 35],
+];
+
+const pct = (value) => `${(value * 100).toFixed(1)}%`;
+const formatRange = (s) =>
+  `coverage ${pct(s.coverage)}, width mean ${s.meanWidth.toFixed(2)} d, median ${s.medianWidth} d, misses >7 d outside ${s.missesOver7Outside}`;
+const formatPoint = (p) =>
+  `MAE ${p.mae.toFixed(2)} d, median AE ${p.medianAe} d, within ±2 d ${pct(p.within2)}, within ±3 d ${pct(p.within3)}, >7 d late ${pct(p.late7)}, >7 d early ${pct(p.early7)}`;
+
+// Candidate minus current for one metric, with its bootstrap interval.
+export function formatDifference(metric, now, next, ci, { scale = 1, digits }) {
+  const [value, lo, hi] = [next[metric] - now[metric], ...ci[metric]].map((x) => (x * scale).toFixed(digits));
+  return `${value} [${lo}, ${hi}]`;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  const candidates = await loadCandidates(args);
+  const { module: cycle } = await runnerImport("/src/domain/cycle.ts", { configFile: false });
+  const records = benchmarkRecords(cycle, await loadStretches(), args);
 
   console.log(
-    holdout
+    args.includes("--holdout")
       ? `HOLDOUT split (n=${records.length}): second use, score once with frozen, committed parameters`
       : `Development split (n=${records.length}); the holdout is not scored without --holdout`,
   );
-  console.log("Bootstrap: 2,000 resamples of participants, fixed seed; 95% CI of candidate - current");
+  console.log("Bootstrap: 2,000 resamples of participants, fixed seed; candidate - current [95% CI]");
   for (const [label, include] of STRATA) {
     const rows = records.filter(include);
     if (rows.length === 0) {
       continue;
     }
-    const p = pointMetrics(rows);
-    console.log(`\n${label} (n=${p.n})`);
-    console.log(
-      `  point (all candidates): MAE ${p.mae.toFixed(2)} d, median AE ${p.medianAe} d, within ±2 d ${pct(p.within2)}, within ±3 d ${pct(p.within3)}, >7 d late ${pct(p.late7)}, >7 d early ${pct(p.early7)}`,
-    );
-    console.log(`  ${"current".padEnd(16)} ${formatRange(scoreRange(rows, current))}`);
+    const now = scoreRange(rows, current);
+    console.log(`\n${label} (n=${rows.length})`);
+    console.log(`  point (all candidates): ${formatPoint(pointMetrics(rows))}`);
+    console.log(`  ${"current".padEnd(16)} ${formatRange(now)}`);
     for (const [name, candidate] of candidates) {
+      const next = scoreRange(rows, candidate);
       const ci = bootstrapDifference(rows, candidate);
-      console.log(`  ${name.padEnd(16)} ${formatRange(scoreRange(rows, candidate))}`);
-      console.log(
-        `    difference CI: coverage ${formatInterval(ci.coverage, 100, 1)} points, mean width ${formatInterval(ci.meanWidth, 1, 2)} d, misses >7 d outside ${formatInterval(ci.missesOver7Outside, 1, 0)}`,
-      );
+      const coverage = formatDifference("coverage", now, next, ci, { scale: 100, digits: 1 });
+      const width = formatDifference("meanWidth", now, next, ci, { digits: 2 });
+      const misses = formatDifference("missesOver7Outside", now, next, ci, { digits: 0 });
+      console.log(`  ${name.padEnd(16)} ${formatRange(next)}`);
+      console.log(`    difference: coverage ${coverage} points, mean width ${width} d, misses >7 d outside ${misses}`);
     }
   }
 
@@ -251,6 +282,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const scenario of [...new Set(sparse.map((row) => row.scenario))]) {
     const rows = sparse.filter((row) => row.scenario === scenario && row.record).map((row) => row.record);
     console.log(`  ${scenario} (n=${rows.length})`);
+    console.log(`    point (only cases that show a range): ${formatPoint(pointMetrics(rows))}`);
     for (const [name, rangeOf] of [["current", current], ...candidates]) {
       console.log(`    ${name.padEnd(16)} ${formatRange(scoreRange(rows, rangeOf))}`);
     }
