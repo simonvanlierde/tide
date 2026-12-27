@@ -51,7 +51,7 @@ test("the install dialog has a phone and a desktop screenshot", async ({ page })
 test("a new service worker waits instead of taking over an open page", async ({ page }) => {
   await page.goto("/");
   const worker = await (await page.request.get("/sw.js")).text();
-  // The one skipWaiting left answers a SKIP_WAITING message, which the app never sends.
+  // The one skipWaiting left answers a SKIP_WAITING message, sent only by the update notice's Reload.
   expect(worker.match(/skipWaiting/g)).toHaveLength(1);
   expect(worker).toMatch(/"SKIP_WAITING"===\w+\.data\.type&&self\.skipWaiting\(\)/);
 });

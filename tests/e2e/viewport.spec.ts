@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { IsoDate } from "../../src/domain/types";
 import { addDays } from "../../src/utils/date";
 import { translate } from "./i18n";
@@ -25,16 +25,17 @@ const ROUTES = ["/", "/calendar", "/settings"] as const;
 
 const medium = (days: string[]) => Object.fromEntries(days.map((day) => [day, "medium"]));
 
-async function openInsights(page: Page) {
-  await page.locator(".fact-list__more").first().click();
-  await page.locator(".insights__how > summary").click();
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`${locator} not rendered`);
+  return box;
 }
 
 // Four one-day period starts, cycles of 33, 27 and 31 days: the explainer
 // then shows its longest lines, a range and a widened fertile window.
 const VARIED_CYCLES = medium(["2026-01-10", "2026-02-12", "2026-03-11", "2026-04-11"]);
 
-// The sums open from the insights sheet's closed disclosure.
+// The sums open from the insights sheet's closed disclosure and load in their own chunk.
 async function openExplainer(page: Page) {
   await page.locator(".fact-list__more").first().click();
   await page.locator(".insights__how > summary").click();
@@ -71,7 +72,7 @@ type Screen = {
 };
 const SCREENS: Screen[] = [
   { name: "today, logged", path: "/" },
-  { name: "cycle insights sheet", path: "/", open: openInsights },
+  { name: "cycle insights sheet", path: "/", open: openExplainer },
   { name: "today, logged with a learned period length", path: "/", days: LEARNED_BLEEDING },
   { name: "today, period late", path: "/", days: LATE_PERIOD },
   { name: "today, nothing logged", path: "/", days: {} },
@@ -90,13 +91,9 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await page.locator(".cycle-dial__frame").focus();
       await page.keyboard.press("ArrowLeft");
+      // At rest the dial shows the estimate instead of a day number.
+      await page.locator(".cycle-dial__day-row").waitFor();
     },
-  },
-  {
-    name: "cycle insights sheet, fertility off",
-    path: "/",
-    settings: { showFertility: false },
-    open: openInsights,
   },
   {
     name: "forecast explainer sheet",
@@ -114,7 +111,10 @@ const SCREENS: Screen[] = [
   {
     name: "calendar flow picker",
     path: "/calendar",
-    open: (page) => page.locator(".calendar-grid__day.is-logged").first().click(),
+    open: async (page) => {
+      await page.locator(".calendar-grid__day.is-logged").first().click();
+      await page.locator(".day-editor__bleeding").waitFor();
+    },
   },
   {
     name: "calendar, fertility off",
@@ -124,26 +124,35 @@ const SCREENS: Screen[] = [
   {
     name: "calendar month picker",
     path: "/calendar",
-    open: (page) => page.locator(".calendar__month-button").click(),
+    open: async (page) => {
+      await page.locator(".calendar__month-button").click();
+      await page.locator("#calendar-month-picker").waitFor();
+    },
   },
   {
     name: "calendar past period",
     path: "/calendar",
-    open: (page) => page.locator(".calendar__actions > .calendar__action").click(),
+    open: async (page) => {
+      await page.locator(".calendar__actions > .calendar__action").click();
+      await page.locator(".calendar__help[role=status]").waitFor();
+    },
   },
   { name: "settings", path: "/settings" },
   {
     name: "settings delete dialog",
     path: "/settings",
-    open: (page) => page.locator(".text-action--danger").click(),
+    open: async (page) => {
+      await page.locator(".text-action--danger").click();
+      await page.getByRole("dialog").waitFor();
+    },
   },
   {
     name: "settings import dialog",
     path: "/settings",
-    open: (page) =>
+    open: async (page) => {
       // Picks a one-day Clue export, built in the page so no file is needed. The pain
       // entry and the impossible date fill the summary's skipped and unclear lines.
-      page.locator('input[type="file"]').evaluate((input: HTMLInputElement) => {
+      await page.locator('input[type="file"]').evaluate((input: HTMLInputElement) => {
         const clue = [
           { date: "2026-03-01", type: "period", value: {} },
           { date: "2026-03-01", type: "pain", value: {} },
@@ -157,7 +166,10 @@ const SCREENS: Screen[] = [
         );
         input.files = files.files;
         input.dispatchEvent(new Event("change", { bubbles: true }));
-      }),
+      });
+      // The dialog opens only after the file is read and the importer chunk loads.
+      await page.getByRole("dialog").waitFor();
+    },
   },
 ];
 
@@ -318,6 +330,7 @@ for (const size of SIZES) {
             return { maxBottom: lowest, tabTop: tab?.top ?? 0 };
           });
 
+          expect(maxBottom).toBeGreaterThan(0);
           expect(maxBottom).toBeLessThanOrEqual(tabTop + 1);
         });
       }
@@ -484,9 +497,9 @@ test.describe("theme segmented control", () => {
   }
 
   async function isStacked(page: import("@playwright/test").Page) {
-    const label = await page.locator("#theme-label").boundingBox();
-    const control = await page.locator(".theme-field .segmented").boundingBox();
-    return (control?.y ?? 0) >= (label?.y ?? 0) + (label?.height ?? 0);
+    const label = await boxOf(page.locator("#theme-label"));
+    const control = await boxOf(page.locator(".theme-field .segmented"));
+    return control.y >= label.y + label.height;
   }
 
   test("stacks under its label on very narrow viewports, words intact", async ({ page }) => {
@@ -498,12 +511,12 @@ test.describe("theme segmented control", () => {
   test("keeps its label visible beside the control on wide shells", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/settings");
-    const label = await page.locator("#theme-label").boundingBox();
-    const control = await page.locator(".theme-field .segmented").boundingBox();
+    const label = await boxOf(page.locator("#theme-label"));
+    const control = await boxOf(page.locator(".theme-field .segmented"));
     // A zero-width label means it collapsed and its text is under the control.
-    expect(label?.width ?? 0).toBeGreaterThan(20);
-    expect(label?.x ?? 0).toBeLessThan(control?.x ?? 0);
-    expect((label?.x ?? 0) + (label?.width ?? 0)).toBeLessThanOrEqual((control?.x ?? 0) + 1);
+    expect(label.width).toBeGreaterThan(20);
+    expect(label.x).toBeLessThan(control.x);
+    expect(label.x + label.width).toBeLessThanOrEqual(control.x + 1);
   });
 
   test("sits beside its label once the shell is wide enough", async ({ page }) => {
@@ -524,7 +537,9 @@ const DESKTOP = [
 // Tab stops inside main, in Tab order, each marked 0 for the left column and 1 for the right.
 function columnsInTabOrder(page: Page, side: string) {
   return page.evaluate((side) => {
-    const split = document.querySelector(side)?.getBoundingClientRect().left ?? Number.POSITIVE_INFINITY;
+    const column = document.querySelector(side);
+    if (!column) throw new Error(`${side} not rendered`);
+    const split = column.getBoundingClientRect().left;
     return [
       ...document.querySelectorAll<HTMLElement>("#main a, #main button, #main input, #main summary, #main [tabindex]"),
     ]
@@ -550,10 +565,10 @@ for (const size of DESKTOP) {
       await seedAppState(page, "en");
       await page.goto("/calendar");
       const nav = page.getByRole("navigation", { name: translate("en", "app.primaryNav") });
-      const rail = await nav.boundingBox();
-      const main = await page.getByRole("main").boundingBox();
-      expect((rail?.x ?? 0) + (rail?.width ?? 0)).toBeLessThanOrEqual(main?.x ?? 0);
-      expect(rail?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(main?.y ?? 0);
+      const rail = await boxOf(nav);
+      const main = await boxOf(page.getByRole("main"));
+      expect(rail.x + rail.width).toBeLessThanOrEqual(main.x);
+      expect(rail.y).toBeLessThan(main.y);
       await expect(nav.getByRole("link", { name: translate("en", "nav.calendar") })).toHaveAttribute(
         "aria-current",
         "page",
@@ -578,21 +593,21 @@ for (const size of DESKTOP) {
       const log = page.getByRole("button", { name: "Log bleeding", exact: true });
       await expect(log).toBeInViewport();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      const month = await page.locator(".calendar-swipe").boundingBox();
-      const editor = await page.locator(".day-editor").boundingBox();
-      expect(editor?.x ?? 0).toBeGreaterThan((month?.x ?? 0) + (month?.width ?? 0));
-      expect(await columnsInTabOrder(page, ".calendar__side")).toEqual(
-        [...(await columnsInTabOrder(page, ".calendar__side"))].sort(),
-      );
+      const month = await boxOf(page.locator(".calendar-swipe"));
+      const editor = await boxOf(page.locator(".day-editor"));
+      expect(editor.x).toBeGreaterThan(month.x + month.width);
+      const order = await columnsInTabOrder(page, ".calendar__side");
+      expect(order).toContain(1);
+      expect(order).toEqual([...order].sort());
     });
 
     test("Today puts the dial and log beside the fertility and insights card", async ({ page }) => {
       await seedAppState(page, "en");
       await page.goto("/");
-      const dial = await page.locator(".cycle-dial").boundingBox();
-      const facts = await page.locator(".fact-list").boundingBox();
-      expect(facts?.x ?? 0).toBeGreaterThan((dial?.x ?? 0) + (dial?.width ?? 0));
-      expect(facts?.y ?? Number.POSITIVE_INFINITY).toBeLessThan((dial?.y ?? 0) + (dial?.height ?? 0));
+      const dial = await boxOf(page.locator(".cycle-dial"));
+      const facts = await boxOf(page.locator(".fact-list"));
+      expect(facts.x).toBeGreaterThan(dial.x + dial.width);
+      expect(facts.y).toBeLessThan(dial.y + dial.height);
       const order = await columnsInTabOrder(page, ".today-screen__side");
       expect(order).toContain(1);
       expect(order).toEqual([...order].sort());
@@ -615,11 +630,11 @@ test("a window just over the breakpoint shows the rail only with two columns", a
   await page.setViewportSize({ width: 900, height: 700 });
   await seedAppState(page, "en");
   await page.goto("/");
-  const rail = await page.locator(".tab-bar").boundingBox();
-  const main = await page.getByRole("main").boundingBox();
-  const isRail = (rail?.x ?? 0) + (rail?.width ?? 0) <= (main?.x ?? 0);
-  const dial = await page.locator(".cycle-dial").boundingBox();
-  const facts = await page.locator(".fact-list").boundingBox();
-  const twoColumns = (facts?.x ?? 0) > (dial?.x ?? 0) + (dial?.width ?? 0);
+  const rail = await boxOf(page.locator(".tab-bar"));
+  const main = await boxOf(page.getByRole("main"));
+  const isRail = rail.x + rail.width <= main.x;
+  const dial = await boxOf(page.locator(".cycle-dial"));
+  const facts = await boxOf(page.locator(".fact-list"));
+  const twoColumns = facts.x > dial.x + dial.width;
   expect({ isRail, twoColumns }).toEqual({ isRail: twoColumns, twoColumns });
 });

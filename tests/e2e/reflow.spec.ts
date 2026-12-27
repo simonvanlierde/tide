@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { findOverflow } from "./overflow";
 import { ROUTES } from "./routes";
-import { CYCLE_HISTORY, LATE_HISTORY, MISSED_LOG_HISTORY, openApp, seedAppState } from "./seed";
+import { CYCLE_HISTORY, FIXED_NOW, LATE_HISTORY, MISSED_LOG_HISTORY, openApp, seedAppState } from "./seed";
 
 // WCAG 1.4.10 Reflow: at 320 CSS px wide, content must not scroll sideways.
 test.use({ viewport: { width: 320, height: 640 } });
@@ -9,7 +9,9 @@ test.use({ viewport: { width: 320, height: 640 } });
 for (const language of ["en", "nl", "de", "fr", "es"] as const) {
   test(`${language} navigation stays reachable with 200% text at 320 px`, async ({ page }) => {
     await seedAppState(page, language);
-    await page.goto("/settings");
+    await openApp(page, "/settings");
+    await expect(page.locator(".tab-item")).toHaveCount(3);
+    await expect(page.locator(".tab-item__label")).toHaveCount(3);
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     for (const tab of await page.locator(".tab-item").all()) {
       const bounds = await tab.evaluate((element) => {
@@ -39,6 +41,7 @@ for (const language of ["en", "nl", "de", "fr", "es"] as const) {
 // cases below, and the first-run Today card in onboarding.spec.ts. A first visit with no data
 // changes Calendar (its first-visit help) and Settings (nothing to export).
 test("Calendar and Settings fit at 320 px on a first visit", async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
   for (const path of ["/calendar", "/settings"]) {
     await openApp(page, path);
     expect.soft(await findOverflow(page), path).toEqual([]);
